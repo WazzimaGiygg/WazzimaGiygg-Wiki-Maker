@@ -2633,17 +2633,6 @@ function WikiWorkspace() {
             )}
           </div>
         </div>
-        <ReadingProgressBar
-          visible={Boolean(
-            progressExt.enabled &&
-              pagesLoaded &&
-              view === 'page' &&
-              activePage &&
-              activeTab === 'read' &&
-              !isPrintView
-          )}
-          articleKey={activePage ? `${activePage.slug}-${activePage.version}-${activePage.content.length}` : undefined}
-        />
       </header>
 
       {/* Main Workspace Frame */}
@@ -3187,8 +3176,31 @@ function WikiWorkspace() {
                 data-wiki-surface="panel"
                 className="max-w-6xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-6"
               >
+                <ReadingProgressBar
+                  visible={Boolean(
+                    progressExt.enabled &&
+                      pagesLoaded &&
+                      view === 'page' &&
+                      activePage &&
+                      activeTab === 'read' &&
+                      !isPrintView
+                  )}
+                  articleTitle={activePage?.title}
+                  articleKey={
+                    activePage
+                      ? `${activePage.slug}-${activePage.version}-${activePage.content.length}`
+                      : undefined
+                  }
+                />
+
                 {showReadingBanner && activePage && (
-                  <figure className="-mx-6 -mt-6 sm:-mx-8 sm:-mt-8 overflow-hidden rounded-t-xl border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+                  <figure
+                    className={`-mx-6 sm:-mx-8 overflow-hidden border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 ${
+                      progressExt.enabled && activeTab === 'read' && !isPrintView
+                        ? '!mt-0'
+                        : '-mt-6 sm:-mt-8 rounded-t-xl'
+                    }`}
+                  >
                     <img
                       src={activeBannerUrl}
                       alt={`${activePage.title} header banner`}

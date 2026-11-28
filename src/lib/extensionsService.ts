@@ -396,7 +396,7 @@ export const DEFAULT_WIKI_EXTENSIONS: ResolvedWikiExtension[] = [
     scope: 'site',
     name: 'Reading Progress Bar',
     description:
-      'Displays a continuous indicator below the navigation bar tracking scroll progress through the current article.',
+      'Displays a sticky scroll-linked reading progress indicator at the top of the article view showing progression through the current page.',
     category: 'reading',
     enabled: true,
     sortOrder: 5,

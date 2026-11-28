@@ -656,6 +656,11 @@
   border-color: var(--wiki-border);
 }
 
+:root[data-wiki-theme]:not([data-wiki-theme="classic-slate"]) [data-wiki-surface="reading-bar"] {
+  background-color: var(--wiki-surface);
+  border-color: var(--wiki-border);
+}
+
 :root[data-wiki-theme]:not([data-wiki-theme="classic-slate"]) [data-wiki-surface="inset"] {
   background-color: var(--wiki-surface-alt);
   border-color: var(--wiki-border);
@@ -751,7 +756,8 @@
   box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080, 2px 2px 0 rgba(0, 0, 0, 0.28);
 }
 
-:root[data-wiki-theme="windows-95"]:not(.dark) [data-wiki-document="sheet"] {
+:root[data-wiki-theme="windows-95"]:not(.dark) [data-wiki-document="sheet"],
+:root[data-wiki-theme="windows-95"]:not(.dark) [data-wiki-surface="reading-bar"] {
   background-color: #ffffff;
 }
 
