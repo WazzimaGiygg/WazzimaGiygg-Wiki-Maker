@@ -2059,6 +2059,10 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
             enableTemplates={enableTemplatesPreview}
             showCategoriesFooter={true}
             primaryCategory={category}
+            pageTags={tagsText
+              .split(',')
+              .map((t) => t.trim())
+              .filter(Boolean)}
             externalLinkPrefix={externalLinkPrefix}
             encodeExternalLinkTarget={encodeExternalLinkTarget}
           />

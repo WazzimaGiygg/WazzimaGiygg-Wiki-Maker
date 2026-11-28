@@ -57,7 +57,7 @@
   - `:site-title` — Título/marca principal da Wiki.
   - `:site-theme` — Catálogo de temas e política de esquema de cores.
   - `:external-link-prefix` — Prefixo/parâmetro automático em links externos.
-  - `:image-upload` — **Extensão de Upload de Imagens** (vem **desativada por padrão**; requer ativação da extensão + confirmação explícita do plano pago **Firebase Blaze**).
+  - `:image-upload` — **Extensão de Upload de Arquivos e Imagens (`5.0.0.XL.1`)** (vem **desativada por padrão**; requer ativação pelo administrador/burocrata + habilitação e confirmação do plano pago **Firebase Blaze** na conta).
   - `:anti-chatbot-shield` — **Escudo Anti-Chatbot e Bloqueador de IA**, com resposta HTTP `403` no servidor Express (`server.ts`), bloqueio via `robots.txt` / `ai.txt` / `llms.txt`, detecção em tempo de execução e geração de pacote `.zip` de extensão Chrome/Edge Manifest V3.
 
 ### Governança e Console de Administradores / Burocratas (`AdminConsoleView`)

@@ -2304,8 +2304,8 @@ function WikiWorkspace() {
     ? WIKI_CATEGORIES.find((c) => c.id === activePage.category)?.label ?? activePage.category
     : '';
   const activePageCategories = React.useMemo(
-    () => (activePage ? resolvePageCategories(activePage, expandedActiveContent) : []),
-    [activePage, expandedActiveContent]
+    () => (activePage ? resolvePageCategories(activePage, expandedActiveContent, allPages) : []),
+    [activePage, expandedActiveContent, allPages]
   );
   const availableWikiCategoryNames = React.useMemo(
     () =>
@@ -4345,6 +4345,8 @@ function WikiWorkspace() {
             setQuickEditError(null);
           }}
           onNavigateSlug={navigateToPage}
+          onSelectCategory={navigateToCategories}
+          onOpenAllCategories={() => navigateToCategories()}
         />
       )}
       {shortcutsExt.enabled && (

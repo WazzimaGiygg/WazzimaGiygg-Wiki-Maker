@@ -25,8 +25,10 @@ import {
   type InfoboxBlock,
   type InfoboxType,
   type PredefinicaoBlock,
+  type WikiCategoryTag,
   type WikiReferenceItem,
 } from './markdownUtils';
+import { resolvePageCategories } from './categoryUtils';
 import { expandTemplatesInWikitext } from '../services/templateService';
 
 import {
@@ -228,6 +230,13 @@ function buildLinkDestination(slug: string): string {
   return `#/page/${slug}`;
 }
 
+function buildCategoryLinkDestination(categorySlug: string): string {
+  if (typeof window !== 'undefined' && window.location) {
+    return `${window.location.origin}${window.location.pathname}#/category/${categorySlug}`;
+  }
+  return `#/category/${categorySlug}`;
+}
+
 function parseMarkdownAst(markdown: string): Root {
   return unified().use(remarkParse).use(remarkGfm).parse(markdown);
 }
@@ -291,6 +300,14 @@ function collectInlineRuns(
             bold: true,
             isSup: true,
           });
+        } else if (href.startsWith('https://wiki.category/')) {
+          const catSlug = href.replace('https://wiki.category/', '');
+          runs.push(
+            ...collectInlineRuns(node.children, existingSlugs, {
+              ...inherited,
+              linkUrl: buildCategoryLinkDestination(catSlug),
+            })
+          );
         } else if (href.startsWith('https://wiki.internal/')) {
           const targetSlug = href.replace('https://wiki.internal/', '');
           const exists = existingSlugs.has(targetSlug);
@@ -1579,6 +1596,38 @@ class WikiPdfWriter {
     }
   }
 
+  renderCategoriesSection(categories: WikiCategoryTag[]): void {
+    if (categories.length === 0) return;
+    this.ensureSpace(40);
+    this.y += 10;
+    this.doc.setDrawColor(...this.theme.border);
+    this.doc.setLineWidth(0.75);
+    this.doc.line(MARGIN_X, this.y, PAGE_WIDTH - MARGIN_X, this.y);
+    this.y += 12;
+
+    const runs: InlineRun[] = [
+      { text: `${categories.length === 1 ? 'Category' : 'Categories'}: `, bold: true },
+    ];
+    categories.forEach((cat, idx) => {
+      if (idx > 0) {
+        runs.push({ text: '  |  ', color: this.theme.muted });
+      }
+      runs.push({
+        text: cat.name,
+        linkUrl: buildCategoryLinkDestination(cat.slug),
+      });
+    });
+
+    this.renderRunsFlow(runs, {
+      x: MARGIN_X,
+      maxWidth: CONTENT_WIDTH,
+      fontSize: 9,
+      lineHeightRatio: 1.45,
+      color: this.theme.body,
+      spaceAfter: 8,
+    });
+  }
+
   applyFooters(siteTitle: string, slug: string, theme?: WikiThemeDefinition): void {
     const total = this.doc.getNumberOfPages();
     const footerY = PAGE_HEIGHT - 24;
@@ -1689,6 +1738,11 @@ export async function exportArticleToPdf(
     if (remainingRefs.length > 0) {
       writer.renderReferencesSection(remainingRefs, referencesTitle);
     }
+  }
+
+  const resolvedCategories = resolvePageCategories(page, expandedContent, wikiPages);
+  if (resolvedCategories.length > 0) {
+    writer.renderCategoriesSection(resolvedCategories);
   }
 
   writer.applyFooters(siteTitle, page.slug, resolvedTheme);

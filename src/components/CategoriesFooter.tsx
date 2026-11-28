@@ -1,6 +1,6 @@
 import React from 'react';
 import { FolderTree, Loader2, Plus, X } from 'lucide-react';
-import type { WikiCategoryTag } from '../lib/markdownUtils';
+import { normalizeCategorySlug, type WikiCategoryTag } from '../lib/markdownUtils';
 import { formatCategoryDisplayName } from '../lib/categoryUtils';
 
 interface CategoriesFooterProps {
@@ -101,7 +101,11 @@ export const CategoriesFooter: React.FC<CategoriesFooterProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectCategory(cat.slug)}
-                  title={`Open Category:${cat.name || formatCategoryDisplayName(cat.slug)}`}
+                  title={
+                    cat.sortKey
+                      ? `Open Category:${cat.name || formatCategoryDisplayName(cat.slug)} (sort key: ${cat.sortKey})`
+                      : `Open Category:${cat.name || formatCategoryDisplayName(cat.slug)}`
+                  }
                   className="text-blue-700 dark:text-blue-400 hover:underline font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 rounded-xs"
                 >
                   {cat.name || formatCategoryDisplayName(cat.slug)}
@@ -155,7 +159,11 @@ export const CategoriesFooter: React.FC<CategoriesFooterProps> = ({
           </datalist>
           <button
             type="submit"
-            disabled={submitting || !inputValue.trim() || existingSlugSet.has(inputValue.trim().toLowerCase())}
+            disabled={
+              submitting ||
+              !inputValue.trim() ||
+              existingSlugSet.has(normalizeCategorySlug(inputValue))
+            }
             className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50 transition-colors cursor-pointer"
           >
             {submitting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}

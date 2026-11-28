@@ -69,10 +69,14 @@ export function normalizeCategorySlug(raw: string): string {
   return toWikiSlug(normalizeCategoryName(raw)) || 'uncategorized';
 }
 
+const CODE_AND_COMMENT_SPLIT_REGEX =
+  /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|<!--[\s\S]*?-->)/g;
+
 /**
  * Extracts MediaWiki-style category declarations (`[[Category:Name]]`, `[[Category:Name|SortKey]]`,
- * `[[Categoria:Nome]]`) outside fenced/inline code blocks and `:::infobox`/`:::predefinicao`/`:::reflist`
- * directives, stripping the declarations from prose while preserving escaped `[[:Category:Name]]` links.
+ * `[[Categoria:Nome]]`) outside fenced/inline code blocks and HTML comments, stripping standalone
+ * declarations from prose while preserving escaped `[[:Category:Name]]` links and converting any
+ * declarations inside `:::infobox` / `:::predefinicao` fields into clickable category links.
  */
 export function extractArticleCategories(markdown: string): ExtractedCategoriesResult {
   if (!markdown || !/\[\[\s*(?:Category|Categoria)\s*:/i.test(markdown)) {
@@ -82,32 +86,57 @@ export function extractArticleCategories(markdown: string): ExtractedCategoriesR
     };
   }
 
-  const codeParts = markdown.split(/(```[\s\S]*?```|~~~[\s\S]*~~~|`[^`\n]+`)/g);
+  const codeParts = markdown.split(CODE_AND_COMMENT_SPLIT_REGEX);
   const bySlug = new Map<string, WikiCategoryTag>();
+
+  const registerCategory = (rawName: string, rawSortKey?: string): WikiCategoryTag | null => {
+    const name = normalizeCategoryName(rawName);
+    if (!name) return null;
+    const slug = normalizeCategorySlug(name);
+    const sortKey = rawSortKey ? rawSortKey.trim() : undefined;
+    const existing = bySlug.get(slug);
+    if (!existing) {
+      const created: WikiCategoryTag = {
+        name,
+        slug,
+        ...(sortKey ? { sortKey } : {}),
+      };
+      bySlug.set(slug, created);
+      return created;
+    }
+    const merged: WikiCategoryTag = {
+      slug: existing.slug,
+      name: /[A-Z\u00C0-\u024F]/.test(name) && !/[A-Z\u00C0-\u024F]/.test(existing.name)
+        ? name
+        : existing.name || name,
+      ...(existing.sortKey || sortKey ? { sortKey: existing.sortKey ?? sortKey } : {}),
+    };
+    bySlug.set(slug, merged);
+    return merged;
+  };
 
   const processedParts = codeParts.map((segment, i) => {
     if (i % 2 === 1) return segment;
     const subParts = segment.split(INFOBOX_SKIP_REGEX);
     return subParts
       .map((sub, j) => {
-        if (j % 2 === 1) return sub;
+        if (j % 2 === 1) {
+          if (/^:::(?:infobox|predefinicao)\b/i.test(sub)) {
+            return sub.replace(
+              /\[\[\s*(?:Category|Categoria)\s*:\s*([^\]|]+?)(?:\|([^\]]*))?\]\]/gi,
+              (_full, rawName: string, rawSortKey?: string) => {
+                const tag = registerCategory(rawName, rawSortKey);
+                if (!tag) return '';
+                return `[Category:${tag.name}](https://wiki.category/${tag.slug})`;
+              }
+            );
+          }
+          return sub;
+        }
         const stripped = sub.replace(
           /\[\[\s*(?:Category|Categoria)\s*:\s*([^\]|]+?)(?:\|([^\]]*))?\]\]/gi,
           (_full, rawName: string, rawSortKey?: string) => {
-            const name = normalizeCategoryName(rawName);
-            if (!name) return '';
-            const slug = normalizeCategorySlug(name);
-            const sortKey = rawSortKey ? rawSortKey.trim() : undefined;
-            const existing = bySlug.get(slug);
-            if (!existing) {
-              bySlug.set(slug, {
-                name,
-                slug,
-                ...(sortKey ? { sortKey } : {}),
-              });
-            } else if (!existing.sortKey && sortKey) {
-              bySlug.set(slug, { ...existing, sortKey });
-            }
+            registerCategory(rawName, rawSortKey);
             return '';
           }
         );
@@ -139,7 +168,7 @@ export function extractArticleCategories(markdown: string): ExtractedCategoriesR
 export function extractCategoryLinks(markdown: string): WikiCategoryTag[] {
   if (!markdown) return [];
 
-  const codeParts = markdown.split(/(```[\s\S]*?```|~~~[\s\S]*~~~|`[^`\n]+`)/g);
+  const codeParts = markdown.split(CODE_AND_COMMENT_SPLIT_REGEX);
   const bySlug = new Map<string, WikiCategoryTag>();
 
   const register = (rawNameOrSlug: string) => {
@@ -235,16 +264,16 @@ export function isValidWikiSlug(slug: string): boolean {
  * into markdown links outside fenced/inline code blocks.
  */
 export function preprocessWikiLinks(markdown: string): string {
-  const parts = markdown.split(/(```[\s\S]*?```|`[^`\n]+`)/g);
+  const parts = markdown.split(CODE_AND_COMMENT_SPLIT_REGEX);
   return parts
     .map((segment, index) => {
-      // Odd segments are code blocks or inline code — leave untouched
+      // Odd segments are code blocks, inline code, or HTML comments — leave untouched
       if (index % 2 === 1) {
         return segment;
       }
       return segment.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (_match, rawTarget: string, rawLabel?: string) => {
         const trimmedTarget = rawTarget.trim();
-        const catInlineMatch = /^:\s*(?:Category|Categoria)\s*:\s*(.+)$/i.exec(trimmedTarget);
+        const catInlineMatch = /^:?\s*(?:Category|Categoria)\s*:\s*(.+)$/i.exec(trimmedTarget);
         if (catInlineMatch) {
           const catName = normalizeCategoryName(catInlineMatch[1]);
           const catSlug = normalizeCategorySlug(catName);

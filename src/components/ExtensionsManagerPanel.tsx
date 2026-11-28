@@ -883,10 +883,10 @@ export const ExtensionsManagerPanel: React.FC<ExtensionsManagerPanelProps> = ({
                                 )}
                                 <span>
                                   {isUploadReady
-                                    ? 'Wiki Image Upload Ready (Extension + Blaze Active)'
+                                    ? 'File & Image Upload Ready (Extension + Blaze Active)'
                                     : isExtActive && !isBlazeConfirmed
-                                    ? 'Action Needed: Confirm Firebase Blaze Plan'
-                                    : 'Disabled by Default — Dual Activation Required'}
+                                    ? 'Action Needed: Enable & Confirm Firebase Blaze Plan'
+                                    : 'Disabled by Default — Extension + Blaze Plan Required'}
                                 </span>
                               </span>
                             </div>
@@ -902,10 +902,10 @@ export const ExtensionsManagerPanel: React.FC<ExtensionsManagerPanelProps> = ({
 
                             <p className="text-[11px] leading-relaxed">
                               Firebase Cloud Storage file uploads require the paid{' '}
-                              <strong>Firebase Blaze (Pay-as-you-go)</strong> plan on project{' '}
-                              <code className="font-mono">{FIREBASE_PROJECT_ID}</code>. Both the
-                              extension switch above and the Blaze plan confirmation checkbox must
-                              be active and saved before collaborators can upload images.
+                              <strong>Firebase Blaze (Pay-as-you-go)</strong> plan enabled by the
+                              administrator on project <code className="font-mono">{FIREBASE_PROJECT_ID}</code>.
+                              Both the extension switch above and the Blaze plan confirmation
+                              checkbox must be active and saved before files can be uploaded.
                             </p>
                           </div>
                         );

@@ -11,7 +11,12 @@ import {
   preprocessWikiLinks,
   scrollToWikiAnchor,
 } from '../lib/markdownUtils';
-import { formatCategoryDisplayName } from '../lib/categoryUtils';
+import {
+  formatCategoryDisplayName,
+  getCategorySlugFromPageSlug,
+  isCategoryDescriptionSlug,
+  resolveCategoriesFromContent,
+} from '../lib/categoryUtils';
 import type { WikiPage } from '../types/wiki';
 import { expandTemplatesInWikitext } from '../services/templateService';
 import {
@@ -43,6 +48,7 @@ interface MarkdownRendererProps {
   showReferencesFooter?: boolean;
   showCategoriesFooter?: boolean;
   primaryCategory?: string;
+  pageTags?: string[];
   externalLinkPrefix?: string;
   encodeExternalLinkTarget?: boolean;
 }
@@ -85,6 +91,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   showReferencesFooter = true,
   showCategoriesFooter = false,
   primaryCategory,
+  pageTags,
   externalLinkPrefix = DEFAULT_EXTERNAL_LINK_PREFIX,
   encodeExternalLinkTarget = false,
 }) => {
@@ -96,19 +103,23 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     [content, wikiPages, currentSlug, enableTemplates]
   );
 
-  const { processedMarkdown: contentWithoutCategoryTags, categories: extractedCategories } =
-    React.useMemo(() => extractArticleCategories(expandedContent), [expandedContent]);
+  const { processedMarkdown: contentWithoutCategoryTags } = React.useMemo(
+    () => extractArticleCategories(expandedContent),
+    [expandedContent]
+  );
 
   const combinedPreviewCategories = React.useMemo(() => {
-    const map = new Map(extractedCategories.map((c) => [c.slug, c]));
-    if (primaryCategory) {
-      const slug = primaryCategory.trim().toLowerCase();
-      if (slug && !map.has(slug)) {
-        return [{ slug, name: formatCategoryDisplayName(slug) }, ...extractedCategories];
-      }
-    }
-    return extractedCategories;
-  }, [extractedCategories, primaryCategory]);
+    const isCatPage = Boolean(currentSlug && isCategoryDescriptionSlug(currentSlug));
+    const selfCatSlug = currentSlug && isCatPage ? getCategorySlugFromPageSlug(currentSlug) : null;
+    return resolveCategoriesFromContent({
+      content: expandedContent,
+      primaryCategory,
+      tags: pageTags,
+      isCategoryPage: isCatPage,
+      selfCategorySlug: selfCatSlug,
+      allPages: wikiPages,
+    });
+  }, [expandedContent, primaryCategory, pageTags, currentSlug, wikiPages]);
 
   const { processedMarkdown, references, inlineReflistGroups } = React.useMemo(
     () =>
@@ -214,6 +225,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                 infobox={segment.infobox}
                 existingSlugs={existingSlugs}
                 onNavigateSlug={onNavigateSlug}
+                onSelectCategory={onSelectCategory}
                 externalLinkPrefix={externalLinkPrefix}
                 encodeExternalLinkTarget={encodeExternalLinkTarget}
               />
@@ -229,6 +241,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                 template={segment.template}
                 existingSlugs={existingSlugs}
                 onNavigateSlug={onNavigateSlug}
+                onSelectCategory={onSelectCategory}
                 externalLinkPrefix={externalLinkPrefix}
                 encodeExternalLinkTarget={encodeExternalLinkTarget}
               />

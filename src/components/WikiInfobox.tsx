@@ -27,6 +27,7 @@ interface WikiInfoboxProps {
   infobox: InfoboxBlock;
   existingSlugs: Set<string>;
   onNavigateSlug: (slug: string) => void;
+  onSelectCategory?: (slug: string) => void;
   disableFloat?: boolean;
   externalLinkPrefix?: string;
   encodeExternalLinkTarget?: boolean;
@@ -106,6 +107,7 @@ export const WikiInfobox: React.FC<WikiInfoboxProps> = ({
   infobox,
   existingSlugs,
   onNavigateSlug,
+  onSelectCategory,
   disableFloat = false,
   externalLinkPrefix = DEFAULT_EXTERNAL_LINK_PREFIX,
   encodeExternalLinkTarget = false,
@@ -194,6 +196,24 @@ export const WikiInfobox: React.FC<WikiInfoboxProps> = ({
                   components={{
                     p: ({ children }) => <>{children}</>,
                     a: ({ href, children }) => {
+                      if (href && href.startsWith('https://wiki.category/')) {
+                        const catSlug = href.replace('https://wiki.category/', '');
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (onSelectCategory) {
+                                onSelectCategory(catSlug);
+                              } else {
+                                window.location.hash = `#/category/${catSlug}`;
+                              }
+                            }}
+                            className="inline font-medium text-blue-700 dark:text-blue-400 underline decoration-blue-700/30 dark:decoration-blue-400/40 underline-offset-2 hover:decoration-blue-700 dark:hover:decoration-blue-400 transition-colors cursor-pointer text-left"
+                          >
+                            {children}
+                          </button>
+                        );
+                      }
                       if (href && href.startsWith('https://wiki.internal/')) {
                         const targetSlug = href.replace('https://wiki.internal/', '');
                         const exists = existingSlugs.has(targetSlug);
@@ -217,6 +237,20 @@ export const WikiInfobox: React.FC<WikiInfoboxProps> = ({
                               <FilePlus2 className="w-3 h-3 inline self-center shrink-0" />
                             )}
                           </button>
+                        );
+                      }
+                      if (href && href.startsWith('#/')) {
+                        return (
+                          <a
+                            href={href}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              window.location.hash = href;
+                            }}
+                            className="inline font-medium text-blue-700 dark:text-blue-400 underline decoration-blue-700/30 dark:decoration-blue-400/40 underline-offset-2 hover:decoration-blue-700 dark:hover:decoration-blue-400 transition-colors cursor-pointer text-left"
+                          >
+                            {children}
+                          </a>
                         );
                       }
                       const prefixedHref = applyExternalLinkPrefix(

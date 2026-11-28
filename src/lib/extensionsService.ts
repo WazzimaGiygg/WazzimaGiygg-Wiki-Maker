@@ -875,9 +875,9 @@ export const DEFAULT_WIKI_EXTENSIONS: ResolvedWikiExtension[] = [
   {
     id: 'image-upload',
     scope: 'site',
-    name: 'Wiki Image Upload (Firebase Storage + Blaze)',
+    name: 'Wiki File & Image Upload (Firebase Storage + Blaze)',
     description:
-      'Allows verified collaborators to upload image files directly into articles and banners via Firebase Storage. Disabled by default; requires both activation here and Firebase Blaze paid plan confirmation.',
+      'Allows verified collaborators to upload image files into articles and banners via Firebase Storage. Disabled by default; requires administrator activation here and the Firebase Blaze paid plan enabled on the account.',
     category: 'authoring',
     enabled: false,
     sortOrder: 34,

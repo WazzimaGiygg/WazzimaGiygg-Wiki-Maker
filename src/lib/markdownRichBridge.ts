@@ -22,7 +22,7 @@ import type {
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import { toWikiSlug } from './markdownUtils';
+import { normalizeCategoryName, normalizeCategorySlug, toWikiSlug } from './markdownUtils';
 
 const WIKI_BLOCK_REGEX =
   /(^:::(?:infobox|predefinicao)(?:[ \t]+[a-zA-Z0-9_-]+)?[ \t]*\r?\n[\s\S]*?^:::[ \t]*$)/gm;
@@ -34,7 +34,7 @@ const NOINCLUDE_TAG_REGEX = /<\/?(?:noinclude|includeonly|onlyinclude)\s*>/gi;
 
 interface ProtectedWikiToken {
   raw: string;
-  kind: 'infobox' | 'template' | 'ref' | 'wikilink' | 'directive';
+  kind: 'infobox' | 'template' | 'ref' | 'wikilink' | 'category' | 'directive';
   label: string;
   slug?: string;
 }
@@ -130,8 +130,8 @@ function protectWikiConstructs(markdown: string): {
     return id;
   };
 
-  // Split by fenced code blocks and inline code so code samples stay literal
-  const codeParts = markdown.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`)/g);
+  // Split by fenced/inline code and HTML comments so code samples and comments stay literal
+  const codeParts = markdown.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|<!--[\s\S]*?-->)/g);
   const protectedMarkdown = codeParts
     .map((segment, index) => {
       if (index % 2 === 1) return segment;
@@ -153,6 +153,26 @@ function protectWikiConstructs(markdown: string): {
 
       // 4. Protect MediaWiki {{...}} blocks/templates
       next = replaceBalancedTemplates(next, createToken);
+
+      // 4.5. Protect [[Category:...]], [[Categoria:...]], [[:Category:...]], [[:Categoria:...]]
+      next = next.replace(
+        /\[\[\s*(:?)\s*(?:Category|Categoria)\s*:\s*([^\]|]+?)(?:\|([^\]]*))?\]\]/gi,
+        (match, colonPrefix: string, rawName: string, rawSuffix?: string) => {
+          const name = normalizeCategoryName(rawName);
+          if (!name) return match;
+          const slug = normalizeCategorySlug(name);
+          const suffix = rawSuffix?.trim();
+          const label = colonPrefix
+            ? `[[:Category:${name}${suffix ? `|${suffix}` : ''}]]`
+            : `[[Category:${name}${suffix ? `|${suffix}` : ''}]]`;
+          return createToken({
+            raw: match,
+            kind: 'category',
+            slug,
+            label,
+          });
+        }
+      );
 
       // 5. Protect [[slug]] and [[slug|Label]]
       next = next.replace(

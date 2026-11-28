@@ -26,6 +26,7 @@ interface WikiTemplateBlockProps {
   template: PredefinicaoBlock;
   existingSlugs: Set<string>;
   onNavigateSlug: (slug: string) => void;
+  onSelectCategory?: (slug: string) => void;
   externalLinkPrefix?: string;
   encodeExternalLinkTarget?: boolean;
 }
@@ -104,6 +105,7 @@ export const WikiTemplateBlock: React.FC<WikiTemplateBlockProps> = ({
   template,
   existingSlugs,
   onNavigateSlug,
+  onSelectCategory,
   externalLinkPrefix = DEFAULT_EXTERNAL_LINK_PREFIX,
   encodeExternalLinkTarget = false,
 }) => {
@@ -116,6 +118,25 @@ export const WikiTemplateBlock: React.FC<WikiTemplateBlockProps> = ({
       components={{
         p: ({ children }) => <>{children}</>,
         a: ({ href, children }) => {
+          if (href && href.startsWith('https://wiki.category/')) {
+            const catSlug = href.replace('https://wiki.category/', '');
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  if (onSelectCategory) {
+                    onSelectCategory(catSlug);
+                  } else {
+                    window.location.hash = `#/category/${catSlug}`;
+                  }
+                }}
+                className="inline font-medium text-blue-700 dark:text-blue-400 underline decoration-blue-700/30 dark:decoration-blue-400/40 underline-offset-4 hover:decoration-blue-700 dark:hover:decoration-blue-400 transition-colors cursor-pointer"
+              >
+                {children}
+              </button>
+            );
+          }
+
           if (href && href.startsWith('https://wiki.internal/')) {
             const targetSlug = href.replace('https://wiki.internal/', '');
             const exists = existingSlugs.has(targetSlug);

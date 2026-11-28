@@ -23,6 +23,7 @@ export interface ArticleViewerProps {
   showReferencesFooter?: boolean;
   showCategoriesFooter?: boolean;
   primaryCategory?: string;
+  pageTags?: string[];
   externalLinkPrefix?: string;
   encodeExternalLinkTarget?: boolean;
 }
@@ -51,6 +52,7 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
   showReferencesFooter = true,
   showCategoriesFooter = false,
   primaryCategory,
+  pageTags,
   externalLinkPrefix,
   encodeExternalLinkTarget = false,
 }) => {
@@ -85,6 +87,7 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
       showReferencesFooter={showReferencesFooter}
       showCategoriesFooter={showCategoriesFooter}
       primaryCategory={primaryCategory}
+      pageTags={pageTags}
       externalLinkPrefix={externalLinkPrefix}
       encodeExternalLinkTarget={encodeExternalLinkTarget}
     />

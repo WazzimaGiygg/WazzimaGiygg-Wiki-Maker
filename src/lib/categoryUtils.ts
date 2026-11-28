@@ -89,43 +89,174 @@ export function formatCategoryDisplayName(slugOrName: string): string {
   return cleaned;
 }
 
-/**
- * Resolves all Wikipedia-style categories attached to a single page
- * (combining its primary folder `page.category` for regular pages with any
- * `[[Category:...]]` declarations extracted from its expanded wikitext).
- */
-export function resolvePageCategories(
-  page: WikiPage,
-  expandedContent?: string
-): WikiCategoryTag[] {
-  const bySlug = new Map<string, WikiCategoryTag>();
-  const isCategoryDesc = getCategorySlugFromPage(page) !== null;
+function collectKnownCategoryNames(allPages?: WikiPage[]): Map<string, string> {
+  const namesBySlug = new Map<string, string>();
 
-  if (!isCategoryDesc && page.category) {
-    const primarySlug = normalizeCategorySlug(page.category);
-    const primaryName = formatCategoryDisplayName(page.category);
-    bySlug.set(primarySlug, {
-      slug: primarySlug,
-      name: primaryName,
-    });
+  const registerName = (rawSlug: string, candidateName?: string, force = false) => {
+    const slug = normalizeCategorySlug(rawSlug);
+    if (!slug) return;
+    const cleanCandidate = candidateName ? normalizeCategoryName(candidateName) : '';
+    const fallback = formatCategoryDisplayName(slug);
+    const existing = namesBySlug.get(slug);
+    if (!existing) {
+      namesBySlug.set(slug, cleanCandidate || fallback);
+      return;
+    }
+    if (
+      force ||
+      (cleanCandidate &&
+        existing === fallback &&
+        cleanCandidate !== slug &&
+        /[A-Z\u00C0-\u024F]/.test(cleanCandidate))
+    ) {
+      namesBySlug.set(slug, cleanCandidate || existing);
+    }
+  };
+
+  for (const builtin of WIKI_CATEGORIES) {
+    registerName(builtin.id, builtin.label, true);
   }
 
-  const contentToScan = expandedContent ?? page.content;
-  const { categories: contentCategories } = extractArticleCategories(contentToScan);
-  for (const cat of contentCategories) {
-    const existing = bySlug.get(cat.slug);
+  if (allPages) {
+    for (const p of allPages) {
+      if (p.category) {
+        registerName(p.category, getBuiltinCategoryLabel(p.category) ?? undefined);
+      }
+      const descCatSlug = getCategorySlugFromPage(p);
+      if (descCatSlug) {
+        const titleName = normalizeCategoryName(p.title);
+        registerName(
+          descCatSlug,
+          titleName && titleName.toLowerCase() !== descCatSlug ? titleName : undefined,
+          Boolean(getBuiltinCategoryLabel(descCatSlug))
+        );
+      }
+      const { categories: declared } = extractArticleCategories(p.content);
+      for (const cat of declared) {
+        registerName(cat.slug, cat.name);
+      }
+      const linked = extractCategoryLinks(p.content);
+      for (const cat of linked) {
+        registerName(cat.slug, cat.name);
+      }
+    }
+  }
+
+  return namesBySlug;
+}
+
+/**
+ * Resolves all Wikipedia-style categories attached to an article from its
+ * expanded wikitext/Markdown, primary folder, inline category links, and tags
+ * matching known wiki categories.
+ */
+export function resolveCategoriesFromContent(params: {
+  content: string;
+  primaryCategory?: string;
+  tags?: string[];
+  isCategoryPage?: boolean;
+  selfCategorySlug?: string | null;
+  allPages?: WikiPage[];
+}): WikiCategoryTag[] {
+  const {
+    content,
+    primaryCategory,
+    tags,
+    isCategoryPage = false,
+    selfCategorySlug = null,
+    allPages,
+  } = params;
+
+  const knownNames = collectKnownCategoryNames(allPages);
+  const bySlug = new Map<string, WikiCategoryTag>();
+
+  const upsert = (slug: string, candidateName?: string, sortKey?: string) => {
+    if (!slug || (isCategoryPage && selfCategorySlug && slug === selfCategorySlug)) {
+      return;
+    }
+    const known = knownNames.get(slug);
+    const cleanCandidate = candidateName?.trim() || '';
+    const preferredName =
+      known && known !== formatCategoryDisplayName(slug)
+        ? known
+        : cleanCandidate && /[A-Z\u00C0-\u024F]/.test(cleanCandidate)
+        ? cleanCandidate
+        : known || cleanCandidate || formatCategoryDisplayName(slug);
+
+    const existing = bySlug.get(slug);
     if (!existing) {
-      bySlug.set(cat.slug, cat);
-    } else {
-      bySlug.set(cat.slug, {
-        slug: existing.slug,
-        name: existing.name || cat.name,
-        sortKey: cat.sortKey ?? existing.sortKey,
+      bySlug.set(slug, {
+        slug,
+        name: preferredName,
+        ...(sortKey ? { sortKey } : {}),
       });
+    } else {
+      const nextName =
+        /[A-Z\u00C0-\u024F]/.test(existing.name) || !/[A-Z\u00C0-\u024F]/.test(preferredName)
+          ? existing.name
+          : preferredName;
+      bySlug.set(slug, {
+        slug: existing.slug,
+        name: nextName,
+        ...(sortKey || existing.sortKey ? { sortKey: sortKey ?? existing.sortKey } : {}),
+      });
+    }
+  };
+
+  if (!isCategoryPage && primaryCategory) {
+    const primarySlug = normalizeCategorySlug(primaryCategory);
+    upsert(primarySlug, formatCategoryDisplayName(primaryCategory));
+  }
+
+  const { categories: contentCategories } = extractArticleCategories(content);
+  for (const cat of contentCategories) {
+    upsert(cat.slug, cat.name, cat.sortKey);
+  }
+
+  const linkedCategories = extractCategoryLinks(content);
+  for (const linked of linkedCategories) {
+    upsert(linked.slug, linked.name);
+  }
+
+  if (!isCategoryPage && tags && tags.length > 0) {
+    for (const rawTag of tags) {
+      const trimmedTag = rawTag.trim();
+      if (!trimmedTag) continue;
+      const tagSlug = normalizeCategorySlug(trimmedTag);
+      if (
+        !tagSlug ||
+        (tagSlug === 'uncategorized' && trimmedTag.toLowerCase() !== 'uncategorized')
+      ) {
+        continue;
+      }
+      if (knownNames.has(tagSlug)) {
+        upsert(tagSlug, knownNames.get(tagSlug));
+      }
     }
   }
 
   return Array.from(bySlug.values());
+}
+
+/**
+ * Resolves all Wikipedia-style categories attached to a single page
+ * (combining its primary folder `page.category` for regular pages with
+ * `[[Category:...]]` declarations, inline category links, and matching tags).
+ */
+export function resolvePageCategories(
+  page: WikiPage,
+  expandedContent?: string,
+  allPages?: WikiPage[]
+): WikiCategoryTag[] {
+  const selfCategorySlug = getCategorySlugFromPage(page);
+  return resolveCategoriesFromContent({
+    content: expandedContent ?? page.content,
+    primaryCategory: page.category,
+    tags: page.tags,
+    isCategoryPage: selfCategorySlug !== null,
+    selfCategorySlug,
+    allPages,
+  });
 }
 
 /**
@@ -409,7 +540,7 @@ export function removeCategoryTagFromMarkdown(
   categorySlug: string
 ): string {
   const targetSlug = normalizeCategorySlug(categorySlug);
-  const codeParts = markdown.split(/(```[\s\S]*?```|~~~[\s\S]*~~~|`[^`\n]+`)/g);
+  const codeParts = markdown.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|<!--[\s\S]*?-->)/g);
 
   const cleaned = codeParts
     .map((segment, i) => {

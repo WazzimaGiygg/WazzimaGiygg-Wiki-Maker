@@ -51,6 +51,8 @@ interface QuickEditModalProps {
   onSave: (data: { title: string; content: string; summary: string }) => Promise<void>;
   onClose: () => void;
   onNavigateSlug: (slug: string) => void;
+  onSelectCategory?: (slug: string) => void;
+  onOpenAllCategories?: () => void;
 }
 
 export const QuickEditModal: React.FC<QuickEditModalProps> = ({
@@ -72,6 +74,8 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
   onSave,
   onClose,
   onNavigateSlug,
+  onSelectCategory,
+  onOpenAllCategories,
 }) => {
   const [title, setTitle] = React.useState(page.title);
   const [content, setContent] = React.useState(page.content);
@@ -463,12 +467,31 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                     requestClose();
                     onNavigateSlug(targetSlug);
                   }}
+                  onSelectCategory={(catSlug) => {
+                    requestClose();
+                    if (onSelectCategory) {
+                      onSelectCategory(catSlug);
+                    } else {
+                      window.location.hash = `#/category/${catSlug}`;
+                    }
+                  }}
+                  onOpenAllCategories={() => {
+                    requestClose();
+                    if (onOpenAllCategories) {
+                      onOpenAllCategories();
+                    } else {
+                      window.location.hash = '#/categories';
+                    }
+                  }}
                   showToc={false}
                   enableInfoboxes={enableInfoboxPreview}
                   enableReferences={enableReferencesPreview}
                   enableTemplates={enableTemplatesPreview}
                   referencesTitle={referencesTitle}
                   showReferencesFooter={enableReferencesPreview}
+                  showCategoriesFooter={true}
+                  primaryCategory={page.category}
+                  pageTags={page.tags}
                   externalLinkPrefix={externalLinkPrefix}
                   encodeExternalLinkTarget={encodeExternalLinkTarget}
                 />
