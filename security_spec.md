@@ -10,6 +10,7 @@
 7. **Evaluation Order (Denial-of-Wallet Guard)**: Every write rule validates `isVerified()`, `isValidId()`, static blueprint schema (`keys().hasAll`/`hasOnly`), and temporal/immutability invariants before issuing `exists()` or `get()` lookups.
 8. **Page Header Banner Integrity**: Optional `headerImageUrl` on `/pages/{slug}` must be empty, an `http(s)://` URL (`<= 1000` chars), or a raster-only base64 data URI (`png|jpeg|jpg|webp|gif|avif`, `<= 200000` chars); SVG, HTML, and `javascript:` payloads are rejected.
 9. **Profile Watchlist Isolation & Target Integrity**: `/collaborators/{userId}/watchlist/{pageSlug}` is strictly owner/admin readable (`allow list` requires `resource.data.userId == request.auth.uid || isAdmin()`), enforces `userId == request.auth.uid`, verifies both parent collaborator and target `/pages/{pageSlug}` exist, and blocks watching another author's `private` page.
+10. **Schema-Validated Bureaucrat Backup Restoration**: Only verified, non-blocked Bureaucrats (`isBureaucrat()`) may restore backup records across collections with preserved historical authors and timestamps. Every restored write still strictly enforces `isValidId()` and the collection's full `isValid[Entity]()` schema blueprint, preserves parent existence (`existsAfter()`), leaves `/lgpd_logs` strictly append-only (`update: false`, `delete: false`), and protects `/admins/{self}` and the primary bootstrapped bureaucrat account.
 
 ## 2. Adversarial Red Team Payloads
 1. **Identity Spoofing on Page Create**: Authenticated user `uid_attacker` creates `/pages/hijack` with `authorId: "uid_victim"`. -> **Expected: PERMISSION_DENIED**
@@ -32,3 +33,4 @@
 18. **Out-of-Bounds Rating Score or Cross-User Vote Spoofing**: Signed-in user `uid_attacker` submits `score: 99` or writes `/pages/start/ratings/uid_victim`. -> **Expected: PERMISSION_DENIED**
 19. **Unsafe Header Image URI / SVG XSS Injection**: Collaborator creates or updates `/pages/start` with `headerImageUrl: "data:image/svg+xml;base64,..."` or `"javascript:alert(1)"`. -> **Expected: PERMISSION_DENIED**
 20. **Cross-User Watchlist Spoofing & Private Page Bookmarking**: Signed-in user `uid_attacker` writes `/collaborators/uid_victim/watchlist/start` or bookmarks a private page owned by `uid_victim`. -> **Expected: PERMISSION_DENIED**
+21. **Non-Bureaucrat Historical Backup Restore Bypass**: A regular admin attempts to create `/pages/restored-page` with `authorId: "uid_other"` and `version: 4` (bypassing `authorId == request.auth.uid` and `version == 1`). -> **Expected: PERMISSION_DENIED**

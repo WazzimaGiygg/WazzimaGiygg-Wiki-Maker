@@ -56,6 +56,7 @@ import { AdminDiscussionPanel } from './AdminDiscussionPanel';
 import { AdminLgpdRequestsPanel } from './AdminLgpdRequestsPanel';
 import { AdminSockpuppetPanel } from './AdminSockpuppetPanel';
 import { AdminTemplatesPanel } from './AdminTemplatesPanel';
+import { DatabaseBackupPanel } from './DatabaseBackupPanel';
 import { ExtensionsManagerPanel } from './ExtensionsManagerPanel';
 import { RepoUpdatesPanel } from './RepoUpdatesPanel';
 import { TagManagementPanel } from './TagManagementPanel';
@@ -70,6 +71,7 @@ type AdminTab =
   | 'lgpd'
   | 'discussions'
   | 'extensions'
+  | 'backup'
   | 'updates';
 
 interface AdminConsoleViewProps {
@@ -89,6 +91,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   siteTitle,
   allPublicPages,
   onSelectPage,
+  onRefreshGlobalPages,
 }) => {
   const isBureaucrat = currentUserRole === 'bureaucrat';
   const isZipExportEnabled = extensionsState.byId['zip-archive']?.enabled !== false;
@@ -729,6 +732,17 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
           >
             Extensions ({extensionsState.list.filter((e) => e.enabled).length}/
             {extensionsState.list.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('backup')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              tab === 'backup'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            Database Backup
           </button>
           <button
             type="button"
@@ -1461,6 +1475,21 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
               currentUser={currentUser}
               isBureaucrat={isBureaucrat}
               extensionsState={extensionsState}
+            />
+          )}
+
+          {/* TAB 5B: DATABASE JSON BACKUP & RESTORE */}
+          {tab === 'backup' && (
+            <DatabaseBackupPanel
+              currentUser={currentUser}
+              isBureaucrat={isBureaucrat}
+              siteTitle={siteTitle}
+              onAfterRestore={async () => {
+                await loadData();
+                onRefreshGlobalPages?.();
+              }}
+              onFeedback={handlePanelFeedback}
+              onError={handlePanelError}
             />
           )}
 

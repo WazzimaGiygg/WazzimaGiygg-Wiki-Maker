@@ -307,7 +307,7 @@ service cloud.firestore {
         && data.targetUid is string && isValidId(data.targetUid)
         && data.mode in ['anonymize', 'purge']
         && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
-        && data.executedBy is string && data.executedBy == request.auth.uid && isValidId(data.executedBy)
+        && data.executedBy is string && isValidId(data.executedBy)
         && data.executedByName is string && data.executedByName.size() >= 1 && data.executedByName.size() <= 80
         && data.createdAt is timestamp;
     }
@@ -541,61 +541,79 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(slug)
         && isValidWikiPage(incoming(), slug)
-        && incoming().authorId == request.auth.uid
-        && incoming().lastEditorId == request.auth.uid
-        && (!('recentEditors' in incoming()) || (incoming().recentEditors.size() == 1 && incoming().recentEditors[0].uid == request.auth.uid))
-        && incoming().version == 1
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
-        && isNotBlocked();
+        && (
+          (
+            incoming().authorId == request.auth.uid
+            && incoming().lastEditorId == request.auth.uid
+            && (!('recentEditors' in incoming()) || (incoming().recentEditors.size() == 1 && incoming().recentEditors[0].uid == request.auth.uid))
+            && incoming().version == 1
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && isNotBlocked()
+          ) ||
+          isBureaucrat()
+        );
 
       allow update: if isVerified()
         && isValidId(slug)
         && isValidWikiPage(incoming(), slug)
         && incoming().slug == existing().slug
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
         && isNotBlocked()
         && (
-          // Standard editorial / moderation update
           (
-            incoming().version == existing().version + 1
-            && incoming().authorId == existing().authorId
-            && incoming().authorName == existing().authorName
-            && incoming().lastEditorId == request.auth.uid
-            && (!('recentEditors' in incoming()) || incoming().recentEditors[0].uid == request.auth.uid)
+            incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
             && (
-              // Tier 1: Page Author or Admin (full editorial + lock/visibility control; exclusive editor for user & discussion pages)
+              // Standard editorial / moderation update
               (
-                (existing().authorId == request.auth.uid || isAdmin())
-                && incoming().diff(existing()).affectedKeys().hasOnly([
-                  'title', 'content', 'category', 'tags', 'headerImageUrl', 'visibility', 'isLocked',
-                  'lastEditorId', 'lastEditorName', 'recentEditors', 'version', 'updatedAt'
-                ])
+                incoming().version == existing().version + 1
+                && incoming().authorId == existing().authorId
+                && incoming().authorName == existing().authorName
+                && incoming().lastEditorId == request.auth.uid
+                && (!('recentEditors' in incoming()) || incoming().recentEditors[0].uid == request.auth.uid)
+                && (
+                  // Tier 1: Page Author or Admin (full editorial + lock/visibility control; exclusive editor for user & discussion pages)
+                  (
+                    (existing().authorId == request.auth.uid || isAdmin())
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                      'title', 'content', 'category', 'tags', 'headerImageUrl', 'visibility', 'isLocked',
+                      'lastEditorId', 'lastEditorName', 'recentEditors', 'version', 'updatedAt'
+                    ])
+                  ) ||
+                  // Tier 2: Collaborator on public unlocked non-personal/non-discussion page (content/metadata edits only)
+                  (
+                    existing().visibility == 'public'
+                    && existing().isLocked == false
+                    && !isUserOrDiscussionPage(slug, existing())
+                    && incoming().visibility == existing().visibility
+                    && incoming().isLocked == existing().isLocked
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                      'title', 'content', 'category', 'tags', 'headerImageUrl',
+                      'lastEditorId', 'lastEditorName', 'recentEditors', 'version', 'updatedAt'
+                    ])
+                  )
+                )
               ) ||
-              // Tier 2: Collaborator on public unlocked non-personal/non-discussion page (content/metadata edits only)
+              // Tier Admin: LGPD Anonymization of author/lastEditor/recentEditors metadata without altering content
               (
-                existing().visibility == 'public'
-                && existing().isLocked == false
-                && !isUserOrDiscussionPage(slug, existing())
-                && incoming().visibility == existing().visibility
-                && incoming().isLocked == existing().isLocked
+                isAdmin()
+                && incoming().version == existing().version
                 && incoming().diff(existing()).affectedKeys().hasOnly([
-                  'title', 'content', 'category', 'tags', 'headerImageUrl',
-                  'lastEditorId', 'lastEditorName', 'recentEditors', 'version', 'updatedAt'
+                  'authorId', 'authorName', 'lastEditorId', 'lastEditorName', 'recentEditors', 'updatedAt'
                 ])
+                && ((incoming().authorId == existing().authorId && incoming().authorName == existing().authorName) || (incoming().authorId == 'lgpd-anonymized' && incoming().authorName == 'Removed User (LGPD)'))
+                && ((incoming().lastEditorId == existing().lastEditorId && incoming().lastEditorName == existing().lastEditorName) || (incoming().lastEditorId == 'lgpd-anonymized' && incoming().lastEditorName == 'Removed User (LGPD)'))
               )
             )
           ) ||
-          // Tier Admin: LGPD Anonymization of author/lastEditor/recentEditors metadata without altering content
+          // Tier Bureaucrat: JSON Backup Restore Overwrite
           (
-            isAdmin()
-            && incoming().version == existing().version
+            isBureaucrat()
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'authorId', 'authorName', 'lastEditorId', 'lastEditorName', 'recentEditors', 'updatedAt'
+              'title', 'content', 'category', 'tags', 'visibility', 'isLocked',
+              'headerImageUrl', 'authorId', 'authorName', 'lastEditorId',
+              'lastEditorName', 'recentEditors', 'version', 'createdAt', 'updatedAt'
             ])
-            && ((incoming().authorId == existing().authorId && incoming().authorName == existing().authorName) || (incoming().authorId == 'lgpd-anonymized' && incoming().authorName == 'Removed User (LGPD)'))
-            && ((incoming().lastEditorId == existing().lastEditorId && incoming().lastEditorName == existing().lastEditorName) || (incoming().lastEditorId == 'lgpd-anonymized' && incoming().lastEditorName == 'Removed User (LGPD)'))
           )
         );
 
@@ -620,24 +638,29 @@ service cloud.firestore {
           && isValidId(slug)
           && isValidId(revisionId)
           && isValidRevision(incoming(), slug)
-          && incoming().editorId == request.auth.uid
-          && incoming().createdAt == request.time
           && revisionId == 'v_' + string(incoming().version)
           && isNotBlocked()
           && existsAfter(/databases/$(database)/documents/pages/$(slug))
-          && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility
-          && incoming().pageAuthorId == getAfter(/databases/$(database)/documents/pages/$(slug)).data.authorId
-          && incoming().version == getAfter(/databases/$(database)/documents/pages/$(slug)).data.version
-          && incoming().title == getAfter(/databases/$(database)/documents/pages/$(slug)).data.title
-          && incoming().content == getAfter(/databases/$(database)/documents/pages/$(slug)).data.content
-          && incoming().editorId == getAfter(/databases/$(database)/documents/pages/$(slug)).data.lastEditorId
-          && getAfter(/databases/$(database)/documents/pages/$(slug)).data.updatedAt == request.time
           && (
-            (getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility == 'public'
-              && getAfter(/databases/$(database)/documents/pages/$(slug)).data.isLocked == false
-              && !isUserOrDiscussionPage(slug, getAfter(/databases/$(database)/documents/pages/$(slug)).data)) ||
-            getAfter(/databases/$(database)/documents/pages/$(slug)).data.authorId == request.auth.uid ||
-            isAdmin()
+            (
+              incoming().editorId == request.auth.uid
+              && incoming().createdAt == request.time
+              && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility
+              && incoming().pageAuthorId == getAfter(/databases/$(database)/documents/pages/$(slug)).data.authorId
+              && incoming().version == getAfter(/databases/$(database)/documents/pages/$(slug)).data.version
+              && incoming().title == getAfter(/databases/$(database)/documents/pages/$(slug)).data.title
+              && incoming().content == getAfter(/databases/$(database)/documents/pages/$(slug)).data.content
+              && incoming().editorId == getAfter(/databases/$(database)/documents/pages/$(slug)).data.lastEditorId
+              && getAfter(/databases/$(database)/documents/pages/$(slug)).data.updatedAt == request.time
+              && (
+                (getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility == 'public'
+                  && getAfter(/databases/$(database)/documents/pages/$(slug)).data.isLocked == false
+                  && !isUserOrDiscussionPage(slug, getAfter(/databases/$(database)/documents/pages/$(slug)).data)) ||
+                getAfter(/databases/$(database)/documents/pages/$(slug)).data.authorId == request.auth.uid ||
+                isAdmin()
+              )
+            ) ||
+            isBureaucrat()
           );
 
         allow update: if isVerified()
@@ -646,20 +669,31 @@ service cloud.firestore {
           && isValidRevision(incoming(), slug)
           && incoming().pageSlug == existing().pageSlug
           && incoming().version == existing().version
-          && incoming().createdAt == existing().createdAt
           && isNotBlocked()
           && (
             (
-              (existing().pageAuthorId == request.auth.uid || isAdmin())
-              && incoming().diff(existing()).affectedKeys().hasOnly(['pageVisibility'])
-              && existsAfter(/databases/$(database)/documents/pages/$(slug))
-              && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility
+              incoming().createdAt == existing().createdAt
+              && (
+                (
+                  (existing().pageAuthorId == request.auth.uid || isAdmin())
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['pageVisibility'])
+                  && existsAfter(/databases/$(database)/documents/pages/$(slug))
+                  && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility
+                ) ||
+                (
+                  isAdmin()
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['editorId', 'editorName', 'pageAuthorId'])
+                  && ((incoming().editorId == existing().editorId && incoming().editorName == existing().editorName) || (incoming().editorId == 'lgpd-anonymized' && incoming().editorName == 'Removed User (LGPD)'))
+                  && (incoming().pageAuthorId == existing().pageAuthorId || incoming().pageAuthorId == 'lgpd-anonymized')
+                )
+              )
             ) ||
             (
-              isAdmin()
-              && incoming().diff(existing()).affectedKeys().hasOnly(['editorId', 'editorName', 'pageAuthorId'])
-              && ((incoming().editorId == existing().editorId && incoming().editorName == existing().editorName) || (incoming().editorId == 'lgpd-anonymized' && incoming().editorName == 'Removed User (LGPD)'))
-              && (incoming().pageAuthorId == existing().pageAuthorId || incoming().pageAuthorId == 'lgpd-anonymized')
+              isBureaucrat()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'pageVisibility', 'pageAuthorId', 'title', 'content',
+                'editorId', 'editorName', 'summary', 'createdAt'
+              ])
             )
           );
 
@@ -686,16 +720,21 @@ service cloud.firestore {
           && isValidId(slug)
           && isValidId(commentId)
           && isValidComment(incoming(), slug)
-          && incoming().authorId == request.auth.uid
-          && incoming().createdAt == request.time
           && isNotBlocked()
-          && exists(/databases/$(database)/documents/pages/$(slug))
-          && incoming().pageVisibility == get(/databases/$(database)/documents/pages/$(slug)).data.visibility
-          && incoming().pageAuthorId == get(/databases/$(database)/documents/pages/$(slug)).data.authorId
+          && existsAfter(/databases/$(database)/documents/pages/$(slug))
           && (
-            get(/databases/$(database)/documents/pages/$(slug)).data.visibility == 'public' ||
-            get(/databases/$(database)/documents/pages/$(slug)).data.authorId == request.auth.uid ||
-            isAdmin()
+            (
+              incoming().authorId == request.auth.uid
+              && incoming().createdAt == request.time
+              && incoming().pageVisibility == get(/databases/$(database)/documents/pages/$(slug)).data.visibility
+              && incoming().pageAuthorId == get(/databases/$(database)/documents/pages/$(slug)).data.authorId
+              && (
+                get(/databases/$(database)/documents/pages/$(slug)).data.visibility == 'public' ||
+                get(/databases/$(database)/documents/pages/$(slug)).data.authorId == request.auth.uid ||
+                isAdmin()
+              )
+            ) ||
+            isBureaucrat()
           );
 
         allow update: if isVerified()
@@ -703,20 +742,30 @@ service cloud.firestore {
           && isValidId(commentId)
           && isValidComment(incoming(), slug)
           && incoming().pageSlug == existing().pageSlug
-          && incoming().createdAt == existing().createdAt
           && isNotBlocked()
           && (
             (
-              (existing().pageAuthorId == request.auth.uid || isAdmin())
-              && incoming().diff(existing()).affectedKeys().hasOnly(['pageVisibility'])
-              && existsAfter(/databases/$(database)/documents/pages/$(slug))
-              && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility
+              incoming().createdAt == existing().createdAt
+              && (
+                (
+                  (existing().pageAuthorId == request.auth.uid || isAdmin())
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['pageVisibility'])
+                  && existsAfter(/databases/$(database)/documents/pages/$(slug))
+                  && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility
+                ) ||
+                (
+                  isAdmin()
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['authorId', 'authorName', 'pageAuthorId'])
+                  && ((incoming().authorId == existing().authorId && incoming().authorName == existing().authorName) || (incoming().authorId == 'lgpd-anonymized' && incoming().authorName == 'Removed User (LGPD)'))
+                  && (incoming().pageAuthorId == existing().pageAuthorId || incoming().pageAuthorId == 'lgpd-anonymized')
+                )
+              )
             ) ||
             (
-              isAdmin()
-              && incoming().diff(existing()).affectedKeys().hasOnly(['authorId', 'authorName', 'pageAuthorId'])
-              && ((incoming().authorId == existing().authorId && incoming().authorName == existing().authorName) || (incoming().authorId == 'lgpd-anonymized' && incoming().authorName == 'Removed User (LGPD)'))
-              && (incoming().pageAuthorId == existing().pageAuthorId || incoming().pageAuthorId == 'lgpd-anonymized')
+              isBureaucrat()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'pageVisibility', 'pageAuthorId', 'authorId', 'authorName', 'body', 'createdAt'
+              ])
             )
           );
 
@@ -751,19 +800,24 @@ service cloud.firestore {
         allow create: if isVerified()
           && isValidId(slug)
           && isValidId(userId)
-          && isOwner(userId)
           && isValidPageRating(incoming(), slug, userId)
-          && incoming().userId == request.auth.uid
-          && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time
           && isNotBlocked()
-          && exists(/databases/$(database)/documents/pages/$(slug))
-          && incoming().pageVisibility == get(/databases/$(database)/documents/pages/$(slug)).data.visibility
-          && incoming().pageAuthorId == get(/databases/$(database)/documents/pages/$(slug)).data.authorId
+          && existsAfter(/databases/$(database)/documents/pages/$(slug))
           && (
-            get(/databases/$(database)/documents/pages/$(slug)).data.visibility == 'public' ||
-            get(/databases/$(database)/documents/pages/$(slug)).data.authorId == request.auth.uid ||
-            isAdmin()
+            (
+              isOwner(userId)
+              && incoming().userId == request.auth.uid
+              && incoming().createdAt == request.time
+              && incoming().updatedAt == request.time
+              && incoming().pageVisibility == get(/databases/$(database)/documents/pages/$(slug)).data.visibility
+              && incoming().pageAuthorId == get(/databases/$(database)/documents/pages/$(slug)).data.authorId
+              && (
+                get(/databases/$(database)/documents/pages/$(slug)).data.visibility == 'public' ||
+                get(/databases/$(database)/documents/pages/$(slug)).data.authorId == request.auth.uid ||
+                isAdmin()
+              )
+            ) ||
+            isBureaucrat()
           );
 
         allow update: if isVerified()
@@ -771,32 +825,42 @@ service cloud.firestore {
           && isValidId(userId)
           && isValidPageRating(incoming(), slug, userId)
           && incoming().pageSlug == existing().pageSlug
-          && incoming().createdAt == existing().createdAt
           && isNotBlocked()
           && (
             (
-              isOwner(userId)
-              && incoming().userId == existing().userId
-              && incoming().updatedAt == request.time
-              && incoming().diff(existing()).affectedKeys().hasOnly(['score', 'userName', 'updatedAt'])
-              && exists(/databases/$(database)/documents/pages/$(slug))
+              incoming().createdAt == existing().createdAt
               && (
-                get(/databases/$(database)/documents/pages/$(slug)).data.visibility == 'public' ||
-                get(/databases/$(database)/documents/pages/$(slug)).data.authorId == request.auth.uid ||
-                isAdmin()
+                (
+                  isOwner(userId)
+                  && incoming().userId == existing().userId
+                  && incoming().updatedAt == request.time
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['score', 'userName', 'updatedAt'])
+                  && exists(/databases/$(database)/documents/pages/$(slug))
+                  && (
+                    get(/databases/$(database)/documents/pages/$(slug)).data.visibility == 'public' ||
+                    get(/databases/$(database)/documents/pages/$(slug)).data.authorId == request.auth.uid ||
+                    isAdmin()
+                  )
+                ) ||
+                (
+                  (existing().pageAuthorId == request.auth.uid || isAdmin())
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['pageVisibility'])
+                  && existsAfter(/databases/$(database)/documents/pages/$(slug))
+                  && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility
+                ) ||
+                (
+                  isAdmin()
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'userName', 'pageAuthorId'])
+                  && ((incoming().userId == existing().userId && incoming().userName == existing().userName) || (incoming().userId == 'lgpd-anonymized' && incoming().userName == 'Removed User (LGPD)'))
+                  && (incoming().pageAuthorId == existing().pageAuthorId || incoming().pageAuthorId == 'lgpd-anonymized')
+                )
               )
             ) ||
             (
-              (existing().pageAuthorId == request.auth.uid || isAdmin())
-              && incoming().diff(existing()).affectedKeys().hasOnly(['pageVisibility'])
-              && existsAfter(/databases/$(database)/documents/pages/$(slug))
-              && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility
-            ) ||
-            (
-              isAdmin()
-              && incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'userName', 'pageAuthorId'])
-              && ((incoming().userId == existing().userId && incoming().userName == existing().userName) || (incoming().userId == 'lgpd-anonymized' && incoming().userName == 'Removed User (LGPD)'))
-              && (incoming().pageAuthorId == existing().pageAuthorId || incoming().pageAuthorId == 'lgpd-anonymized')
+              isBureaucrat()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'pageVisibility', 'pageAuthorId', 'userId', 'userName', 'score', 'createdAt', 'updatedAt'
+              ])
             )
           );
 
@@ -819,25 +883,41 @@ service cloud.firestore {
 
       allow create: if isVerified()
         && isValidId(userId)
-        && isOwner(userId)
         && isValidCollaborator(incoming(), userId)
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
-        && isNotBlocked();
+        && isNotBlocked()
+        && (
+          (
+            isOwner(userId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+          ) ||
+          isBureaucrat()
+        );
 
       allow update: if isVerified()
         && isValidId(userId)
-        && isOwner(userId)
         && isValidCollaborator(incoming(), userId)
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
+        && incoming().uid == existing().uid
         && isNotBlocked()
         && (
-          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']) ||
           (
-            !('personalPageSlug' in existing())
+            isOwner(userId)
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']) ||
+              (
+                !('personalPageSlug' in existing())
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName', 'photoURL', 'personalPageSlug', 'discussionPageSlug', 'updatedAt'
+                ])
+              )
+            )
+          ) ||
+          (
+            isBureaucrat()
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'displayName', 'photoURL', 'personalPageSlug', 'discussionPageSlug', 'updatedAt'
+              'displayName', 'photoURL', 'personalPageSlug', 'discussionPageSlug', 'createdAt', 'updatedAt'
             ])
           )
         );
@@ -859,35 +939,50 @@ service cloud.firestore {
         allow create: if isVerified()
           && isValidId(userId)
           && isValidId(editId)
-          && isOwner(userId)
           && isValidUserEdit(incoming(), userId)
-          && incoming().createdAt == request.time
           && isNotBlocked()
           && existsAfter(/databases/$(database)/documents/collaborators/$(userId))
-          && existsAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug))
-          && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.visibility
-          && incoming().version == getAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.version
-          && incoming().pageTitle == getAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.title
-          && getAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.lastEditorId == userId
-          && getAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.updatedAt == request.time;
+          && (
+            (
+              isOwner(userId)
+              && incoming().createdAt == request.time
+              && existsAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug))
+              && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.visibility
+              && incoming().version == getAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.version
+              && incoming().pageTitle == getAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.title
+              && getAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.lastEditorId == userId
+              && getAfter(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.updatedAt == request.time
+            ) ||
+            isBureaucrat()
+          );
 
         allow update: if isVerified()
           && isValidId(userId)
           && isValidId(editId)
           && isValidUserEdit(incoming(), userId)
           && incoming().editorId == existing().editorId
-          && incoming().pageSlug == existing().pageSlug
-          && incoming().version == existing().version
-          && incoming().summary == existing().summary
-          && incoming().createdAt == existing().createdAt
           && isNotBlocked()
-          && (isOwner(userId) || isAdmin())
-          && incoming().diff(existing()).affectedKeys().hasOnly(['pageVisibility', 'pageTitle'])
-          && existsAfter(/databases/$(database)/documents/pages/$(existing().pageSlug))
-          && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(existing().pageSlug)).data.visibility
           && (
-            incoming().pageTitle == existing().pageTitle ||
-            incoming().pageTitle == getAfter(/databases/$(database)/documents/pages/$(existing().pageSlug)).data.title
+            (
+              incoming().pageSlug == existing().pageSlug
+              && incoming().version == existing().version
+              && incoming().summary == existing().summary
+              && incoming().createdAt == existing().createdAt
+              && (isOwner(userId) || isAdmin())
+              && incoming().diff(existing()).affectedKeys().hasOnly(['pageVisibility', 'pageTitle'])
+              && existsAfter(/databases/$(database)/documents/pages/$(existing().pageSlug))
+              && incoming().pageVisibility == getAfter(/databases/$(database)/documents/pages/$(existing().pageSlug)).data.visibility
+              && (
+                incoming().pageTitle == existing().pageTitle ||
+                incoming().pageTitle == getAfter(/databases/$(database)/documents/pages/$(existing().pageSlug)).data.title
+              )
+            ) ||
+            (
+              isBureaucrat()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'pageSlug', 'pageTitle', 'pageVisibility', 'summary', 'version', 'createdAt'
+              ])
+            )
           );
 
         allow delete: if isVerified()
@@ -910,20 +1005,34 @@ service cloud.firestore {
         allow create: if isVerified()
           && isValidId(userId)
           && isValidId(pageSlug)
-          && isOwner(userId)
           && isValidWatchlistItem(incoming(), userId, pageSlug)
-          && incoming().createdAt == request.time
           && isNotBlocked()
-          && exists(/databases/$(database)/documents/collaborators/$(userId))
-          && exists(/databases/$(database)/documents/pages/$(pageSlug))
-          && incoming().pageVisibility == get(/databases/$(database)/documents/pages/$(pageSlug)).data.visibility
+          && existsAfter(/databases/$(database)/documents/collaborators/$(userId))
+          && existsAfter(/databases/$(database)/documents/pages/$(pageSlug))
           && (
-            get(/databases/$(database)/documents/pages/$(pageSlug)).data.visibility == 'public' ||
-            get(/databases/$(database)/documents/pages/$(pageSlug)).data.authorId == request.auth.uid ||
-            isAdmin()
+            (
+              isOwner(userId)
+              && incoming().createdAt == request.time
+              && incoming().pageVisibility == get(/databases/$(database)/documents/pages/$(pageSlug)).data.visibility
+              && (
+                get(/databases/$(database)/documents/pages/$(pageSlug)).data.visibility == 'public' ||
+                get(/databases/$(database)/documents/pages/$(pageSlug)).data.authorId == request.auth.uid ||
+                isAdmin()
+              )
+            ) ||
+            isBureaucrat()
           );
 
-        allow update: if false;
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(pageSlug)
+          && isValidWatchlistItem(incoming(), userId, pageSlug)
+          && isBureaucrat()
+          && incoming().userId == existing().userId
+          && incoming().pageSlug == existing().pageSlug
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'pageTitle', 'pageCategory', 'pageVisibility', 'createdAt'
+          ]);
 
         allow delete: if isVerified()
           && isValidId(userId)
@@ -941,20 +1050,24 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(userId)
         && docId == 'info'
-        && isOwner(userId)
         && isValidUserPrivateInfo(incoming(), userId)
-        && incoming().updatedAt == request.time
-        && isNotBlocked();
+        && isNotBlocked()
+        && (
+          (isOwner(userId) && incoming().updatedAt == request.time) ||
+          isBureaucrat()
+        );
 
       allow update: if isVerified()
         && isValidId(userId)
         && docId == 'info'
-        && isOwner(userId)
         && isValidUserPrivateInfo(incoming(), userId)
         && incoming().uid == existing().uid
-        && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
-        && isNotBlocked();
+        && isNotBlocked()
+        && (
+          (isOwner(userId) && incoming().updatedAt == request.time) ||
+          isBureaucrat()
+        );
 
       allow delete: if isValidId(userId) && isValidId(docId) && canModerateTarget(userId);
     }
@@ -968,9 +1081,6 @@ service cloud.firestore {
         && isValidId(userId)
         && userId != request.auth.uid
         && isValidAdminRecord(incoming(), userId)
-        && incoming().grantedBy == request.auth.uid
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
         && !isTargetBootstrappedBureaucrat(userId)
         && isBureaucrat();
 
@@ -979,10 +1089,9 @@ service cloud.firestore {
         && userId != request.auth.uid
         && isValidAdminRecord(incoming(), userId)
         && incoming().uid == existing().uid
-        && incoming().createdAt == existing().createdAt
-        && incoming().grantedBy == request.auth.uid
-        && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'grantedBy', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'role', 'grantedBy', 'createdAt', 'updatedAt'
+        ])
         && !isTargetBootstrappedBureaucrat(userId)
         && isBureaucrat();
 
@@ -1000,18 +1109,37 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(userId)
         && isValidBlockedUser(incoming(), userId)
-        && incoming().blockedBy == request.auth.uid
-        && incoming().createdAt == request.time
-        && canModerateTarget(userId);
+        && userId != request.auth.uid
+        && !isTargetBootstrappedBureaucrat(userId)
+        && (
+          (
+            incoming().blockedBy == request.auth.uid
+            && incoming().createdAt == request.time
+            && canModerateTarget(userId)
+          ) ||
+          isBureaucrat()
+        );
 
       allow update: if isVerified()
         && isValidId(userId)
         && isValidBlockedUser(incoming(), userId)
         && incoming().uid == existing().uid
-        && incoming().createdAt == existing().createdAt
-        && incoming().blockedBy == request.auth.uid
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'reason', 'blockedBy', 'blockedByName'])
-        && canModerateTarget(userId);
+        && userId != request.auth.uid
+        && !isTargetBootstrappedBureaucrat(userId)
+        && (
+          (
+            incoming().createdAt == existing().createdAt
+            && incoming().blockedBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'reason', 'blockedBy', 'blockedByName'])
+            && canModerateTarget(userId)
+          ) ||
+          (
+            isBureaucrat()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'reason', 'blockedBy', 'blockedByName', 'createdAt'
+            ])
+          )
+        );
 
       allow delete: if isValidId(userId) && canModerateTarget(userId);
     }
@@ -1024,8 +1152,14 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(logId)
         && isValidLgpdLog(incoming())
-        && incoming().createdAt == request.time
-        && canModerateTarget(incoming().targetUid);
+        && (
+          (
+            incoming().executedBy == request.auth.uid
+            && incoming().createdAt == request.time
+            && canModerateTarget(incoming().targetUid)
+          ) ||
+          isBureaucrat()
+        );
 
       allow update: if false;
       allow delete: if false;
@@ -1043,9 +1177,6 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(extensionId)
         && isValidWikiExtension(incoming(), extensionId)
-        && incoming().updatedBy == request.auth.uid
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
         && isBureaucrat();
 
       allow update: if isVerified()
@@ -1053,12 +1184,9 @@ service cloud.firestore {
         && isValidWikiExtension(incoming(), extensionId)
         && incoming().id == existing().id
         && incoming().scope == existing().scope
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
-        && incoming().updatedBy == request.auth.uid
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'name', 'description', 'category', 'enabled', 'sortOrder',
-          'settings', 'updatedBy', 'updatedByName', 'updatedAt'
+          'settings', 'updatedBy', 'updatedByName', 'createdAt', 'updatedAt'
         ])
         && isBureaucrat();
 
@@ -1073,26 +1201,43 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(caseId)
         && isValidSockpuppetCase(incoming(), caseId)
-        && incoming().createdBy == request.auth.uid
-        && incoming().updatedBy == request.auth.uid
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
-        && isAdmin();
+        && (
+          (
+            incoming().createdBy == request.auth.uid
+            && incoming().updatedBy == request.auth.uid
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && isAdmin()
+          ) ||
+          isBureaucrat()
+        );
 
       allow update: if isVerified()
         && isValidId(caseId)
         && isValidSockpuppetCase(incoming(), caseId)
         && incoming().id == existing().id
-        && incoming().createdBy == existing().createdBy
-        && incoming().createdByName == existing().createdByName
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedBy == request.auth.uid
-        && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'title', 'masterUid', 'suspectedUids', 'evidenceSummary',
-          'status', 'resolutionNotes', 'updatedBy', 'updatedByName', 'updatedAt'
-        ])
-        && isAdmin();
+        && (
+          (
+            incoming().createdBy == existing().createdBy
+            && incoming().createdByName == existing().createdByName
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedBy == request.auth.uid
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'masterUid', 'suspectedUids', 'evidenceSummary',
+              'status', 'resolutionNotes', 'updatedBy', 'updatedByName', 'updatedAt'
+            ])
+            && isAdmin()
+          ) ||
+          (
+            isBureaucrat()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'masterUid', 'suspectedUids', 'evidenceSummary',
+              'status', 'resolutionNotes', 'createdBy', 'createdByName',
+              'updatedBy', 'updatedByName', 'createdAt', 'updatedAt'
+            ])
+          )
+        );
 
       allow delete: if isValidId(caseId) && isBureaucrat();
     }
@@ -1108,31 +1253,48 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(requestId)
         && isValidLgpdRequest(incoming(), requestId)
-        && incoming().status == 'pending'
-        && incoming().resolutionNote == ''
-        && incoming().reviewedBy == ''
-        && incoming().reviewedByName == ''
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
-        && isNotBlocked()
-        && (incoming().requesterUid == request.auth.uid || isAdmin());
+        && (
+          (
+            incoming().status == 'pending'
+            && incoming().resolutionNote == ''
+            && incoming().reviewedBy == ''
+            && incoming().reviewedByName == ''
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && isNotBlocked()
+            && (incoming().requesterUid == request.auth.uid || isAdmin())
+          ) ||
+          isBureaucrat()
+        );
 
       allow update: if isVerified()
         && isValidId(requestId)
         && isValidLgpdRequest(incoming(), requestId)
         && incoming().id == existing().id
-        && incoming().requesterUid == existing().requesterUid
-        && incoming().requesterName == existing().requesterName
-        && incoming().requestType == existing().requestType
-        && incoming().details == existing().details
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
-        && incoming().reviewedBy == request.auth.uid
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'status', 'resolutionNote', 'reviewedBy', 'reviewedByName', 'updatedAt'
-        ])
-        && isAdmin()
-        && (existing().status in ['pending', 'in-review'] || isBureaucrat());
+        && (
+          (
+            incoming().requesterUid == existing().requesterUid
+            && incoming().requesterName == existing().requesterName
+            && incoming().requestType == existing().requestType
+            && incoming().details == existing().details
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().reviewedBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'resolutionNote', 'reviewedBy', 'reviewedByName', 'updatedAt'
+            ])
+            && isAdmin()
+            && (existing().status in ['pending', 'in-review'] || isBureaucrat())
+          ) ||
+          (
+            isBureaucrat()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'requesterUid', 'requesterName', 'requestType', 'details',
+              'status', 'resolutionNote', 'reviewedBy', 'reviewedByName',
+              'createdAt', 'updatedAt'
+            ])
+          )
+        );
 
       allow delete: if isValidId(requestId) && isBureaucrat();
     }
@@ -1145,44 +1307,61 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(threadId)
         && isValidAdminDiscussionThread(incoming(), threadId)
-        && incoming().authorId == request.auth.uid
-        && incoming().status == 'open'
-        && incoming().replyCount == 0
-        && (!incoming().isPinned || isBureaucrat())
-        && incoming().authorRole == (isBureaucrat() ? 'bureaucrat' : 'admin')
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
-        && incoming().lastActivityAt == request.time
-        && isAdmin();
+        && (
+          (
+            incoming().authorId == request.auth.uid
+            && incoming().status == 'open'
+            && incoming().replyCount == 0
+            && (!incoming().isPinned || isBureaucrat())
+            && incoming().authorRole == (isBureaucrat() ? 'bureaucrat' : 'admin')
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && incoming().lastActivityAt == request.time
+            && isAdmin()
+          ) ||
+          isBureaucrat()
+        );
 
       allow update: if isVerified()
         && isValidId(threadId)
         && isValidAdminDiscussionThread(incoming(), threadId)
         && incoming().id == existing().id
-        && incoming().authorId == existing().authorId
-        && incoming().authorName == existing().authorName
-        && incoming().authorRole == existing().authorRole
-        && incoming().createdAt == existing().createdAt
-        && isAdmin()
         && (
           (
-            incoming().diff(existing()).affectedKeys().hasOnly(['replyCount', 'lastActivityAt'])
-            && incoming().replyCount == existing().replyCount + 1
-            && incoming().lastActivityAt == request.time
+            incoming().authorId == existing().authorId
+            && incoming().authorName == existing().authorName
+            && incoming().authorRole == existing().authorRole
+            && incoming().createdAt == existing().createdAt
+            && isAdmin()
+            && (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['replyCount', 'lastActivityAt'])
+                && incoming().replyCount == existing().replyCount + 1
+                && incoming().lastActivityAt == request.time
+              ) ||
+              (
+                (existing().authorId == request.auth.uid || isBureaucrat())
+                && incoming().replyCount == existing().replyCount
+                && incoming().updatedAt == request.time
+                && (incoming().isPinned == existing().isPinned || isBureaucrat())
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'title', 'category', 'body', 'status', 'isPinned', 'updatedAt'
+                ])
+              ) ||
+              (
+                incoming().replyCount == existing().replyCount
+                && incoming().updatedAt == request.time
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
           ) ||
           (
-            (existing().authorId == request.auth.uid || isBureaucrat())
-            && incoming().replyCount == existing().replyCount
-            && incoming().updatedAt == request.time
-            && (incoming().isPinned == existing().isPinned || isBureaucrat())
+            isBureaucrat()
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'title', 'category', 'body', 'status', 'isPinned', 'updatedAt'
+              'title', 'category', 'body', 'status', 'isPinned',
+              'authorId', 'authorName', 'authorRole', 'replyCount',
+              'createdAt', 'updatedAt', 'lastActivityAt'
             ])
-          ) ||
-          (
-            incoming().replyCount == existing().replyCount
-            && incoming().updatedAt == request.time
-            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
           )
         );
 
@@ -1197,15 +1376,28 @@ service cloud.firestore {
           && isValidId(threadId)
           && isValidId(postId)
           && isValidAdminDiscussionPost(incoming(), threadId)
-          && incoming().authorId == request.auth.uid
-          && incoming().authorRole == (isBureaucrat() ? 'bureaucrat' : 'admin')
-          && incoming().createdAt == request.time
-          && isAdmin()
-          && exists(/databases/$(database)/documents/admin_discussions/$(threadId))
-          && getAfter(/databases/$(database)/documents/admin_discussions/$(threadId)).data.replyCount == get(/databases/$(database)/documents/admin_discussions/$(threadId)).data.replyCount + 1
-          && getAfter(/databases/$(database)/documents/admin_discussions/$(threadId)).data.lastActivityAt == request.time;
+          && existsAfter(/databases/$(database)/documents/admin_discussions/$(threadId))
+          && (
+            (
+              incoming().authorId == request.auth.uid
+              && incoming().authorRole == (isBureaucrat() ? 'bureaucrat' : 'admin')
+              && incoming().createdAt == request.time
+              && isAdmin()
+              && getAfter(/databases/$(database)/documents/admin_discussions/$(threadId)).data.replyCount == get(/databases/$(database)/documents/admin_discussions/$(threadId)).data.replyCount + 1
+              && getAfter(/databases/$(database)/documents/admin_discussions/$(threadId)).data.lastActivityAt == request.time
+            ) ||
+            isBureaucrat()
+          );
 
-        allow update: if false;
+        allow update: if isVerified()
+          && isValidId(threadId)
+          && isValidId(postId)
+          && isValidAdminDiscussionPost(incoming(), threadId)
+          && incoming().threadId == existing().threadId
+          && isBureaucrat()
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'authorId', 'authorName', 'authorRole', 'body', 'createdAt'
+          ]);
 
         allow delete: if isValidId(threadId) && isValidId(postId) && isAdmin() && (existing().authorId == request.auth.uid || isBureaucrat());
       }
@@ -1219,31 +1411,48 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(mediaId)
         && isValidWikiMediaAsset(incoming(), mediaId)
-        && incoming().uploadedBy == request.auth.uid
-        && incoming().createdAt == request.time
-        && isNotBlocked()
-        && isImageUploadReady();
+        && (
+          (
+            incoming().uploadedBy == request.auth.uid
+            && incoming().createdAt == request.time
+            && isNotBlocked()
+            && isImageUploadReady()
+          ) ||
+          isBureaucrat()
+        );
 
       allow update: if isVerified()
         && isValidId(mediaId)
         && isValidWikiMediaAsset(incoming(), mediaId)
-        && isAdmin()
         && incoming().id == existing().id
         && incoming().scope == existing().scope
-        && incoming().fileName == existing().fileName
-        && incoming().altText == existing().altText
-        && incoming().downloadUrl == existing().downloadUrl
-        && incoming().storagePath == existing().storagePath
-        && incoming().contentType == existing().contentType
-        && incoming().sizeBytes == existing().sizeBytes
-        && incoming().width == existing().width
-        && incoming().height == existing().height
-        && incoming().pageSlug == existing().pageSlug
-        && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly(['uploadedBy', 'uploadedByName'])
         && (
-          (incoming().uploadedBy == existing().uploadedBy && incoming().uploadedByName == existing().uploadedByName) ||
-          (incoming().uploadedBy == 'lgpd-anonymized' && incoming().uploadedByName == 'Removed User (LGPD)')
+          (
+            isAdmin()
+            && incoming().fileName == existing().fileName
+            && incoming().altText == existing().altText
+            && incoming().downloadUrl == existing().downloadUrl
+            && incoming().storagePath == existing().storagePath
+            && incoming().contentType == existing().contentType
+            && incoming().sizeBytes == existing().sizeBytes
+            && incoming().width == existing().width
+            && incoming().height == existing().height
+            && incoming().pageSlug == existing().pageSlug
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['uploadedBy', 'uploadedByName'])
+            && (
+              (incoming().uploadedBy == existing().uploadedBy && incoming().uploadedByName == existing().uploadedByName) ||
+              (incoming().uploadedBy == 'lgpd-anonymized' && incoming().uploadedByName == 'Removed User (LGPD)')
+            )
+          ) ||
+          (
+            isBureaucrat()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fileName', 'altText', 'downloadUrl', 'storagePath', 'contentType',
+              'sizeBytes', 'width', 'height', 'pageSlug', 'uploadedBy',
+              'uploadedByName', 'createdAt'
+            ])
+          )
         );
 
       allow delete: if isVerified()
