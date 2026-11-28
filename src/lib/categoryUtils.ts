@@ -68,6 +68,39 @@ export function getCategorySlugFromPage(
   return null;
 }
 
+const CATEGORY_CODE_TAG_REGEX = /\[\[\s*(?:Category|Categoria)\s*:[^\]]*\]\]/gi;
+
+/**
+ * Returns every raw `[[Category:...]]` / `[[Categoria:...]]` declaration tag found in Markdown
+ * (excluding escaped `[[:Category:...]]` cross-reference links).
+ */
+export function findCategoryCodeTagsInMarkdown(markdown: string): string[] {
+  if (!markdown) return [];
+  const matches = markdown.match(CATEGORY_CODE_TAG_REGEX);
+  return matches ? Array.from(new Set(matches.map((m) => m.trim()))) : [];
+}
+
+/**
+ * Checks whether Markdown contains any `[[Category:...]]` / `[[Categoria:...]]` declaration tag.
+ */
+export function hasCategoryCodeTagInMarkdown(markdown: string): boolean {
+  if (!markdown) return false;
+  return /\[\[\s*(?:Category|Categoria)\s*:[^\]]*\]\]/i.test(markdown);
+}
+
+/**
+ * Strips all `[[Category:...]]` / `[[Categoria:...]]` declaration tags from Markdown
+ * while preserving escaped `[[:Category:...]]` cross-reference links.
+ */
+export function stripAllCategoryCodeTagsFromMarkdown(markdown: string): string {
+  if (!markdown) return markdown;
+  return markdown
+    .replace(CATEGORY_CODE_TAG_REGEX, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trimEnd();
+}
+
 export function getCategoryDescriptionPageSlug(categorySlug: string): string {
   const clean = normalizeCategorySlug(categorySlug);
   return `${CATEGORY_PAGE_PREFIX}${clean}`;
@@ -208,9 +241,11 @@ export function resolveCategoriesFromContent(params: {
     upsert(primarySlug, formatCategoryDisplayName(primaryCategory));
   }
 
-  const { categories: contentCategories } = extractArticleCategories(content);
-  for (const cat of contentCategories) {
-    upsert(cat.slug, cat.name, cat.sortKey);
+  if (!isCategoryPage) {
+    const { categories: contentCategories } = extractArticleCategories(content);
+    for (const cat of contentCategories) {
+      upsert(cat.slug, cat.name, cat.sortKey);
+    }
   }
 
   const linkedCategories = extractCategoryLinks(content);
@@ -364,17 +399,7 @@ export function buildWikiCategoryDirectory(
     const linkedCategories = extractCategoryLinks(expanded);
 
     if (selfCatSlug !== null) {
-      // Category description page: explicit [[Category:Parent]] links define subcategories
-      for (const cat of attached) {
-        if (selfCatSlug !== cat.slug) {
-          const bucket = ensureBucket(
-            cat.slug,
-            cat.name,
-            Boolean(getBuiltinCategoryLabel(cat.slug))
-          );
-          bucket.subcategoriesBySlug.set(selfCatSlug, page);
-        }
-      }
+      // Category description pages cannot contain [[Category:...]] code tags
       continue;
     }
 

@@ -24,6 +24,7 @@ import {
   type WatchlistItem,
   type WikiPage,
 } from '../types/wiki';
+import { getCategorySlugFromPage, hasCategoryCodeTagInMarkdown } from './categoryUtils';
 import {
   DOSSIER_PAGE_CATEGORY,
   DOSSIER_PAGE_CONTENT,
@@ -629,6 +630,11 @@ export async function createWikiPage(input: SavePageInput, user: User): Promise<
   }
 
   const content = input.content.slice(0, VALIDATION_LIMITS.CONTENT_MAX_LENGTH);
+  if (getCategorySlugFromPage({ slug, title }) !== null && hasCategoryCodeTagInMarkdown(content)) {
+    throw new Error(
+      'Category pages cannot contain [[Category:...]] or [[Categoria:...]] code tags.'
+    );
+  }
   const category = sanitizeCategory(input.category);
   const tags = sanitizeTags(input.tags);
   const headerImageUrl = sanitizeHeaderImageUrl(input.headerImageUrl);
@@ -724,6 +730,14 @@ export async function updateWikiPage(
   }
 
   const content = input.content.slice(0, VALIDATION_LIMITS.CONTENT_MAX_LENGTH);
+  if (
+    getCategorySlugFromPage({ slug: existing.slug, title }) !== null &&
+    hasCategoryCodeTagInMarkdown(content)
+  ) {
+    throw new Error(
+      'Category pages cannot contain [[Category:...]] or [[Categoria:...]] code tags.'
+    );
+  }
   const category = sanitizeCategory(input.category);
   const tags = sanitizeTags(input.tags);
   const headerImageUrl =

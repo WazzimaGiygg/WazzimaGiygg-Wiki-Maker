@@ -7,6 +7,7 @@ interface CategoriesFooterProps {
   categories: WikiCategoryTag[];
   availableCategoryNames?: string[];
   canQuickAdd?: boolean;
+  isCategoryPage?: boolean;
   onSelectCategory: (slug: string) => void;
   onOpenAllCategories: () => void;
   onQuickAddCategory?: (categoryName: string) => Promise<void>;
@@ -16,6 +17,7 @@ export const CategoriesFooter: React.FC<CategoriesFooterProps> = ({
   categories,
   availableCategoryNames = [],
   canQuickAdd = false,
+  isCategoryPage = false,
   onSelectCategory,
   onOpenAllCategories,
   onQuickAddCategory,
@@ -49,6 +51,7 @@ export const CategoriesFooter: React.FC<CategoriesFooterProps> = ({
 
   const handleQuickAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isCategoryPage) return;
     const trimmed = inputValue.trim();
     if (!trimmed || !onQuickAddCategory || submitting) return;
     setSubmitting(true);
@@ -64,7 +67,7 @@ export const CategoriesFooter: React.FC<CategoriesFooterProps> = ({
     }
   };
 
-  if (categories.length === 0 && !canQuickAdd) {
+  if (isCategoryPage || (categories.length === 0 && !canQuickAdd)) {
     return null;
   }
 

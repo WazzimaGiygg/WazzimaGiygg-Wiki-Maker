@@ -85,6 +85,15 @@ service cloud.firestore {
         || slug.matches('^.*-discussion$');
     }
 
+    function isCategoryPage(slug, data) {
+      return slug.matches('^(category|categoria)-.+$')
+        || data.title.matches('(?is)^\\s*(category|categoria)\\s*:.+$');
+    }
+
+    function hasCategoryCodeTag(content) {
+      return content.matches('(?is).*\\[\\[\\s*(category|categoria)\\s*:[^\\]]*\\]\\].*');
+    }
+
     // Pillar 5: Total Array Guarding (validates every bounded slot 0..7)
     function isValidTagItem(tag) {
       return tag is string && tag.size() >= 1 && tag.size() <= 32;
@@ -145,6 +154,7 @@ service cloud.firestore {
         && data.slug is string && data.slug == slug && isValidId(data.slug)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.content is string && data.content.size() <= 200000
+        && !(isCategoryPage(slug, data) && hasCategoryCodeTag(data.content))
         && data.category is string && data.category.size() >= 1 && data.category.size() <= 40 && data.category.matches('^[a-z0-9\\-]+$')
         && isValidTagList(data.tags)
         && data.visibility in ['public', 'private']
@@ -174,6 +184,7 @@ service cloud.firestore {
         && data.pageAuthorId is string && isValidId(data.pageAuthorId)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.content is string && data.content.size() <= 200000
+        && !(isCategoryPage(slug, data) && hasCategoryCodeTag(data.content))
         && data.editorId is string && isValidId(data.editorId)
         && data.editorName is string && data.editorName.size() >= 1 && data.editorName.size() <= 80
         && data.summary is string && data.summary.size() <= 200

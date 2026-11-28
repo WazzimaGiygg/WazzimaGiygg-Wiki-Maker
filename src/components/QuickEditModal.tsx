@@ -17,6 +17,11 @@ import {
   X,
 } from 'lucide-react';
 import type { ImageUploadExtensionConfig } from '../lib/extensionsService';
+import {
+  findCategoryCodeTagsInMarkdown,
+  getCategorySlugFromPage,
+  stripAllCategoryCodeTagsFromMarkdown,
+} from '../lib/categoryUtils';
 import { checkArticleProfanity } from '../lib/profanityFilter';
 import { VALIDATION_LIMITS, type WikiPage } from '../types/wiki';
 import { ArticleViewer } from './ArticleViewer';
@@ -107,6 +112,15 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
   }, [isOpen, page.slug, page.title, page.content]);
 
   const isDirty = title !== page.title || content !== page.content;
+  const isCategoryPage = React.useMemo(
+    () => getCategorySlugFromPage({ slug: page.slug, title: title || page.title }) !== null,
+    [page.slug, page.title, title]
+  );
+  const categoryCodeTagsInCategoryPage = React.useMemo(
+    () => (isCategoryPage ? findCategoryCodeTagsInMarkdown(content) : []),
+    [isCategoryPage, content]
+  );
+  const hasForbiddenCategoryCodeTag = categoryCodeTagsInCategoryPage.length > 0;
 
   // Lock background page scroll while modal is open
   React.useEffect(() => {
@@ -161,6 +175,15 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
       return;
     }
 
+    if (isCategoryPage && hasForbiddenCategoryCodeTag) {
+      setLocalError(
+        `Category pages cannot contain category code tags (${categoryCodeTagsInCategoryPage
+          .slice(0, 3)
+          .join(', ')}). Remove all [[Category:...]] / [[Categoria:...]] tags before saving.`
+      );
+      return;
+    }
+
     const profanity = checkArticleProfanity({
       title: trimmedTitle,
       content,
@@ -180,7 +203,15 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
       content,
       summary: summary.trim() || 'Quick edit',
     });
-  }, [title, content, summary, onSave]);
+  }, [
+    title,
+    content,
+    summary,
+    onSave,
+    isCategoryPage,
+    hasForbiddenCategoryCodeTag,
+    categoryCodeTagsInCategoryPage,
+  ]);
 
   // Handle Esc to close and Ctrl/Cmd+S or Ctrl/Cmd+Enter to save inside modal
   React.useEffect(() => {
@@ -319,6 +350,31 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
             </div>
           )}
 
+          {isCategoryPage && hasForbiddenCategoryCodeTag && (
+            <div
+              role="alert"
+              className="p-3 rounded-lg border border-red-300 dark:border-red-800/80 bg-red-50 dark:bg-red-950/40 text-xs text-red-900 dark:text-red-200 flex flex-wrap items-center justify-between gap-2"
+            >
+              <span>
+                Category code tags ({' '}
+                <code className="font-mono">
+                  {categoryCodeTagsInCategoryPage.slice(0, 3).join(', ')}
+                </code>
+                ) cannot be placed inside a category page.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setContent(stripAllCategoryCodeTagsFromMarkdown(content));
+                  setLocalError(null);
+                }}
+                className="px-2.5 py-1 text-xs font-medium rounded border border-red-300 dark:border-red-700 bg-white dark:bg-red-950/60 text-red-800 dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-900/50 cursor-pointer"
+              >
+                Remove category tags
+              </button>
+            </div>
+          )}
+
           {/* Title & Quick Formatting Toolbar */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             <div className="md:col-span-7 space-y-1">
@@ -447,7 +503,24 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                   ref={textareaRef}
                   id={contentTextareaId}
                   value={content}
-                  onChange={(e) => setContent(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    if (isCategoryPage) {
+                      const prevTags = findCategoryCodeTagsInMarkdown(content);
+                      const nextTags = findCategoryCodeTagsInMarkdown(nextVal);
+                      const introducedNewTag =
+                        nextTags.length > prevTags.length ||
+                        nextTags.some((tag) => !prevTags.includes(tag));
+                      if (introducedNewTag) {
+                        setContent(stripAllCategoryCodeTagsFromMarkdown(nextVal));
+                        setLocalError(
+                          'Category code tags ([[Category:...]] / [[Categoria:...]]) cannot be inserted inside a category page.'
+                        );
+                        return;
+                      }
+                    }
+                    setContent(nextVal);
+                  }}
                   rows={16}
                   placeholder="Write article Markdown or wikitext..."
                   className="w-full min-h-[340px] p-3.5 text-xs sm:text-sm font-mono leading-relaxed rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-700 resize-y"
@@ -489,7 +562,7 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                   enableTemplates={enableTemplatesPreview}
                   referencesTitle={referencesTitle}
                   showReferencesFooter={enableReferencesPreview}
-                  showCategoriesFooter={true}
+                  showCategoriesFooter={!isCategoryPage}
                   primaryCategory={page.category}
                   pageTags={page.tags}
                   externalLinkPrefix={externalLinkPrefix}

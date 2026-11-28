@@ -57,7 +57,11 @@ import {
 } from '../lib/imageUploadService';
 import {
   buildWikiCategoryDirectory,
+  findCategoryCodeTagsInMarkdown,
+  getCategorySlugFromPage,
+  hasCategoryCodeTagInMarkdown,
   removeCategoryTagFromMarkdown,
+  stripAllCategoryCodeTagsFromMarkdown,
   upsertCategoryTagInMarkdown,
 } from '../lib/categoryUtils';
 import { extractArticleCategories, toWikiSlug } from '../lib/markdownUtils';
@@ -223,12 +227,27 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     [wikiPages]
   );
 
+  const effectiveSlug = mode === 'create' ? toWikiSlug(slug) : initialSlug;
+  const isCategoryPage = React.useMemo(
+    () => getCategorySlugFromPage({ slug: effectiveSlug, title }) !== null,
+    [effectiveSlug, title]
+  );
+  const isCategoryPageRef = React.useRef(isCategoryPage);
+  isCategoryPageRef.current = isCategoryPage;
+
+  const categoryCodeTagsInCategoryPage = React.useMemo(
+    () => (isCategoryPage ? findCategoryCodeTagsInMarkdown(content) : []),
+    [isCategoryPage, content]
+  );
+  const hasForbiddenCategoryCodeTag = categoryCodeTagsInCategoryPage.length > 0;
+
   const extractedWikiCategories = React.useMemo(
-    () => extractArticleCategories(content).categories,
-    [content]
+    () => (isCategoryPage ? [] : extractArticleCategories(content).categories),
+    [content, isCategoryPage]
   );
 
   const suggestedWikiCategories = React.useMemo(() => {
+    if (isCategoryPage) return [];
     const directory = buildWikiCategoryDirectory(wikiPages ?? [], {
       enableTemplates: enableTemplatesPreview,
     });
@@ -236,7 +255,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     return directory
       .filter((c) => !usedSlugs.has(c.slug))
       .map((c) => c.name);
-  }, [wikiPages, enableTemplatesPreview, extractedWikiCategories]);
+  }, [wikiPages, enableTemplatesPreview, extractedWikiCategories, isCategoryPage]);
 
   // Unified Undo (Ctrl+Z) / Redo (Ctrl+R) content history
   const historyStackRef = React.useRef<{
@@ -295,6 +314,14 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       setLocalError((prev) => (prev?.startsWith('Language filter:') ? null : prev));
     }
   }, [profanityCheck.hasProfanity]);
+
+  React.useEffect(() => {
+    if (!isCategoryPage || !hasForbiddenCategoryCodeTag) {
+      setLocalError((prev) =>
+        prev?.startsWith('Category pages cannot contain') ? null : prev
+      );
+    }
+  }, [isCategoryPage, hasForbiddenCategoryCodeTag]);
 
   const baselineCategory = initialCategory || 'general';
   const baselineTags = initialTags.join(', ');
@@ -399,7 +426,22 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
 
   const commitContentChange = React.useCallback(
     (nextRaw: string, discrete = false) => {
-      const capped = nextRaw.slice(0, VALIDATION_LIMITS.CONTENT_MAX_LENGTH);
+      let sanitizedRaw = nextRaw;
+      if (isCategoryPageRef.current) {
+        const prevTags = findCategoryCodeTagsInMarkdown(contentRef.current);
+        const nextTags = findCategoryCodeTagsInMarkdown(nextRaw);
+        const introducedNewTag =
+          nextTags.length > prevTags.length ||
+          nextTags.some((tag) => !prevTags.includes(tag));
+        if (introducedNewTag) {
+          sanitizedRaw = stripAllCategoryCodeTagsFromMarkdown(nextRaw);
+          setLocalError(
+            'Category code tags ([[Category:...]] / [[Categoria:...]]) cannot be inserted inside a category page.'
+          );
+        }
+      }
+
+      const capped = sanitizedRaw.slice(0, VALIDATION_LIMITS.CONTENT_MAX_LENGTH);
       setContent(capped);
       const stack = historyStackRef.current;
       const currentSnap = stack.items[stack.index] ?? '';
@@ -564,6 +606,15 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   };
 
   const insertSnippet = (before: string, after = '', fallbackText = 'text') => {
+    if (
+      isCategoryPageRef.current &&
+      hasCategoryCodeTagInMarkdown(`${before}${fallbackText}${after}`)
+    ) {
+      setLocalError(
+        'Category code tags ([[Category:...]] / [[Categoria:...]]) cannot be inserted inside a category page.'
+      );
+      return;
+    }
     const el = textareaRef.current;
     if (!el) {
       commitContentChange(`${contentRef.current}${before}${fallbackText}${after}`, true);
@@ -635,6 +686,12 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   };
 
   const handleInsertWikiStructure = (blockText: string) => {
+    if (isCategoryPageRef.current && hasCategoryCodeTagInMarkdown(blockText)) {
+      setLocalError(
+        'Category code tags ([[Category:...]] / [[Categoria:...]]) cannot be inserted inside a category page.'
+      );
+      return;
+    }
     if (targetIsFormatted) {
       formattedPaneRef.current?.insertRawWikiSnippet(blockText);
       return;
@@ -643,6 +700,12 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   };
 
   const handleInsertInlineCitation = (snippet: string) => {
+    if (isCategoryPageRef.current && hasCategoryCodeTagInMarkdown(snippet)) {
+      setLocalError(
+        'Category code tags ([[Category:...]] / [[Categoria:...]]) cannot be inserted inside a category page.'
+      );
+      return;
+    }
     if (targetIsFormatted) {
       formattedPaneRef.current?.insertRawWikiSnippet(snippet);
       return;
@@ -741,6 +804,15 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       .map((t) => t.trim().slice(0, VALIDATION_LIMITS.TAG_MAX_LENGTH))
       .filter(Boolean)
       .slice(0, VALIDATION_LIMITS.TAGS_MAX_COUNT);
+
+    if (isCategoryPage && hasForbiddenCategoryCodeTag) {
+      setLocalError(
+        `Category pages cannot contain category code tags (${categoryCodeTagsInCategoryPage
+          .slice(0, 3)
+          .join(', ')}). Remove all [[Category:...]] / [[Categoria:...]] tags before saving.`
+      );
+      return;
+    }
 
     if (profanityCheck.hasProfanity) {
       const affectedFieldsText = profanityFieldLabels.join(', ');
@@ -925,6 +997,40 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
           className="px-4 py-3 text-sm rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300"
         >
           {activeError}
+        </div>
+      )}
+
+      {isCategoryPage && hasForbiddenCategoryCodeTag && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs rounded-lg border border-red-300 dark:border-red-800/80 bg-red-50 dark:bg-red-950/40 text-red-900 dark:text-red-200"
+        >
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+            <AlertTriangle className="w-4 h-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="font-semibold">
+                Category code tags are not allowed inside a category page
+              </p>
+              <p className="text-red-800 dark:text-red-300">
+                Detected:{' '}
+                <span className="font-mono">
+                  {categoryCodeTagsInCategoryPage.slice(0, 4).join(', ')}
+                </span>
+                . Remove them before saving (use{' '}
+                <code className="font-mono">[[:Category:Name]]</code> to link to another category).
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              commitContentChange(stripAllCategoryCodeTagsFromMarkdown(content), true);
+              setLocalError(null);
+            }}
+            className="px-2.5 py-1.5 text-xs font-medium rounded-md border border-red-300 dark:border-red-700 bg-white dark:bg-red-950/60 text-red-800 dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Remove category tags
+          </button>
         </div>
       )}
 
@@ -1116,96 +1222,126 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
               <span>Wikipedia Categories (<code className="font-mono">[[Category:...]]</code>)</span>
             </label>
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Stripped from body prose and shown in the bottom Wikipedia category bar
+              {isCategoryPage
+                ? 'Disabled on category pages'
+                : 'Stripped from body prose and shown in the bottom Wikipedia category bar'}
             </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <input
-              id="wiki-wikipedia-category-input"
-              type="text"
-              list={categoryDatalistId}
-              value={newWikiCategoryInput}
-              onChange={(e) => setNewWikiCategoryInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  const trimmed = newWikiCategoryInput.trim();
-                  if (!trimmed) return;
-                  const [rawName, rawSortKey] = trimmed.split('|');
-                  const nextContent = upsertCategoryTagInMarkdown(
-                    content,
-                    rawName,
-                    rawSortKey
-                  );
-                  if (nextContent !== content) {
-                    commitContentChange(nextContent, true);
-                  }
-                  setNewWikiCategoryInput('');
-                }
-              }}
-              placeholder="Add category (e.g. Science, Governance, Guides|01)..."
-              className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
-            />
-            <datalist id={categoryDatalistId}>
-              {suggestedWikiCategories.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-            <button
-              type="button"
-              disabled={!newWikiCategoryInput.trim()}
-              onClick={() => {
-                const trimmed = newWikiCategoryInput.trim();
-                if (!trimmed) return;
-                const [rawName, rawSortKey] = trimmed.split('|');
-                const nextContent = upsertCategoryTagInMarkdown(
-                  content,
-                  rawName,
-                  rawSortKey
-                );
-                if (nextContent !== content) {
-                  commitContentChange(nextContent, true);
-                }
-                setNewWikiCategoryInput('');
-              }}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-              <span>Add category</span>
-            </button>
-          </div>
-
-          {extractedWikiCategories.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              {extractedWikiCategories.map((cat) => (
-                <span
-                  key={cat.slug}
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200"
+          {isCategoryPage ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-[#0b0f17] text-xs text-slate-600 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                <span>
+                  Category pages cannot contain <code className="font-mono">[[Category:...]]</code>{' '}
+                  or <code className="font-mono">[[Categoria:...]]</code> code tags.
+                </span>
+              </span>
+              {hasForbiddenCategoryCodeTag && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    commitContentChange(stripAllCategoryCodeTagsFromMarkdown(content), true);
+                    setLocalError(null);
+                  }}
+                  className="px-2.5 py-1 text-[11px] font-medium rounded border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
                 >
-                  <span className="font-medium">{cat.name}</span>
-                  {cat.sortKey && (
-                    <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                      |{cat.sortKey}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextContent = removeCategoryTagFromMarkdown(content, cat.slug);
+                  Remove category tags
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input
+                  id="wiki-wikipedia-category-input"
+                  type="text"
+                  list={categoryDatalistId}
+                  value={newWikiCategoryInput}
+                  onChange={(e) => setNewWikiCategoryInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (isCategoryPage) return;
+                      const trimmed = newWikiCategoryInput.trim();
+                      if (!trimmed) return;
+                      const [rawName, rawSortKey] = trimmed.split('|');
+                      const nextContent = upsertCategoryTagInMarkdown(
+                        content,
+                        rawName,
+                        rawSortKey
+                      );
                       if (nextContent !== content) {
                         commitContentChange(nextContent, true);
                       }
-                    }}
-                    title={`Remove [[Category:${cat.name}]]`}
-                    aria-label={`Remove category ${cat.name}`}
-                    className="text-slate-400 hover:text-red-700 dark:hover:text-red-400 cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
+                      setNewWikiCategoryInput('');
+                    }
+                  }}
+                  placeholder="Add category (e.g. Science, Governance, Guides|01)..."
+                  className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
+                />
+                <datalist id={categoryDatalistId}>
+                  {suggestedWikiCategories.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+                <button
+                  type="button"
+                  disabled={!newWikiCategoryInput.trim()}
+                  onClick={() => {
+                    if (isCategoryPage) return;
+                    const trimmed = newWikiCategoryInput.trim();
+                    if (!trimmed) return;
+                    const [rawName, rawSortKey] = trimmed.split('|');
+                    const nextContent = upsertCategoryTagInMarkdown(
+                      content,
+                      rawName,
+                      rawSortKey
+                    );
+                    if (nextContent !== content) {
+                      commitContentChange(nextContent, true);
+                    }
+                    setNewWikiCategoryInput('');
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                  <span>Add category</span>
+                </button>
+              </div>
+
+              {extractedWikiCategories.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  {extractedWikiCategories.map((cat) => (
+                    <span
+                      key={cat.slug}
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200"
+                    >
+                      <span className="font-medium">{cat.name}</span>
+                      {cat.sortKey && (
+                        <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                          |{cat.sortKey}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextContent = removeCategoryTagFromMarkdown(content, cat.slug);
+                          if (nextContent !== content) {
+                            commitContentChange(nextContent, true);
+                          }
+                        }}
+                        title={`Remove [[Category:${cat.name}]]`}
+                        aria-label={`Remove category ${cat.name}`}
+                        className="text-slate-400 hover:text-red-700 dark:hover:text-red-400 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -1414,18 +1550,23 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
               </button>
             </>
           )}
-          <button
-            type="button"
-            title="Insert Wikipedia category declaration ([[Category:Name]])"
-            onMouseDown={(e) => {
-              if (targetIsFormatted) e.preventDefault();
-            }}
-            onClick={() => insertSnippet('\n[[Category:', ']]', 'Category Name')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FolderTree className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-            <span>Category</span>
-          </button>
+          {!isCategoryPage && (
+            <button
+              type="button"
+              title="Insert Wikipedia category declaration ([[Category:Name]])"
+              onMouseDown={(e) => {
+                if (targetIsFormatted) e.preventDefault();
+              }}
+              onClick={() => {
+                if (isCategoryPage) return;
+                insertSnippet('\n[[Category:', ']]', 'Category Name');
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <FolderTree className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+              <span>Category</span>
+            </button>
+          )}
         </div>
 
         <div
@@ -2057,7 +2198,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
             referencesTitle={referencesTitle}
             enableInfoboxes={enableInfoboxPreview}
             enableTemplates={enableTemplatesPreview}
-            showCategoriesFooter={true}
+            showCategoriesFooter={!isCategoryPage}
             primaryCategory={category}
             pageTags={tagsText
               .split(',')

@@ -108,8 +108,9 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     [expandedContent]
   );
 
+  const isCatPage = Boolean(currentSlug && isCategoryDescriptionSlug(currentSlug));
+
   const combinedPreviewCategories = React.useMemo(() => {
-    const isCatPage = Boolean(currentSlug && isCategoryDescriptionSlug(currentSlug));
     const selfCatSlug = currentSlug && isCatPage ? getCategorySlugFromPageSlug(currentSlug) : null;
     return resolveCategoriesFromContent({
       content: expandedContent,
@@ -119,7 +120,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       selfCategorySlug: selfCatSlug,
       allPages: wikiPages,
     });
-  }, [expandedContent, primaryCategory, pageTags, currentSlug, wikiPages]);
+  }, [expandedContent, primaryCategory, pageTags, currentSlug, isCatPage, wikiPages]);
 
   const { processedMarkdown, references, inlineReflistGroups } = React.useMemo(
     () =>
@@ -423,9 +424,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           encodeExternalLinkTarget={encodeExternalLinkTarget}
         />
       )}
-      {showCategoriesFooter && combinedPreviewCategories.length > 0 && (
+      {showCategoriesFooter && !isCatPage && combinedPreviewCategories.length > 0 && (
         <CategoriesFooter
           categories={combinedPreviewCategories}
+          isCategoryPage={isCatPage}
           onSelectCategory={(slug) => {
             if (onSelectCategory) {
               onSelectCategory(slug);

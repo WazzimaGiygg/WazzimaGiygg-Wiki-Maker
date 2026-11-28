@@ -1861,6 +1861,11 @@ function WikiWorkspace() {
 
   const handleQuickAddCategory = async (rawCategoryName: string) => {
     if (!user || !activePage || isBlocked) return;
+    if (getCategorySlugFromPage(activePage) !== null) {
+      throw new Error(
+        'Category pages cannot contain [[Category:...]] or [[Categoria:...]] code tags.'
+      );
+    }
     const cleanName = normalizeCategoryName(rawCategoryName);
     if (!cleanName) return;
 
@@ -2882,7 +2887,7 @@ function WikiWorkspace() {
                       : isCategoryDescriptionSlug(createPresetSlug)
                       ? `Overview and inclusion criteria for articles belonging to **Category:${formatCategoryDisplayName(
                           getCategorySlugFromPageSlug(createPresetSlug)
-                        )}**.\n\n<!-- Optional: add [[Category:Parent Category]] to make this a subcategory. -->`
+                        )}**.`
                       : ''
                   }
                   initialCategory={
@@ -3818,9 +3823,10 @@ function WikiWorkspace() {
                     )}
 
                     <CategoriesFooter
-                      categories={activePageCategories}
+                      categories={activePageCategorySlug !== null ? [] : activePageCategories}
                       availableCategoryNames={availableWikiCategoryNames}
-                      canQuickAdd={canEditActivePage}
+                      canQuickAdd={activePageCategorySlug === null && canEditActivePage}
+                      isCategoryPage={activePageCategorySlug !== null}
                       onSelectCategory={navigateToCategories}
                       onOpenAllCategories={() => navigateToCategories()}
                       onQuickAddCategory={handleQuickAddCategory}
