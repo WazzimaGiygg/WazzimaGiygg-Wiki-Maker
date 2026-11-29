@@ -5070,6 +5070,3585 @@ export const WIKI_TEMPLATE_CATALOG: WikiTemplateCatalogItem[] = [
       { key: 'Publisher', label: 'Publisher', placeholder: 'Publisher', defaultValue: 'Publisher' },
     ],
   },
+  // --- Additional Wikipedia Editorial Notices, Policies & Maintenance ---
+  {
+    id: 'tone',
+    name: 'Tone',
+    aliases: ['tone', 'tom', 'inappropriate tone', 'estilo'],
+    category: 'notices',
+    language: 'en',
+    description: 'Flags articles whose tone is overly informal, dramatic, or unencyclopedic (WP:TONE).',
+    exampleSnippet: '{{Tone|section=Reception|date=November 2026}}',
+    params: [
+      { key: 'section', label: 'Section (optional)', placeholder: 'Reception', defaultValue: '' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'synthesis',
+    name: 'Synthesis',
+    aliases: ['synthesis', 'sintese inedita', 'synth', 'wp synth'],
+    category: 'notices',
+    language: 'en',
+    description: 'Alerts editors that the article appears to combine sources to advance an unpublished conclusion (WP:SYNTH).',
+    exampleSnippet: '{{Synthesis|section=Analysis|date=November 2026}}',
+    params: [
+      { key: 'section', label: 'Section (optional)', placeholder: 'Analysis', defaultValue: '' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'one-source',
+    name: 'One source',
+    aliases: ['one source', 'fonte unica', 'single source', 'unica fonte'],
+    category: 'notices',
+    language: 'en',
+    description: 'Indicates that the article relies largely or entirely upon a single reference source.',
+    exampleSnippet: '{{One source|date=November 2026}}',
+    params: [
+      { key: 'section', label: 'Section (optional)', placeholder: 'This article', defaultValue: '' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'third-party',
+    name: 'Third-party',
+    aliases: ['third party', 'fontes independentes', 'third-party sources', 'fontes de terceiros'],
+    category: 'notices',
+    language: 'en',
+    description: 'Flags heavy reliance on sources affiliated with the subject rather than independent third-party coverage.',
+    exampleSnippet: '{{Third-party|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'autobiography',
+    name: 'Autobiography',
+    aliases: ['autobiography', 'autobiografia'],
+    category: 'notices',
+    language: 'en',
+    description: 'Warns that an entry reads like an autobiography or was authored by the subject themselves.',
+    exampleSnippet: '{{Autobiography|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'very-long',
+    name: 'Very long',
+    aliases: ['very long', 'too long', 'artigo longo', 'muito longo'],
+    category: 'notices',
+    language: 'en',
+    description: 'Suggests condensing or splitting an overly long article using Wikipedia summary style.',
+    exampleSnippet: '{{Very long|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'underlinked',
+    name: 'Underlinked',
+    aliases: ['underlinked', 'poucas ligacoes', 'poucos links'],
+    category: 'notices',
+    language: 'en',
+    description: 'Requests adding internal wikilinks to integrate the article into the broader wiki graph.',
+    exampleSnippet: '{{Underlinked|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'bare-urls',
+    name: 'Bare URLs',
+    aliases: ['bare urls', 'links nus', 'urls simples', 'cleanup bare urls'],
+    category: 'notices',
+    language: 'en',
+    description: 'Flags citations that consist solely of bare URLs without title, author, publisher, or date metadata.',
+    exampleSnippet: '{{Bare URLs|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'external-links',
+    name: 'External links',
+    aliases: ['external links', 'excesso de ligacoes externas', 'muitos links externos'],
+    category: 'notices',
+    language: 'en',
+    description: 'Indicates that the external links section may contain excessive or inappropriate links.',
+    exampleSnippet: '{{External links|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'historical',
+    name: 'Historical',
+    aliases: ['historical', 'pagina historica', 'obsoleto projeto'],
+    category: 'notices',
+    language: 'en',
+    description: 'Marks a retired project policy, guideline, or proposal retained solely for historical reference.',
+    exampleSnippet: '{{Historical|superseded=regras-de-uso}}',
+    params: [
+      { key: 'superseded', label: 'Superseded by slug (optional)', placeholder: 'regras-de-uso', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'policy',
+    name: 'Policy',
+    aliases: ['policy', 'politica oficial', 'regra oficial'],
+    category: 'notices',
+    language: 'en',
+    description: 'Wikipedia-style official policy banner indicating community-approved rules that editors should follow.',
+    exampleSnippet: '{{Policy|shortcut=WP:POLICY|text=Documents core editorial and conduct rules across the wiki.}}',
+    params: [
+      { key: 'shortcut', label: 'Shortcut (optional)', placeholder: 'WP:POLICY', defaultValue: 'WP:POLICY' },
+      { key: 'text', label: 'Policy scope', placeholder: 'Describes standard wiki rules...', defaultValue: 'Documents a widely accepted wiki standard that all editors should follow.' },
+    ],
+  },
+  {
+    id: 'guideline',
+    name: 'Guideline',
+    aliases: ['guideline', 'recomendacao', 'diretriz editorial'],
+    category: 'notices',
+    language: 'en',
+    description: 'Editorial guideline banner representing best practices supported by community consensus.',
+    exampleSnippet: '{{Guideline|shortcut=WP:MOS|text=Best-practice style recommendations with room for editorial judgment.}}',
+    params: [
+      { key: 'shortcut', label: 'Shortcut (optional)', placeholder: 'WP:MOS', defaultValue: 'WP:MOS' },
+      { key: 'text', label: 'Guideline note', placeholder: 'Best practices...', defaultValue: 'Best-practice editorial recommendation supported by community consensus.' },
+    ],
+  },
+  // --- Additional Wikipedia Hatnotes, Citations & Inline Utilities ---
+  {
+    id: 'other-uses',
+    name: 'Other uses',
+    aliases: ['other uses', 'outros usos', 'other uses of'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Standard Wikipedia hatnote linking to a disambiguation page ("For other uses, see...").',
+    exampleSnippet: '{{Other uses|start|Home Page}}',
+    params: [
+      { key: '1', label: 'Target slug', placeholder: 'start', defaultValue: 'start', required: true },
+      { key: '2', label: 'Display title (optional)', placeholder: 'Disambiguation Page', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'broader',
+    name: 'Broader',
+    aliases: ['broader', 'artigo mais amplo', 'tema amplo'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Hatnote pointing readers to a broader parent topic ("For broader coverage of this topic, see...").',
+    exampleSnippet: '{{Broader|ecossistema-wazzimagiygg|WazzimaGiygg Ecosystem}}',
+    params: [
+      { key: '1', label: 'Broader article slug', placeholder: 'ecossistema-wazzimagiygg', defaultValue: 'ecossistema-wazzimagiygg', required: true },
+      { key: '2', label: 'Display title (optional)', placeholder: 'WazzimaGiygg Ecosystem', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'portal-bar',
+    name: 'Portal bar',
+    aliases: ['portal bar', 'barra de portais', 'portais'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Compact horizontal strip linking multiple related thematic portals (equivalent to Wikipedia {{Portal bar}}).',
+    exampleSnippet: '{{Portal bar|Technology|Governance|Open Knowledge}}',
+    params: [
+      { key: '1', label: 'First portal', placeholder: 'Technology', defaultValue: 'Technology', required: true },
+      { key: '2', label: 'Second portal (optional)', placeholder: 'Governance', defaultValue: 'Governance' },
+      { key: '3', label: 'Third portal (optional)', placeholder: 'Open Knowledge', defaultValue: 'Open Knowledge' },
+    ],
+  },
+  {
+    id: 'sister-projects',
+    name: 'Sister project links',
+    aliases: ['sister project links', 'projetos irmaos', 'wikimedia'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Unified Wikipedia sister-projects box connecting Commons, Wikisource, Wikiquote, and Wiktionary.',
+    exampleSnippet: '{{Sister project links|topic=Open Knowledge}}',
+    params: [
+      { key: 'topic', label: 'Topic / Search term', placeholder: 'Open Knowledge', defaultValue: 'Open Knowledge' },
+    ],
+  },
+  {
+    id: 'flatlist',
+    name: 'Flatlist',
+    aliases: ['flatlist', 'hlist', 'lista horizontal'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats items into Wikipedia’s classic inline dot-separated horizontal list (`Item 1 · Item 2 · Item 3`).',
+    exampleSnippet: '{{Flatlist|Alpha|Beta|Gamma}}',
+    params: [
+      { key: '1', label: 'Item 1', placeholder: 'Alpha', defaultValue: 'Alpha', required: true },
+      { key: '2', label: 'Item 2', placeholder: 'Beta', defaultValue: 'Beta' },
+      { key: '3', label: 'Item 3', placeholder: 'Gamma', defaultValue: 'Gamma' },
+    ],
+  },
+  {
+    id: 'sfn',
+    name: 'Sfn (Shortened footnote)',
+    aliases: ['sfn', 'harvnb', 'shortened footnote', 'referencia abreviada'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Classic Wikipedia shortened footnote ({{Sfn|Author|Year|p=42}}) generating an automatic `<ref>` entry.',
+    exampleSnippet: '{{Sfn|Silva|2025|p=42}}',
+    params: [
+      { key: '1', label: 'Author last name', placeholder: 'Silva', defaultValue: 'Silva', required: true },
+      { key: '2', label: 'Year', placeholder: '2025', defaultValue: '2025', required: true },
+      { key: 'p', label: 'Page(s) (optional)', placeholder: '42', defaultValue: '42' },
+    ],
+  },
+  {
+    id: 'rp',
+    name: 'Rp (Page number)',
+    aliases: ['rp', 'pagina citada'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Inline page-number superscript (`^:42^`) placed directly after a `<ref>` tag for repeated citations.',
+    exampleSnippet: '{{Rp|42}}',
+    params: [
+      { key: '1', label: 'Page or range', placeholder: '42–45', defaultValue: '42', required: true },
+    ],
+  },
+  {
+    id: 'cite-court',
+    name: 'Cite court',
+    aliases: ['cite court', 'citar jurisprudencia', 'acordao'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Legal and judicial decision citation in Wikipedia format; automatically generates a `<ref>` footnote.',
+    exampleSnippet: '{{Cite court|litigants=Plaintiff v. Defendant|court=Supreme Court|citation=Case 1234|date=2025}}',
+    params: [
+      { key: 'litigants', label: 'Case name / Litigants', placeholder: 'Case title', defaultValue: 'Case Title', required: true },
+      { key: 'court', label: 'Court', placeholder: 'Supreme Court', defaultValue: 'Federal Court' },
+      { key: 'citation', label: 'Docket / Citation', placeholder: 'No. 1234', defaultValue: '' },
+      { key: 'date', label: 'Decision date', placeholder: '2025', defaultValue: '2025' },
+    ],
+  },
+  {
+    id: 'cite-standard',
+    name: 'Cite standard',
+    aliases: ['cite standard', 'citar norma', 'norma tecnica'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Cites technical standards (ISO, RFC, ABNT, IEEE, W3C) as a structured `<ref>` footnote.',
+    exampleSnippet: '{{Cite standard|number=RFC 9110|title=HTTP Semantics|organization=IETF|year=2022}}',
+    params: [
+      { key: 'number', label: 'Standard code', placeholder: 'ISO 8601 / RFC 9110', defaultValue: 'ISO/IEC 27001', required: true },
+      { key: 'title', label: 'Standard title', placeholder: 'Information Security Management', defaultValue: 'Technical Specification', required: true },
+      { key: 'organization', label: 'Standards body', placeholder: 'ISO / IETF / ABNT', defaultValue: 'ISO' },
+      { key: 'year', label: 'Year', placeholder: '2022', defaultValue: '2022' },
+    ],
+  },
+  {
+    id: 'in-lang',
+    name: 'In lang',
+    aliases: ['in lang', 'em idioma', 'idioma link'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Marks external references with their source language (`*(in Portuguese)*`).',
+    exampleSnippet: '{{In lang|pt}}',
+    params: [
+      { key: '1', label: 'Language code or name', placeholder: 'pt / fr / es / ja', defaultValue: 'pt', required: true },
+    ],
+  },
+  {
+    id: 'subscription-required',
+    name: 'Subscription required',
+    aliases: ['subscription required', 'registration required', 'paywall', 'acesso pago', 'assinatura'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Inline Wikipedia citation access indicator (`*(subscription required)*` or `*(registration required)*`).',
+    exampleSnippet: '{{Subscription required}}',
+    params: [],
+  },
+  {
+    id: 'sic',
+    name: 'Sic',
+    aliases: ['sic'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Editorial `[sic]` marker indicating an original quotation is reproduced verbatim.',
+    exampleSnippet: '{{Sic|intended=received}}',
+    params: [
+      { key: 'intended', label: 'Intended word (optional)', placeholder: 'corrected spelling', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'as-of',
+    name: 'As of',
+    aliases: ['as of', 'desde', 'em data'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Standardized Wikipedia temporal qualifier (`As of November 2026`).',
+    exampleSnippet: '{{As of|2026|11}}',
+    params: [
+      { key: '1', label: 'Year', placeholder: '2026', defaultValue: '2026', required: true },
+      { key: '2', label: 'Month number (optional)', placeholder: '11', defaultValue: '11' },
+    ],
+  },
+  {
+    id: 'roman',
+    name: 'Roman',
+    aliases: ['roman', 'numero romano', 'romano'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Converts integers (1–3999) into uppercase Roman numerals (`{{Roman|2026}}` → `MMXXVI`).',
+    exampleSnippet: '{{Roman|2026}}',
+    params: [
+      { key: '1', label: 'Integer (1–3999)', placeholder: '2026', defaultValue: '2026', required: true },
+    ],
+  },
+  {
+    id: 'lit',
+    name: 'Lit (Literal translation)',
+    aliases: ['lit', 'literal translation', 'traducao literal'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats inline literal translations (`lit. "literal meaning"`).',
+    exampleSnippet: '{{Lit|Open Sky}}',
+    params: [
+      { key: '1', label: 'Literal phrase', placeholder: 'Literal meaning', defaultValue: 'literal meaning', required: true },
+    ],
+  },
+  {
+    id: 'langx',
+    name: 'Langx',
+    aliases: ['langx', 'lang en', 'lang pt', 'lang es', 'lang fr', 'lang de', 'lang la', 'lang ja', 'lang it', 'lang ru'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Wikipedia {{Langx}} / {{Lang-xx}} template labeling foreign-language terms inline (`Latin: *Carpe diem*`).',
+    exampleSnippet: '{{Langx|la|Carpe diem}}',
+    params: [
+      { key: '1', label: 'Language code (la, pt, fr, es, de, ja...)', placeholder: 'la', defaultValue: 'la', required: true },
+      { key: '2', label: 'Foreign phrase', placeholder: 'Carpe diem', defaultValue: 'Carpe diem', required: true },
+    ],
+  },
+  {
+    id: 'verification-needed',
+    name: 'Verification needed',
+    aliases: ['verification needed', 'verify source', 'failed verification', 'verificar fonte', 'falha verificacao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Inline Wikipedia maintenance tag (`^[verification needed]^` or `^[failed verification]^`) for source checks.',
+    exampleSnippet: '{{Verification needed}}',
+    params: [
+      { key: 'reason', label: 'Check note (optional)', placeholder: 'Page number unclear', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'poem',
+    name: 'Poem',
+    aliases: ['poem', 'poema', 'verse'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Preserves stanza spacing and verse formatting for poetry, lyrics, or historical inscriptions.',
+    exampleSnippet: '{{Poem|title=Sonnet I|author=Author Name|text=Line one of the stanza / Line two of the stanza}}',
+    params: [
+      { key: 'title', label: 'Poem or excerpt title (optional)', placeholder: 'Title', defaultValue: '' },
+      { key: 'text', label: 'Verse text', placeholder: 'Verse lines...', defaultValue: 'First verse line\nSecond verse line', required: true },
+      { key: 'author', label: 'Author (optional)', placeholder: 'Poet', defaultValue: '' },
+    ],
+  },
+  // --- Additional Specialized Wikipedia Infoboxes ---
+  {
+    id: 'info-artwork',
+    name: 'Infobox artwork',
+    aliases: ['info/obra de arte', 'info/pintura', 'infobox artwork'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Wikipedia museum and art infobox ({{Infobox artwork}}) with artist, year, medium, dimensions, and location.',
+    exampleSnippet: '{{Infobox artwork|title=The Starry Night|Artist=Vincent van Gogh|Year=1889|Medium=Oil on canvas|Dimensions=73.7 cm × 92.1 cm|Location=MoMA, New York}}',
+    params: [
+      { key: 'title', label: 'Artwork title', placeholder: 'Title of artwork', defaultValue: 'Sample Artwork', required: true },
+      { key: 'Artist', label: 'Artist', placeholder: 'Creator name', defaultValue: 'Artist' },
+      { key: 'Year', label: 'Year', placeholder: '1889', defaultValue: '1900' },
+      { key: 'Medium', label: 'Medium', placeholder: 'Oil on canvas', defaultValue: 'Oil on canvas' },
+      { key: 'Location', label: 'Museum / Collection', placeholder: 'Museum, City', defaultValue: 'National Gallery' },
+    ],
+  },
+  {
+    id: 'info-spacecraft',
+    name: 'Infobox spacecraft',
+    aliases: ['info/missao espacial', 'info/espaconave', 'infobox spacecraft'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Aerospace infobox ({{Infobox spacecraft}}) for space missions, satellites, rovers, and orbital stations.',
+    exampleSnippet: '{{Infobox spacecraft|title=Voyager 1|Operator=NASA / JPL|Launch date=September 5, 1977|Rocket=Titan IIIE|Status=Operational}}',
+    params: [
+      { key: 'title', label: 'Mission / Spacecraft name', placeholder: 'Mission name', defaultValue: 'Sample Mission', required: true },
+      { key: 'Operator', label: 'Operator / Agency', placeholder: 'NASA / ESA / AEB', defaultValue: 'Space Agency' },
+      { key: 'Launch date', label: 'Launch date', placeholder: '2026', defaultValue: '2026' },
+      { key: 'Rocket', label: 'Launch vehicle', placeholder: 'Rocket', defaultValue: 'Orbital Launch Vehicle' },
+      { key: 'Status', label: 'Mission status', placeholder: 'Operational', defaultValue: 'Active' },
+    ],
+  },
+  {
+    id: 'info-aircraft',
+    name: 'Infobox aircraft',
+    aliases: ['info/aeronave', 'infobox aircraft'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Aviation infobox ({{Infobox aircraft}}) covering role, manufacturer, first flight, and production status.',
+    exampleSnippet: '{{Infobox aircraft|title=Embraer E195-E2|Role=Narrow-body airliner|Manufacturer=Embraer|First flight=2017|Status=In service}}',
+    params: [
+      { key: 'title', label: 'Aircraft model', placeholder: 'Model name', defaultValue: 'Sample Aircraft', required: true },
+      { key: 'Role', label: 'Role', placeholder: 'Airliner / Research', defaultValue: 'Commercial airliner' },
+      { key: 'Manufacturer', label: 'Manufacturer', placeholder: 'Manufacturer', defaultValue: 'Aerospace Corp' },
+      { key: 'First flight', label: 'First flight', placeholder: '2017', defaultValue: '2020' },
+      { key: 'Status', label: 'Status', placeholder: 'In service', defaultValue: 'In service' },
+    ],
+  },
+  {
+    id: 'info-ship',
+    name: 'Infobox ship',
+    aliases: ['info/navio', 'info/embarcacao', 'infobox ship'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Maritime infobox ({{Infobox ship}}) for vessels, research ships, and historic fleets.',
+    exampleSnippet: '{{Infobox ship|title=RRS Sir David Attenborough|Class=Polar research vessel|Builder=Cammell Laird|Launched=2018|Status=In active service}}',
+    params: [
+      { key: 'title', label: 'Ship name', placeholder: 'Vessel name', defaultValue: 'Sample Vessel', required: true },
+      { key: 'Class', label: 'Class / Type', placeholder: 'Research vessel', defaultValue: 'Research vessel' },
+      { key: 'Builder', label: 'Shipyard / Builder', placeholder: 'Builder', defaultValue: 'Maritime Yard' },
+      { key: 'Launched', label: 'Launched', placeholder: '2018', defaultValue: '2022' },
+      { key: 'Status', label: 'Status', placeholder: 'Active', defaultValue: 'Active' },
+    ],
+  },
+  {
+    id: 'info-election',
+    name: 'Infobox election',
+    aliases: ['info/eleicao', 'infobox election'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Civic and electoral infobox ({{Infobox election}}) documenting date, turnout, candidates, and outcome.',
+    exampleSnippet: '{{Infobox election|title=2026 General Election|Country=Brazil|Date=October 2026|Turnout=79.1%|Winner=Coalition A}}',
+    params: [
+      { key: 'title', label: 'Election name', placeholder: '2026 General Election', defaultValue: 'Sample Election', required: true },
+      { key: 'Country', label: 'Country / Jurisdiction', placeholder: 'Jurisdiction', defaultValue: 'National' },
+      { key: 'Date', label: 'Election date', placeholder: 'October 2026', defaultValue: '2026' },
+      { key: 'Turnout', label: 'Turnout', placeholder: '79%', defaultValue: '75%' },
+    ],
+  },
+  {
+    id: 'info-court-case',
+    name: 'Infobox court case',
+    aliases: ['info/caso judicial', 'infobox court case'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Legal precedent infobox ({{Infobox court case}}) for landmark judicial rulings and constitutional cases.',
+    exampleSnippet: '{{Infobox court case|title=Landmark Digital Rights Case|Court=Supreme Court|Decided=2025|Citation=Docket 4410|Holding=Affirmed public transparency rights}}',
+    params: [
+      { key: 'title', label: 'Case name', placeholder: 'Party A v. Party B', defaultValue: 'Sample Court Case', required: true },
+      { key: 'Court', label: 'Court', placeholder: 'Supreme Court', defaultValue: 'Supreme Court' },
+      { key: 'Decided', label: 'Decision date', placeholder: '2025', defaultValue: '2025' },
+      { key: 'Citation', label: 'Citation / Docket', placeholder: 'No. 4410', defaultValue: 'No. 100' },
+    ],
+  },
+  {
+    id: 'info-drug',
+    name: 'Infobox drug',
+    aliases: ['info/farmaco', 'info/medicamento', 'infobox drug'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Pharmacology infobox ({{Infobox drug}}) listing chemical formula, route of administration, and ATC code.',
+    exampleSnippet: '{{Infobox drug|title=Ibuprofen|Formula=C13H18O2|Routes=Oral, topical|ATC code=M01AE01|Legal status=OTC}}',
+    params: [
+      { key: 'title', label: 'Compound / Drug name', placeholder: 'Drug name', defaultValue: 'Sample Compound', required: true },
+      { key: 'Formula', label: 'Chemical formula', placeholder: 'C13H18O2', defaultValue: 'C8H9NO2' },
+      { key: 'Routes', label: 'Routes of administration', placeholder: 'Oral', defaultValue: 'Oral' },
+      { key: 'ATC code', label: 'ATC code', placeholder: 'M01AE01', defaultValue: 'N02BE01' },
+    ],
+  },
+  {
+    id: 'info-bridge',
+    name: 'Infobox bridge',
+    aliases: ['info/ponte', 'info/ilha', 'infobox bridge', 'infobox island'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Civil infrastructure and geographic infobox ({{Infobox bridge}} / {{Infobox island}}) with span, location, and opening year.',
+    exampleSnippet: '{{Infobox bridge|title=Rio–Niterói Bridge|Location=Guanabara Bay, Brazil|Length=13,290 m|Opened=March 4, 1974|Design=Box girder}}',
+    params: [
+      { key: 'title', label: 'Bridge or island name', placeholder: 'Structure name', defaultValue: 'Sample Bridge', required: true },
+      { key: 'Location', label: 'Location', placeholder: 'City / Region', defaultValue: 'Coastal Bay' },
+      { key: 'Length', label: 'Length / Area', placeholder: '1,200 m', defaultValue: '1,200 m' },
+      { key: 'Opened', label: 'Year opened', placeholder: '1974', defaultValue: '1990' },
+    ],
+  },
+  // --- Batch 5: Additional Wikipedia Notices, Community Review, Inline Helpers, Citations & Infoboxes ---
+  {
+    id: 'weasel',
+    name: 'Weasel',
+    aliases: ['weasel', 'palavras evasivas', 'termos vagos', 'weasel words'],
+    category: 'notices',
+    language: 'en',
+    description: 'Flags vague or unattributed claims ("some say", "many critics argue") requiring specific named sources (WP:WEASEL).',
+    exampleSnippet: '{{Weasel|section=Reception|date=November 2026}}',
+    params: [
+      { key: 'section', label: 'Section (optional)', placeholder: 'Reception', defaultValue: '' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'over-quotation',
+    name: 'Over-quotation',
+    aliases: ['over quotation', 'excesso de citacoes', 'muitas citacoes', 'quote farm'],
+    category: 'notices',
+    language: 'en',
+    description: 'Advises summarizing lengthy verbatim blockquotes into concise encyclopedic prose.',
+    exampleSnippet: '{{Over-quotation|section=Statements|date=November 2026}}',
+    params: [
+      { key: 'section', label: 'Section (optional)', placeholder: 'Statements', defaultValue: '' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'long-plot',
+    name: 'Long plot',
+    aliases: ['long plot', 'enredo longo', 'sinopse longa'],
+    category: 'notices',
+    language: 'en',
+    description: 'Indicates that a plot or synopsis section is excessively detailed relative to real-world coverage.',
+    exampleSnippet: '{{Long plot|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'news-release',
+    name: 'News release',
+    aliases: ['news release', 'press release', 'tom de comunicado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Flags articles written like corporate announcements or press releases rather than neutral encyclopedic prose.',
+    exampleSnippet: '{{News release|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'undue-weight',
+    name: 'Undue weight',
+    aliases: ['undue weight', 'peso indevido', 'desproporcional'],
+    category: 'notices',
+    language: 'en',
+    description: 'Signals that certain viewpoints or incidents receive disproportionate space compared to mainstream reliable sources (WP:UNDUE).',
+    exampleSnippet: '{{Undue weight|section=Controversies|date=November 2026}}',
+    params: [
+      { key: 'section', label: 'Section (optional)', placeholder: 'Controversies', defaultValue: '' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'off-topic',
+    name: 'Off-topic',
+    aliases: ['off topic', 'fora do tema', 'desvio de assunto'],
+    category: 'notices',
+    language: 'en',
+    description: 'Warns that a section diverges from the article’s main subject and should be trimmed or moved.',
+    exampleSnippet: '{{Off-topic|section=Background|date=November 2026}}',
+    params: [
+      { key: 'section', label: 'Section (optional)', placeholder: 'Background', defaultValue: '' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'missing-information',
+    name: 'Missing information',
+    aliases: ['missing information', 'informacao faltante', 'lacuna'],
+    category: 'notices',
+    language: 'en',
+    description: 'Highlights an important missing aspect or gap in the coverage of an otherwise established article.',
+    exampleSnippet: '{{Missing information|topic=international reception and post-2024 updates|date=November 2026}}',
+    params: [
+      { key: 'topic', label: 'Missing aspect', placeholder: 'e.g. historical background', defaultValue: 'key historical context and independent reception', required: true },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'in-the-news',
+    name: 'In the news',
+    aliases: ['in the news', 'nas noticias', 'itn'],
+    category: 'notices',
+    language: 'en',
+    description: 'Recognition banner noting that the article was featured in the Wikipedia "In the News" (ITN) main-page box.',
+    exampleSnippet: '{{In the news|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Featured date', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'did-you-know',
+    name: 'Did you know',
+    aliases: ['did you know', 'sabia que', 'dyk'],
+    category: 'notices',
+    language: 'en',
+    description: 'Recognition banner noting that a hook from the article appeared in "Did You Know?" (DYK).',
+    exampleSnippet: '{{Did you know|fact=the platform expanded across five independent portals|date=November 2026}}',
+    params: [
+      { key: 'fact', label: 'Featured hook fact (optional)', placeholder: 'interesting verified fact...', defaultValue: '' },
+      { key: 'date', label: 'Date', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'third-opinion',
+    name: 'Third opinion',
+    aliases: ['third opinion', 'terceira opiniao', '3o'],
+    category: 'notices',
+    language: 'en',
+    description: 'Talk-page notice requesting an uninvolved contributor’s third opinion to resolve a two-editor content disagreement.',
+    exampleSnippet: '{{Third opinion|topic=Section neutrality and source weighting}}',
+    params: [
+      { key: 'topic', label: 'Disputed question', placeholder: 'Summary of disagreement...', defaultValue: 'Seeking an uninvolved editor perspective on this talk page thread.' },
+    ],
+  },
+  {
+    id: 'peer-review',
+    name: 'Peer review',
+    aliases: ['peer review', 'revisao por pares', 'avaliacao editorial'],
+    category: 'notices',
+    language: 'en',
+    description: 'Indicates that the entry is undergoing structured community peer review for prose, sourcing, and completeness.',
+    exampleSnippet: '{{Peer review|reviewer=Editorial Committee|date=November 2026}}',
+    params: [
+      { key: 'reviewer', label: 'Review group / editor (optional)', placeholder: 'Editorial Committee', defaultValue: '' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'draft-article',
+    name: 'Draft article',
+    aliases: ['draft article', 'rascunho de artigo', 'afc', 'articles for creation'],
+    category: 'notices',
+    language: 'en',
+    description: 'Marks a submitted draft awaiting editorial review before moving to the main encyclopedia namespace (AfC).',
+    exampleSnippet: '{{Draft article|author=Sample Contributor|status=Pending review}}',
+    params: [
+      { key: 'author', label: 'Submitter (optional)', placeholder: 'Contributor', defaultValue: '' },
+      { key: 'status', label: 'Review status', placeholder: 'Pending review', defaultValue: 'Pending review' },
+    ],
+  },
+  // --- Additional Inline Tags, Citations, Scientific & Navigation Helpers ---
+  {
+    id: 'citation-needed-span',
+    name: 'Citation needed span',
+    aliases: ['citation needed span', 'cn span', 'trecho sem fonte'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Highlights an exact inline clause or sentence that requires a supporting reference (`"..." ^[citation needed]^`).',
+    exampleSnippet: '{{Citation needed span|The archive reached one million visitors in its first year}}',
+    params: [
+      { key: '1', label: 'Claim needing citation', placeholder: 'Unsourced statement...', defaultValue: 'Unsourced statement', required: true },
+    ],
+  },
+  {
+    id: 'quantify',
+    name: 'Quantify',
+    aliases: ['quantify', 'quantificar', 'quanto', 'quanto?'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Inline Wikipedia tag (`^[quantify]^`) requesting concrete figures or measurable data instead of vague terms.',
+    exampleSnippet: 'Traffic grew significantly{{Quantify}} after the release.',
+    params: [],
+  },
+  {
+    id: 'vague',
+    name: 'Vague',
+    aliases: ['vague', 'vago', 'impreciso'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Inline Wikipedia tag (`^[vague]^`) flagging imprecise wording that needs specific definition.',
+    exampleSnippet: 'The interface uses modern protocols{{Vague}}.',
+    params: [],
+  },
+  {
+    id: 'update-inline',
+    name: 'Update inline',
+    aliases: ['update inline', 'atualizar trecho', 'desatualizado?'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Inline tag (`^[needs update]^`) marking a specific figure or statement that may be outdated.',
+    exampleSnippet: 'As of the previous release, 12 modules were active{{Update inline|date=November 2026}}.',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'webarchive',
+    name: 'Webarchive',
+    aliases: ['webarchive', 'arquivo web', 'wayback'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Adds a Wayback Machine or web-archive snapshot link to prevent link rot in citations.',
+    exampleSnippet: '{{Webarchive|url=https://web.archive.org/web/20250101000000/https://example.org|date=January 1, 2025}}',
+    params: [
+      { key: 'url', label: 'Archive URL', placeholder: 'https://web.archive.org/...', defaultValue: 'https://web.archive.org/', required: true },
+      { key: 'date', label: 'Snapshot date (optional)', placeholder: 'January 1, 2025', defaultValue: '2025' },
+    ],
+  },
+  {
+    id: 'harvtxt',
+    name: 'Harvtxt (Harvard inline)',
+    aliases: ['harvtxt', 'harvard', 'cita harv'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Inline Harvard-style parenthetical citation (`Silva (2025), p. 42`) for prose.',
+    exampleSnippet: 'According to {{Harvtxt|Silva|2025|p=42}}, open governance reduces disputes.',
+    params: [
+      { key: '1', label: 'Author surname', placeholder: 'Silva', defaultValue: 'Silva', required: true },
+      { key: '2', label: 'Year', placeholder: '2025', defaultValue: '2025', required: true },
+      { key: 'p', label: 'Page (optional)', placeholder: '42', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'cite-magazine',
+    name: 'Cite magazine',
+    aliases: ['cite magazine', 'citar magazine'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Bibliographic citation for magazine features with volume, issue, and date (`<ref>`).',
+    exampleSnippet: '{{Cite magazine|title=Open Encyclopedias Today|magazine=Tech Quarterly|author=Lima, A.|issue=14|date=2026}}',
+    params: [
+      { key: 'title', label: 'Article title', placeholder: 'Feature title', defaultValue: 'Feature Article', required: true },
+      { key: 'magazine', label: 'Magazine name', placeholder: 'Magazine', defaultValue: 'Quarterly Review' },
+      { key: 'author', label: 'Author (optional)', placeholder: 'Last, F.', defaultValue: '' },
+      { key: 'issue', label: 'Issue / Volume (optional)', placeholder: '14', defaultValue: '' },
+      { key: 'date', label: 'Date', placeholder: '2026', defaultValue: '2026' },
+    ],
+  },
+  {
+    id: 'cite-av-notes',
+    name: 'Cite AV media notes',
+    aliases: ['cite av media notes', 'citar encarte', 'liner notes'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Cites album liner notes, CD booklets, or DVD/Blu-ray commentary notes inside `<ref>`.',
+    exampleSnippet: '{{Cite AV media notes|title=Southern Winds|artist=Horizon Band|publisher=North Records|year=2024}}',
+    params: [
+      { key: 'title', label: 'Release title', placeholder: 'Album or edition', defaultValue: 'Album Booklet', required: true },
+      { key: 'artist', label: 'Artist / Director', placeholder: 'Artist', defaultValue: '' },
+      { key: 'publisher', label: 'Label / Studio', placeholder: 'Publisher', defaultValue: '' },
+      { key: 'year', label: 'Year', placeholder: '2024', defaultValue: '2024' },
+    ],
+  },
+  {
+    id: 'smallcaps',
+    name: 'Smallcaps',
+    aliases: ['smallcaps', 'versalete', 'sc'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats acronyms, eras (BCE/CE), or bibliographic names in clean typographic uppercase.',
+    exampleSnippet: '{{Smallcaps|bce}}',
+    params: [
+      { key: '1', label: 'Text', placeholder: 'bce', defaultValue: 'BCE', required: true },
+    ],
+  },
+  {
+    id: 'scientific-e',
+    name: '10^ / E (Scientific notation)',
+    aliases: ['e', '10^', 'notacao cientifica', 'scientific notation'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats powers of ten in scientific notation (`3.2 × 10⁵` or `10⁸`), matching Wikipedia {{e}} / {{10^}}.',
+    exampleSnippet: '{{10^|5|3.2}}',
+    params: [
+      { key: '1', label: 'Exponent', placeholder: '5', defaultValue: '5', required: true },
+      { key: '2', label: 'Significand (optional)', placeholder: '3.2', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'transl',
+    name: 'Transl (Transliteration)',
+    aliases: ['transl', 'transliteracao', 'romanizacao'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats romanized transliterations of non-Latin scripts (`*Al-Jabr*` [romanized]).',
+    exampleSnippet: '{{Transl|ar|Al-Jabr}}',
+    params: [
+      { key: '1', label: 'Source language code', placeholder: 'ar / ru / el / zh', defaultValue: 'ar', required: true },
+      { key: '2', label: 'Transliterated text', placeholder: 'Al-Jabr', defaultValue: 'Transliteration', required: true },
+    ],
+  },
+  {
+    id: 'respell',
+    name: 'Respell',
+    aliases: ['respell', 'pronuncia figurada'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Displays intuitive pronunciation respelling alongside formal IPA transcriptions.',
+    exampleSnippet: '{{Respell|WIK-ih-PEE-dee-ə}}',
+    params: [
+      { key: '1', label: 'Pronunciation respelling', placeholder: 'PRO-nun-see-AY-shən', defaultValue: 'PRO-nun-see-AY-shən', required: true },
+    ],
+  },
+  {
+    id: 'legend-color',
+    name: 'Legend / Color box',
+    aliases: ['legend', 'color box', 'caixa de cor', 'legenda cor'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats inline map and chart legend entries (`■ Blue — Primary route`).',
+    exampleSnippet: '{{Legend|#2563EB|Primary rail corridor}}',
+    params: [
+      { key: '1', label: 'Color or hex', placeholder: '#2563EB', defaultValue: '#2563EB', required: true },
+      { key: '2', label: 'Legend label', placeholder: 'Primary category', defaultValue: 'Category', required: true },
+    ],
+  },
+  {
+    id: 'main-list',
+    name: 'Main list',
+    aliases: ['main list', 'lista principal'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Hatnote pointing readers to a comprehensive standalone list article ("For a more comprehensive list, see...").',
+    exampleSnippet: '{{Main list|ecossistema-wazzimagiygg|Complete Ecosystem Directory}}',
+    params: [
+      { key: '1', label: 'List article slug', placeholder: 'list-slug', defaultValue: 'start', required: true },
+      { key: '2', label: 'Display title (optional)', placeholder: 'Complete List', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'selfref',
+    name: 'Selfref',
+    aliases: ['selfref', 'autorreferencia', 'nota wiki'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Marks self-referential editorial navigation notes about the wiki itself.',
+    exampleSnippet: '{{Selfref|For syntax help on editing this wiki, see [[markdown-guide|Markdown Guide]].}}',
+    params: [
+      { key: '1', label: 'Self-referential note', placeholder: 'See [[markdown-guide]]...', defaultValue: 'For editing help, see [[markdown-guide|Markdown Guide]].', required: true },
+    ],
+  },
+  {
+    id: 'glossary-term',
+    name: 'Glossary term / Defn',
+    aliases: ['term', 'defn', 'glossario termo'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats structured glossary entries (`**Term** — Definition`).',
+    exampleSnippet: '{{Term|Transclusion|Inclusion of a template or page dynamically inside another article.}}',
+    params: [
+      { key: '1', label: 'Term', placeholder: 'Term', defaultValue: 'Term', required: true },
+      { key: '2', label: 'Definition (optional)', placeholder: 'Concise definition...', defaultValue: '' },
+    ],
+  },
+  // --- Additional Specialized Wikipedia Infoboxes ---
+  {
+    id: 'info-school',
+    name: 'Infobox school',
+    aliases: ['info/colegio', 'info/ensino', 'infobox school'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Wikipedia educational infobox ({{Infobox school}}) for primary, secondary, and technical schools.',
+    exampleSnippet: '{{Infobox school|title=Central High School|Type=Public secondary|Established=1954|Location=Curitiba, Brazil|Enrollment=1,400}}',
+    params: [
+      { key: 'title', label: 'School name', placeholder: 'School name', defaultValue: 'Sample School', required: true },
+      { key: 'Type', label: 'School type', placeholder: 'Public / Private', defaultValue: 'Public secondary' },
+      { key: 'Established', label: 'Established', placeholder: '1954', defaultValue: '1960' },
+      { key: 'Location', label: 'Location', placeholder: 'City, Country', defaultValue: 'City' },
+    ],
+  },
+  {
+    id: 'info-hospital',
+    name: 'Infobox hospital',
+    aliases: ['info/hospital', 'infobox hospital'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Healthcare infrastructure infobox ({{Infobox hospital}}) with network, beds, emergency status, and location.',
+    exampleSnippet: '{{Infobox hospital|title=General University Hospital|Location=São Paulo, Brazil|Type=Teaching hospital|Beds=850|Opened=1944}}',
+    params: [
+      { key: 'title', label: 'Hospital name', placeholder: 'Hospital name', defaultValue: 'Sample Hospital', required: true },
+      { key: 'Location', label: 'Location', placeholder: 'City, Country', defaultValue: 'City' },
+      { key: 'Type', label: 'Type', placeholder: 'Teaching / General', defaultValue: 'General hospital' },
+      { key: 'Beds', label: 'Beds', placeholder: '500', defaultValue: '400' },
+    ],
+  },
+  {
+    id: 'info-venue',
+    name: 'Infobox stadium / venue',
+    aliases: ['info/estadio', 'info/arena', 'infobox stadium', 'infobox venue'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Sports and cultural venue infobox ({{Infobox stadium}} / {{Infobox venue}}) with capacity, surface, and tenants.',
+    exampleSnippet: '{{Infobox stadium|title=Maracanã Stadium|Location=Rio de Janeiro|Capacity=78,838|Opened=1950|Surface=Grass}}',
+    params: [
+      { key: 'title', label: 'Venue / Stadium name', placeholder: 'Stadium name', defaultValue: 'Sample Stadium', required: true },
+      { key: 'Location', label: 'Location', placeholder: 'City, Country', defaultValue: 'City' },
+      { key: 'Capacity', label: 'Seating capacity', placeholder: '50,000', defaultValue: '40,000' },
+      { key: 'Opened', label: 'Opened', placeholder: '1950', defaultValue: '1990' },
+    ],
+  },
+  {
+    id: 'info-rail-line',
+    name: 'Infobox rail line / metro',
+    aliases: ['info/ferrovia', 'info/metro', 'infobox rail line', 'infobox metro'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Transit and railway infobox ({{Infobox rail line}} / {{Infobox metro}}) detailing stations, length, and gauge.',
+    exampleSnippet: '{{Infobox rail line|title=Blue Line (Metro)|Location=Metropolitan Region|Stations=23|Length=20.2 km|Opened=1974}}',
+    params: [
+      { key: 'title', label: 'Line or railway name', placeholder: 'Line 1', defaultValue: 'Sample Rail Line', required: true },
+      { key: 'Location', label: 'City / Corridor', placeholder: 'City', defaultValue: 'Metropolitan Area' },
+      { key: 'Stations', label: 'Stations', placeholder: '20', defaultValue: '15' },
+      { key: 'Length', label: 'Track length', placeholder: '20 km', defaultValue: '20 km' },
+    ],
+  },
+  {
+    id: 'info-royalty',
+    name: 'Infobox royalty',
+    aliases: ['info/monarca', 'info/nobreza', 'infobox royalty'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Biographical infobox ({{Infobox royalty}}) for monarchs, emperors, and historical nobility.',
+    exampleSnippet: '{{Infobox royalty|title=Pedro II of Brazil|Reign=1831–1889|Predecessor=Pedro I|Dynasty=Braganza|Born=1825}}',
+    params: [
+      { key: 'title', label: 'Royal name / Title', placeholder: 'Monarch name', defaultValue: 'Sample Monarch', required: true },
+      { key: 'Reign', label: 'Reign', placeholder: '1831–1889', defaultValue: '1800–1850' },
+      { key: 'Dynasty', label: 'House / Dynasty', placeholder: 'Dynasty', defaultValue: 'Royal House' },
+      { key: 'Born', label: 'Born', placeholder: 'Year', defaultValue: '1780' },
+    ],
+  },
+  {
+    id: 'info-military-person',
+    name: 'Infobox military person',
+    aliases: ['info/militar', 'infobox military person'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Biographical infobox ({{Infobox military person}}) for commanders, officers, and decorated veterans.',
+    exampleSnippet: '{{Infobox military person|title=Sample Commander|Branch=Army|Rank=General|Years of service=1910–1946|Commands=First Division}}',
+    params: [
+      { key: 'title', label: 'Name', placeholder: 'Full name', defaultValue: 'Sample Commander', required: true },
+      { key: 'Branch', label: 'Service / Branch', placeholder: 'Army / Navy / Air Force', defaultValue: 'Army' },
+      { key: 'Rank', label: 'Highest rank', placeholder: 'General', defaultValue: 'Colonel' },
+      { key: 'Years of service', label: 'Years of service', placeholder: '1910–1946', defaultValue: '25 years' },
+    ],
+  },
+  {
+    id: 'info-saint',
+    name: 'Infobox saint / religious biography',
+    aliases: ['info/santo', 'info/clerigo', 'infobox saint', 'infobox religious biography'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Biographical infobox ({{Infobox saint}} / {{Infobox religious biography}}) with feast day, veneration, and patronage.',
+    exampleSnippet: '{{Infobox saint|title=Francis of Assisi|Venerated in=Catholicism, Anglicanism|Feast=October 4|Patronage=Ecology, animals}}',
+    params: [
+      { key: 'title', label: 'Name', placeholder: 'Name', defaultValue: 'Sample Figure', required: true },
+      { key: 'Venerated in', label: 'Tradition / Denomination', placeholder: 'Tradition', defaultValue: 'Historical tradition' },
+      { key: 'Feast', label: 'Feast / Commemoration', placeholder: 'Date', defaultValue: 'Annual' },
+      { key: 'Patronage', label: 'Patronage / Legacy', placeholder: 'Legacy', defaultValue: 'Charity' },
+    ],
+  },
+  {
+    id: 'info-earthquake',
+    name: 'Infobox earthquake',
+    aliases: ['info/sismo', 'info/terremoto', 'infobox earthquake'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Seismological event infobox ({{Infobox earthquake}}) with magnitude, depth, epicenter, and date.',
+    exampleSnippet: '{{Infobox earthquake|title=1960 Valdivia Earthquake|Date=May 22, 1960|Magnitude=9.5 Mw|Depth=33 km|Epicenter=Lumaco, Chile}}',
+    params: [
+      { key: 'title', label: 'Earthquake name', placeholder: 'Year Location Earthquake', defaultValue: 'Sample Earthquake', required: true },
+      { key: 'Date', label: 'Date', placeholder: 'Date', defaultValue: '2020' },
+      { key: 'Magnitude', label: 'Magnitude', placeholder: '7.8 Mw', defaultValue: '7.0 Mw' },
+      { key: 'Depth', label: 'Focal depth', placeholder: '20 km', defaultValue: '15 km' },
+    ],
+  },
+  {
+    id: 'info-cyclone',
+    name: 'Infobox tropical cyclone',
+    aliases: ['info/furacao', 'info/ciclone', 'infobox tropical cyclone', 'infobox hurricane'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Meteorological infobox ({{Infobox tropical cyclone}} / {{Infobox hurricane}}) with category, peak winds, and pressure.',
+    exampleSnippet: '{{Infobox tropical cyclone|title=Cyclone Catarina|Formed=March 12, 2004|Highest winds=155 km/h|Lowest pressure=972 hPa|Areas affected=Southern Brazil}}',
+    params: [
+      { key: 'title', label: 'Storm name', placeholder: 'Hurricane / Cyclone...', defaultValue: 'Sample Cyclone', required: true },
+      { key: 'Formed', label: 'Formed', placeholder: 'Date', defaultValue: '2024' },
+      { key: 'Highest winds', label: 'Peak winds', placeholder: '185 km/h', defaultValue: '150 km/h' },
+      { key: 'Lowest pressure', label: 'Minimum pressure', placeholder: '960 hPa', defaultValue: '970 hPa' },
+    ],
+  },
+  {
+    id: 'info-treaty',
+    name: 'Infobox treaty',
+    aliases: ['info/tratado', 'info/acordo', 'infobox treaty'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Diplomatic infobox ({{Infobox treaty}}) for international treaties, peace accords, and multilateral conventions.',
+    exampleSnippet: '{{Infobox treaty|title=Antarctic Treaty|Signed=December 1, 1959|Effective=June 23, 1961|Location=Washington, D.C.|Parties=56 countries}}',
+    params: [
+      { key: 'title', label: 'Treaty or accord name', placeholder: 'Treaty of...', defaultValue: 'Sample Treaty', required: true },
+      { key: 'Signed', label: 'Date signed', placeholder: 'Year', defaultValue: '1990' },
+      { key: 'Location', label: 'Place signed', placeholder: 'City', defaultValue: 'Geneva' },
+      { key: 'Parties', label: 'Signatories / Parties', placeholder: 'Countries', defaultValue: 'Multilateral' },
+    ],
+  },
+  {
+    id: 'info-legislation',
+    name: 'Infobox legislation',
+    aliases: ['info/legislacao', 'info/estatuto', 'infobox legislation'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Statutory infobox ({{Infobox legislation}}) for enacted laws, codes, charters, and constitutional bills.',
+    exampleSnippet: '{{Infobox legislation|title=Marco Civil da Internet|Jurisdiction=Brazil|Citation=Law No. 12.965/2014|Enacted=April 23, 2014|Status=In force}}',
+    params: [
+      { key: 'title', label: 'Act / Statute title', placeholder: 'Statute name', defaultValue: 'Sample Legislation', required: true },
+      { key: 'Jurisdiction', label: 'Jurisdiction', placeholder: 'Country / State', defaultValue: 'National' },
+      { key: 'Citation', label: 'Citation / Number', placeholder: 'Law No. ...', defaultValue: 'Act No. 1' },
+      { key: 'Status', label: 'Status', placeholder: 'In force', defaultValue: 'In force' },
+    ],
+  },
+  {
+    id: 'info-observatory',
+    name: 'Infobox telescope / observatory',
+    aliases: ['info/telescopio', 'info/observatorio', 'infobox telescope', 'infobox observatory'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Astronomical facility infobox ({{Infobox telescope}} / {{Infobox observatory}}) with aperture, location, and first light.',
+    exampleSnippet: '{{Infobox telescope|title=James Webb Space Telescope|Operator=NASA / ESA / CSA|Diameter=6.5 m|Wavelength=Infrared|Launch=December 25, 2021}}',
+    params: [
+      { key: 'title', label: 'Observatory / Telescope', placeholder: 'Observatory name', defaultValue: 'Sample Observatory', required: true },
+      { key: 'Operator', label: 'Operator', placeholder: 'Consortium', defaultValue: 'Astronomical Consortium' },
+      { key: 'Diameter', label: 'Aperture / Diameter', placeholder: '6.5 m', defaultValue: '4.0 m' },
+      { key: 'Wavelength', label: 'Wavelength', placeholder: 'Optical / Infrared', defaultValue: 'Optical' },
+    ],
+  },
+  {
+    id: 'info-podcast',
+    name: 'Infobox podcast',
+    aliases: ['info/podcast', 'infobox podcast'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Digital audio infobox ({{Infobox podcast}}) covering hosts, genre, episodes, and release schedule.',
+    exampleSnippet: '{{Infobox podcast|title=Open Science Radio|Host=R. Lopes|Genre=Science & Technology|Language=English|Status=Active}}',
+    params: [
+      { key: 'title', label: 'Podcast title', placeholder: 'Podcast name', defaultValue: 'Sample Podcast', required: true },
+      { key: 'Host', label: 'Host(s)', placeholder: 'Host name', defaultValue: 'Editorial Host' },
+      { key: 'Genre', label: 'Genre', placeholder: 'Documentary / Tech', defaultValue: 'Documentary' },
+      { key: 'Status', label: 'Status', placeholder: 'Active', defaultValue: 'Active' },
+    ],
+  },
+  {
+    id: 'info-mineral',
+    name: 'Infobox mineral',
+    aliases: ['info/mineral', 'infobox mineral'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Mineralogy infobox ({{Infobox mineral}}) displaying chemical formula, crystal system, and Mohs hardness.',
+    exampleSnippet: '{{Infobox mineral|title=Quartz|Formula=SiO₂|Crystal system=Trigonal|Mohs hardness=7|Luster=Vitreous}}',
+    params: [
+      { key: 'title', label: 'Mineral name', placeholder: 'Quartz', defaultValue: 'Sample Mineral', required: true },
+      { key: 'Formula', label: 'Chemical formula', placeholder: 'SiO₂', defaultValue: 'SiO₂' },
+      { key: 'Crystal system', label: 'Crystal system', placeholder: 'Trigonal', defaultValue: 'Cubic' },
+      { key: 'Mohs hardness', label: 'Mohs scale hardness', placeholder: '7', defaultValue: '6' },
+    ],
+  },
+  // --- Batch 6: Additional Wikipedia Notices, Talk Workflows, Citations, Utilities & Infoboxes ---
+  {
+    id: 'unbalanced',
+    name: 'Unbalanced',
+    aliases: ['unbalanced', 'desequilibrado', 'visao unilateral'],
+    category: 'notices',
+    language: 'en',
+    description: 'Indicates that an article or section presents an unbalanced view of a topic and needs additional perspectives.',
+    exampleSnippet: '{{Unbalanced|section=Economic impact|date=November 2026}}',
+    params: [
+      { key: 'section', label: 'Section (optional)', placeholder: 'Economic impact', defaultValue: '' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'fringe-theories',
+    name: 'Fringe theories',
+    aliases: ['fringe theories', 'teorias marginais', 'pseudociencia'],
+    category: 'notices',
+    language: 'en',
+    description: 'Flags entries presenting fringe or unsupported hypotheses without mainstream academic context (WP:FRINGE).',
+    exampleSnippet: '{{Fringe theories|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'cleanup-rewrite',
+    name: 'Cleanup rewrite',
+    aliases: ['cleanup rewrite', 'reescrever', 'reescrita completa'],
+    category: 'notices',
+    language: 'en',
+    description: 'Suggests rewriting an entire article or section from scratch to meet encyclopedic quality standards.',
+    exampleSnippet: '{{Cleanup rewrite|reason=Restructure fragmented paragraphs into neutral encyclopedic prose.|date=November 2026}}',
+    params: [
+      { key: 'reason', label: 'Reason', placeholder: 'Why a full rewrite is needed...', defaultValue: 'Reorganize and rewrite for clarity, neutrality, and encyclopedic tone.' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'time-context',
+    name: 'Time-context',
+    aliases: ['time context', 'contexto temporal', 'anacronismo'],
+    category: 'notices',
+    language: 'en',
+    description: 'Flags vague time expressions ("recently", "currently", "soon") that should be replaced with specific dates (WP:ASOF).',
+    exampleSnippet: '{{Time-context|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'ai-generated',
+    name: 'AI-generated',
+    aliases: ['ai generated', 'gerado por ia', 'texto sintetico'],
+    category: 'notices',
+    language: 'en',
+    description: 'Maintenance banner flagging unreviewed synthetic text that requires human fact-checking and source verification.',
+    exampleSnippet: '{{AI-generated|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'undisclosed-paid',
+    name: 'Undisclosed paid',
+    aliases: ['undisclosed paid', 'contribuicao remunerada', 'edicao paga'],
+    category: 'notices',
+    language: 'en',
+    description: 'Alerts editors that the article may contain undisclosed paid or promotional contributions requiring neutral cleanup (WP:PAID).',
+    exampleSnippet: '{{Undisclosed paid|date=November 2026}}',
+    params: [
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'essay-project',
+    name: 'Essay',
+    aliases: ['essay', 'ensaio comunitario', 'ensaio wiki'],
+    category: 'notices',
+    language: 'en',
+    description: 'Project-namespace banner marking a community essay that reflects editorial advice rather than formal policy.',
+    exampleSnippet: '{{Essay|author=Wiki Contributors|summary=Practical thoughts on writing concise lead sections.}}',
+    params: [
+      { key: 'author', label: 'Author(s) (optional)', placeholder: 'Contributors', defaultValue: 'Wiki Contributors' },
+      { key: 'summary', label: 'Essay focus', placeholder: 'Describes editorial advice...', defaultValue: 'Contains the advice or opinions of contributors and is not an official policy.' },
+    ],
+  },
+  {
+    id: 'supplement-policy',
+    name: 'Supplement',
+    aliases: ['supplement', 'suplemento editorial'],
+    category: 'notices',
+    language: 'en',
+    description: 'Marks a page as an explanatory supplement clarifying an official wiki policy or guideline.',
+    exampleSnippet: '{{Supplement|policy=regras-de-uso|text=Provides practical examples supporting the core usage rules.}}',
+    params: [
+      { key: 'policy', label: 'Parent policy slug (optional)', placeholder: 'regras-de-uso', defaultValue: '' },
+      { key: 'text', label: 'Summary', placeholder: 'Explanatory supplement...', defaultValue: 'Explanatory supplement to an existing policy or guideline.' },
+    ],
+  },
+  {
+    id: 'high-use',
+    name: 'High-use',
+    aliases: ['high use', 'alto uso', 'predefinicao critica'],
+    category: 'notices',
+    language: 'en',
+    description: 'Template documentation banner warning editors to test changes carefully before modifying a widely transcluded template.',
+    exampleSnippet: '{{High-use|count=500+}}',
+    params: [
+      { key: 'count', label: 'Usage count (optional)', placeholder: '500+', defaultValue: 'many' },
+    ],
+  },
+  {
+    id: 'resolved',
+    name: 'Resolved',
+    aliases: ['resolved', 'resolvido', 'concluido'],
+    category: 'notices',
+    language: 'en',
+    description: 'Talk-page banner marking an issue, bug report, or discussion thread as resolved.',
+    exampleSnippet: '{{Resolved|note=Fixed in the latest template engine update.}}',
+    params: [
+      { key: 'note', label: 'Resolution note (optional)', placeholder: 'Summary of resolution...', defaultValue: 'This discussion or request has been resolved.' },
+    ],
+  },
+  {
+    id: 'non-free-notice',
+    name: 'Non-free / Fair use',
+    aliases: ['non free', 'fair use', 'uso restrito'],
+    category: 'notices',
+    language: 'en',
+    description: 'Copyright rationale notice reminding editors to keep non-free quotes or media minimal and properly attributed.',
+    exampleSnippet: '{{Non-free|reason=Short quotation included strictly for critical commentary.}}',
+    params: [
+      { key: 'reason', label: 'Fair-use rationale', placeholder: 'Critical commentary...', defaultValue: 'Minimal excerpt included solely for encyclopedic commentary and attribution.' },
+    ],
+  },
+  {
+    id: 'split-portions',
+    name: 'Split portions',
+    aliases: ['split portions', 'desmembrar', 'separar secao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Proposes spinning off specific subsections or embedded lists into their own standalone entries.',
+    exampleSnippet: '{{Split portions|section=List of releases|target=releases-index}}',
+    params: [
+      { key: 'section', label: 'Section to spin off', placeholder: 'List of works', defaultValue: 'Selected section' },
+      { key: 'target', label: 'Proposed target slug (optional)', placeholder: 'new-page', defaultValue: '' },
+    ],
+  },
+  // --- Additional Talk Statuses, Citations, Chronology, Math & Navigation ---
+  {
+    id: 'done-status',
+    name: 'Done',
+    aliases: ['done', 'feito'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Talk-page workflow tag (`✓ Done`) confirming a requested edit or task was completed.',
+    exampleSnippet: '{{Done}} Updated the infobox fields as requested.',
+    params: [
+      { key: '1', label: 'Custom text (optional)', placeholder: 'Done', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'not-done-status',
+    name: 'Not done',
+    aliases: ['not done', 'nao feito', 'recusado'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Talk-page workflow tag (`✗ Not done`) indicating a requested edit was declined or needs consensus.',
+    exampleSnippet: '{{Not done}} Requires reliable secondary sources before adding.',
+    params: [
+      { key: '1', label: 'Custom text (optional)', placeholder: 'Not done', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'doing-status',
+    name: 'Doing',
+    aliases: ['doing', 'fazendo', 'em andamento'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Talk-page workflow tag (`⏳ Doing...`) indicating an editor is actively working on the request.',
+    exampleSnippet: '{{Doing}} Verifying the historical citations now.',
+    params: [
+      { key: '1', label: 'Custom text (optional)', placeholder: 'Doing...', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'edit-protected',
+    name: 'Edit protected',
+    aliases: ['edit protected', 'pedido de edicao', 'edit request'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Talk-page banner requesting an administrator or bureaucrat to apply a specific change to a protected page.',
+    exampleSnippet: '{{Edit protected|change=Update the 2026 statistical table with the latest census citation.}}',
+    params: [
+      { key: 'change', label: 'Requested change', placeholder: 'Describe exact edit...', defaultValue: 'Please apply the verified update described in this thread.', required: true },
+    ],
+  },
+  {
+    id: 'cite-mailing-list',
+    name: 'Cite mailing list',
+    aliases: ['cite mailing list', 'citar lista de discussao', 'mailing list'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats citations to archived technical mailing-list posts (e.g. LKML, W3C, IETF) inside `<ref>`.',
+    exampleSnippet: '{{Cite mailing list|title=Protocol Draft Discussion|author=Dev Team|list=ietf-http|date=2025-09-12}}',
+    params: [
+      { key: 'title', label: 'Message subject', placeholder: 'Subject line', defaultValue: 'Mailing List Message', required: true },
+      { key: 'author', label: 'Sender', placeholder: 'Author', defaultValue: '' },
+      { key: 'list', label: 'Mailing list name', placeholder: 'list-name', defaultValue: 'dev-list' },
+      { key: 'date', label: 'Date', placeholder: '2025-09-12', defaultValue: '2025' },
+    ],
+  },
+  {
+    id: 'cite-preprint',
+    name: 'Cite preprint',
+    aliases: ['cite preprint', 'citar preprint', 'preprint'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Cites scientific preprints on arXiv, bioRxiv, medRxiv, or SSRN inside `<ref>`.',
+    exampleSnippet: '{{Cite preprint|title=Scalable Graph Indexing|author=Souza, M.|server=arXiv|id=2501.01234|year=2025}}',
+    params: [
+      { key: 'title', label: 'Paper title', placeholder: 'Preprint title', defaultValue: 'Research Preprint', required: true },
+      { key: 'author', label: 'Author(s)', placeholder: 'Last, F.', defaultValue: '' },
+      { key: 'server', label: 'Preprint server', placeholder: 'arXiv / bioRxiv / SSRN', defaultValue: 'arXiv' },
+      { key: 'id', label: 'Identifier', placeholder: '2501.01234', defaultValue: '' },
+      { key: 'year', label: 'Year', placeholder: '2025', defaultValue: '2025' },
+    ],
+  },
+  {
+    id: 'cite-chapter',
+    name: 'Cite chapter',
+    aliases: ['cite chapter', 'citar capitulo', 'capitulo livro'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats citations for an individual chapter within an edited volume or anthology (`<ref>`).',
+    exampleSnippet: '{{Cite chapter|chapter=Open Digital Archives|book=Handbook of Knowledge|author=Mendes, C.|pages=45–68|year=2025}}',
+    params: [
+      { key: 'chapter', label: 'Chapter title', placeholder: 'Chapter title', defaultValue: 'Chapter Title', required: true },
+      { key: 'book', label: 'Edited book title', placeholder: 'Book title', defaultValue: 'Edited Volume' },
+      { key: 'author', label: 'Chapter author', placeholder: 'Last, F.', defaultValue: '' },
+      { key: 'pages', label: 'Page range', placeholder: '45–68', defaultValue: '' },
+      { key: 'year', label: 'Year', placeholder: '2025', defaultValue: '2025' },
+    ],
+  },
+  {
+    id: 'cite-constitution',
+    name: 'Cite constitution',
+    aliases: ['cite constitution', 'citar constituicao', 'constituicao'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats references to national or state constitutional articles and amendments (`<ref>`).',
+    exampleSnippet: '{{Cite constitution|country=Brazil|article=Art. 5|year=1988}}',
+    params: [
+      { key: 'country', label: 'Country / State', placeholder: 'Brazil', defaultValue: 'Constitution', required: true },
+      { key: 'article', label: 'Article / Amendment', placeholder: 'Art. 5', defaultValue: 'Art. 1' },
+      { key: 'year', label: 'Year', placeholder: '1988', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'harvp',
+    name: 'Harvp (Harvard parenthetical)',
+    aliases: ['harvp', 'harvard paren'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Parenthetical inline Harvard citation (`(Silva 2025, p. 42)`) matching Wikipedia {{Harvp}}.',
+    exampleSnippet: 'The archive launched in June {{Harvp|Silva|2025|p=42}}.',
+    params: [
+      { key: '1', label: 'Author surname', placeholder: 'Silva', defaultValue: 'Silva', required: true },
+      { key: '2', label: 'Year', placeholder: '2025', defaultValue: '2025', required: true },
+      { key: 'p', label: 'Page (optional)', placeholder: '42', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'floruit',
+    name: 'Floruit (fl.)',
+    aliases: ['fl', 'floruit', 'ativo em'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Standard historical notation (`fl. 1340–1372`) for figures whose active dates are known but birth/death are not.',
+    exampleSnippet: '{{Fl|1340|1372}}',
+    params: [
+      { key: '1', label: 'Start year or period', placeholder: '1340', defaultValue: '1340', required: true },
+      { key: '2', label: 'End year (optional)', placeholder: '1372', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'reign-years',
+    name: 'Reign (r.)',
+    aliases: ['reign', 'reinado'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats regnal years for monarchs, popes, and rulers (`r. 1840–1889`).',
+    exampleSnippet: '{{Reign|1840|1889}}',
+    params: [
+      { key: '1', label: 'Start year', placeholder: '1840', defaultValue: '1840', required: true },
+      { key: '2', label: 'End year (optional)', placeholder: '1889', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'birth-year',
+    name: 'Birth year (b.)',
+    aliases: ['birth year', 'ano nascimento'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Compact inline biographical marker for year of birth (`b. 1952`).',
+    exampleSnippet: '{{Birth year|1952}}',
+    params: [{ key: '1', label: 'Year', placeholder: '1952', defaultValue: '1952', required: true }],
+  },
+  {
+    id: 'death-year',
+    name: 'Death year (d.)',
+    aliases: ['death year', 'ano falecimento'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Compact inline biographical marker for year of death (`d. 2018`).',
+    exampleSnippet: '{{Death year|2018}}',
+    params: [{ key: '1', label: 'Year', placeholder: '2018', defaultValue: '2018', required: true }],
+  },
+  {
+    id: 'trend-increase',
+    name: 'Increase (▲)',
+    aliases: ['increase', 'alta'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Wikipedia upward trend indicator (`▲`) for economic, demographic, and election tables.',
+    exampleSnippet: '{{Increase}} +4.2%',
+    params: [{ key: '1', label: 'Optional label', placeholder: '', defaultValue: '' }],
+  },
+  {
+    id: 'trend-steady',
+    name: 'Steady (▬)',
+    aliases: ['steady', 'estavel'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Wikipedia unchanged/steady trend indicator (`▬`) for comparison tables.',
+    exampleSnippet: '{{Steady}} 0.0%',
+    params: [{ key: '1', label: 'Optional label', placeholder: '', defaultValue: '' }],
+  },
+  {
+    id: 'trend-decrease',
+    name: 'Decrease (▼)',
+    aliases: ['decrease', 'queda'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Wikipedia downward trend indicator (`▼`) for economic, demographic, and election tables.',
+    exampleSnippet: '{{Decrease}} -1.8%',
+    params: [{ key: '1', label: 'Optional label', placeholder: '', defaultValue: '' }],
+  },
+  {
+    id: 'plusminus',
+    name: 'Plusminus (±)',
+    aliases: ['plusminus', 'mais ou menos', 'incerteza'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats scientific measurements and confidence intervals with margin of error (`12.4 ± 0.3 kg`).',
+    exampleSnippet: '{{Plusminus|12.4|0.3|kg}}',
+    params: [
+      { key: '1', label: 'Central value', placeholder: '12.4', defaultValue: '10.0', required: true },
+      { key: '2', label: 'Uncertainty', placeholder: '0.3', defaultValue: '0.5', required: true },
+      { key: '3', label: 'Unit (optional)', placeholder: 'kg', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'plainlist',
+    name: 'Plainlist / Unbulleted list',
+    aliases: ['plainlist', 'lista simples', 'ubl'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats compact stacked items inside infoboxes or table cells (`Alpha · Beta · Gamma`).',
+    exampleSnippet: '{{Plainlist|Alpha|Beta|Gamma}}',
+    params: [
+      { key: '1', label: 'Item 1', placeholder: 'Alpha', defaultValue: 'Alpha', required: true },
+      { key: '2', label: 'Item 2', placeholder: 'Beta', defaultValue: 'Beta' },
+      { key: '3', label: 'Item 3 (optional)', placeholder: 'Gamma', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'other-people',
+    name: 'Other people',
+    aliases: ['other people', 'outras pessoas', 'homonimo pessoa'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Biographical hatnote linking to other notable people with the same name ("For other people named X, see...").',
+    exampleSnippet: '{{Other people|Maria Silva|start|Maria Silva (disambiguation)}}',
+    params: [
+      { key: '1', label: 'Shared name', placeholder: 'Person Name', defaultValue: 'this person', required: true },
+      { key: '2', label: 'Disambiguation slug', placeholder: 'disambig-slug', defaultValue: 'start', required: true },
+      { key: '3', label: 'Display title (optional)', placeholder: 'Disambiguation Page', defaultValue: '' },
+    ],
+  },
+  // --- Batch 6 Specialized Wikipedia Infoboxes ---
+  {
+    id: 'info-brand',
+    name: 'Infobox brand',
+    aliases: ['info/marca', 'infobox brand'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Commercial infobox ({{Infobox brand}}) for product lines, consumer brands, and trademarks.',
+    exampleSnippet: '{{Infobox brand|title=Sample Brand|Owner=Global Corp|Introduced=1998|Markets=Worldwide|Website=[example.org](https://example.org)}}',
+    params: [
+      { key: 'title', label: 'Brand name', placeholder: 'Brand name', defaultValue: 'Sample Brand', required: true },
+      { key: 'Owner', label: 'Owner / Parent company', placeholder: 'Parent company', defaultValue: 'Parent Company' },
+      { key: 'Introduced', label: 'Year introduced', placeholder: '1998', defaultValue: '2000' },
+      { key: 'Markets', label: 'Markets', placeholder: 'Worldwide', defaultValue: 'International' },
+    ],
+  },
+  {
+    id: 'info-airline',
+    name: 'Infobox airline',
+    aliases: ['info/companhia aerea', 'infobox airline'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Aviation carrier infobox ({{Infobox airline}}) with IATA/ICAO codes, hubs, fleet size, and alliance.',
+    exampleSnippet: '{{Infobox airline|title=Southern Airways|IATA=SA|ICAO=SAW|Founded=1995|Hubs=São Paulo|Fleet size=85}}',
+    params: [
+      { key: 'title', label: 'Airline name', placeholder: 'Airline name', defaultValue: 'Sample Airline', required: true },
+      { key: 'IATA', label: 'IATA code', placeholder: 'XX', defaultValue: 'XX' },
+      { key: 'ICAO', label: 'ICAO code', placeholder: 'XXX', defaultValue: 'XXX' },
+      { key: 'Hubs', label: 'Primary hub(s)', placeholder: 'Airport / City', defaultValue: 'International Hub' },
+    ],
+  },
+  {
+    id: 'info-festival',
+    name: 'Infobox festival',
+    aliases: ['info/festival', 'infobox festival'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Cultural event infobox ({{Infobox festival}}) for music, film, literary, and arts festivals.',
+    exampleSnippet: '{{Infobox festival|title=International Film Festival|Location=Gramado, Brazil|Founded=1973|Frequency=Annual|Genre=Cinema}}',
+    params: [
+      { key: 'title', label: 'Festival name', placeholder: 'Festival name', defaultValue: 'Sample Festival', required: true },
+      { key: 'Location', label: 'Location', placeholder: 'City, Country', defaultValue: 'City' },
+      { key: 'Founded', label: 'Founded', placeholder: '1973', defaultValue: '2000' },
+      { key: 'Genre', label: 'Focus / Genre', placeholder: 'Music / Cinema', defaultValue: 'Arts & Culture' },
+    ],
+  },
+  {
+    id: 'info-play',
+    name: 'Infobox play / musical',
+    aliases: ['info/peca teatral', 'infobox play', 'infobox musical'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Performing arts infobox ({{Infobox play}} / {{Infobox musical}}) for stage plays, musicals, and operas.',
+    exampleSnippet: '{{Infobox play|title=The Glass Stage|Playwright=A. Martins|Premiere=2018|Original language=Portuguese|Setting=Rio de Janeiro}}',
+    params: [
+      { key: 'title', label: 'Production title', placeholder: 'Play or musical title', defaultValue: 'Sample Play', required: true },
+      { key: 'Playwright', label: 'Playwright / Composer', placeholder: 'Author', defaultValue: 'Author' },
+      { key: 'Premiere', label: 'Premiere year', placeholder: '2018', defaultValue: '2020' },
+      { key: 'Setting', label: 'Setting', placeholder: 'Location / Era', defaultValue: 'Contemporary' },
+    ],
+  },
+  {
+    id: 'info-magazine',
+    name: 'Infobox magazine',
+    aliases: ['info/revista impressa', 'infobox magazine'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Publishing infobox ({{Infobox magazine}}) with editor, frequency, circulation, and ISSN.',
+    exampleSnippet: '{{Infobox magazine|title=Tech Quarterly|Categories=Science & Computing|Frequency=Quarterly|Founded=2012|ISSN=2175-0001}}',
+    params: [
+      { key: 'title', label: 'Magazine title', placeholder: 'Magazine title', defaultValue: 'Sample Magazine', required: true },
+      { key: 'Categories', label: 'Categories', placeholder: 'Science, Culture', defaultValue: 'Culture & Tech' },
+      { key: 'Frequency', label: 'Frequency', placeholder: 'Monthly / Quarterly', defaultValue: 'Monthly' },
+      { key: 'Founded', label: 'Year founded', placeholder: '2012', defaultValue: '2010' },
+    ],
+  },
+  {
+    id: 'info-radio-station',
+    name: 'Infobox radio station',
+    aliases: ['info/radio', 'infobox radio station'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Broadcasting infobox ({{Infobox radio station}}) with frequency, city of license, format, and owner.',
+    exampleSnippet: '{{Infobox radio station|title=Cultura FM|City=São Paulo|Frequency=103.3 MHz|Format=Classical, Jazz|Owner=Public Media}}',
+    params: [
+      { key: 'title', label: 'Station name', placeholder: 'Station name', defaultValue: 'Sample FM', required: true },
+      { key: 'City', label: 'City of license', placeholder: 'City', defaultValue: 'Capital City' },
+      { key: 'Frequency', label: 'Frequency', placeholder: '103.3 MHz', defaultValue: '98.5 MHz' },
+      { key: 'Format', label: 'Programming format', placeholder: 'News / Music', defaultValue: 'News & Culture' },
+    ],
+  },
+  {
+    id: 'info-tv-channel',
+    name: 'Infobox television channel',
+    aliases: ['info/canal tv', 'infobox television channel'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Broadcast network infobox ({{Infobox television channel}}) with country, launch date, owner, and sister channels.',
+    exampleSnippet: '{{Infobox television channel|title=Open Culture TV|Country=Brazil|Launched=1969|Owner=Public Foundation|Picture format=1080i HDTV}}',
+    params: [
+      { key: 'title', label: 'Channel name', placeholder: 'Channel name', defaultValue: 'Sample TV', required: true },
+      { key: 'Country', label: 'Country', placeholder: 'Brazil', defaultValue: 'International' },
+      { key: 'Launched', label: 'Launched', placeholder: '1990', defaultValue: '2000' },
+      { key: 'Owner', label: 'Owner', placeholder: 'Network / Foundation', defaultValue: 'Public Broadcaster' },
+    ],
+  },
+  {
+    id: 'info-gene',
+    name: 'Infobox gene / protein',
+    aliases: ['info/gene', 'info/proteina', 'infobox gene', 'infobox protein'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Molecular biology infobox ({{Infobox gene}} / {{Infobox protein}}) with gene symbol, chromosome locus, and UniProt ID.',
+    exampleSnippet: '{{Infobox gene|title=TP53|Symbol=TP53|Chromosome=17p13.1|Function=Tumor suppressor protein|UniProt=P04637}}',
+    params: [
+      { key: 'title', label: 'Gene / Protein name', placeholder: 'TP53', defaultValue: 'Sample Gene', required: true },
+      { key: 'Symbol', label: 'HGNC Symbol', placeholder: 'TP53', defaultValue: 'GENE1' },
+      { key: 'Chromosome', label: 'Chromosome locus', placeholder: '17p13.1', defaultValue: '1q21' },
+      { key: 'Function', label: 'Biological function', placeholder: 'Enzyme / Receptor', defaultValue: 'Regulatory protein' },
+    ],
+  },
+  {
+    id: 'info-star',
+    name: 'Infobox star / galaxy',
+    aliases: ['info/galaxia', 'info/estrela', 'infobox galaxy', 'infobox star'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Deep-sky astronomy infobox ({{Infobox star}} / {{Infobox galaxy}}) with constellation, distance, and apparent magnitude.',
+    exampleSnippet: '{{Infobox star|title=Sirius|Constellation=Canis Major|Distance=8.60 ly|Spectral type=A0mA1 Va|Apparent magnitude=−1.46}}',
+    params: [
+      { key: 'title', label: 'Star or galaxy name', placeholder: 'Sirius / Andromeda', defaultValue: 'Sample Star', required: true },
+      { key: 'Constellation', label: 'Constellation', placeholder: 'Orion', defaultValue: 'Orion' },
+      { key: 'Distance', label: 'Distance', placeholder: '8.6 ly', defaultValue: '100 ly' },
+      { key: 'Apparent magnitude', label: 'Apparent magnitude', placeholder: '−1.46', defaultValue: '2.0' },
+    ],
+  },
+  {
+    id: 'info-constellation',
+    name: 'Infobox constellation',
+    aliases: ['info/constelacao', 'infobox constellation'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Celestial map infobox ({{Infobox constellation}}) with genitive name, area in sq deg, brightest star, and quadrant.',
+    exampleSnippet: '{{Infobox constellation|title=Crux|Genitive=Crucis|Area=68 sq. deg.|Brightest star=Acrux|Quadrant=SQ3}}',
+    params: [
+      { key: 'title', label: 'Constellation name', placeholder: 'Crux', defaultValue: 'Sample Constellation', required: true },
+      { key: 'Genitive', label: 'Latin genitive', placeholder: 'Crucis', defaultValue: 'Genitive' },
+      { key: 'Area', label: 'Sky area', placeholder: '68 sq. deg.', defaultValue: '200 sq. deg.' },
+      { key: 'Brightest star', label: 'Brightest star', placeholder: 'Acrux', defaultValue: 'Alpha' },
+    ],
+  },
+  {
+    id: 'info-ancient-site',
+    name: 'Infobox ancient site',
+    aliases: ['info/sitio arqueologico', 'infobox ancient site'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Archaeology and heritage infobox ({{Infobox ancient site}}) with culture, period, location, and excavation history.',
+    exampleSnippet: '{{Infobox ancient site|title=Machu Picchu|Location=Cusco Region, Peru|Culture=Inca|Built=c. 1450|Designation=UNESCO World Heritage Site}}',
+    params: [
+      { key: 'title', label: 'Site name', placeholder: 'Site name', defaultValue: 'Sample Archaeological Site', required: true },
+      { key: 'Location', label: 'Location', placeholder: 'Region, Country', defaultValue: 'Region' },
+      { key: 'Culture', label: 'Culture / Civilization', placeholder: 'Civilization', defaultValue: 'Ancient' },
+      { key: 'Built', label: 'Period / Built', placeholder: 'c. 1450', defaultValue: 'Antiquity' },
+    ],
+  },
+  {
+    id: 'info-dam',
+    name: 'Infobox dam / power station',
+    aliases: ['info/barragem', 'info/usina', 'infobox dam'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Energy and civil engineering infobox ({{Infobox dam}}) with river, installed capacity, height, and operator.',
+    exampleSnippet: '{{Infobox dam|title=Itaipu Dam|Location=Paraná River (Brazil / Paraguay)|Opening date=1984|Installed capacity=14,000 MW|Height=196 m}}',
+    params: [
+      { key: 'title', label: 'Dam or plant name', placeholder: 'Dam name', defaultValue: 'Sample Dam', required: true },
+      { key: 'Location', label: 'River / Location', placeholder: 'River, Country', defaultValue: 'River Valley' },
+      { key: 'Opening date', label: 'Commissioned', placeholder: '1984', defaultValue: '1990' },
+      { key: 'Installed capacity', label: 'Capacity (MW)', placeholder: '1,200 MW', defaultValue: '500 MW' },
+    ],
+  },
+  {
+    id: 'info-rocket',
+    name: 'Infobox rocket',
+    aliases: ['info/foguete', 'infobox rocket'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Launch vehicle infobox ({{Infobox rocket}}) with manufacturer, stages, payload to LEO, and flight status.',
+    exampleSnippet: '{{Infobox rocket|title=Ariane 6|Manufacturer=ArianeGroup|Stages=2|Payload to LEO=21,650 kg|First flight=2024|Status=Active}}',
+    params: [
+      { key: 'title', label: 'Rocket name', placeholder: 'Rocket model', defaultValue: 'Sample Rocket', required: true },
+      { key: 'Manufacturer', label: 'Manufacturer', placeholder: 'Aerospace Co.', defaultValue: 'Space Agency' },
+      { key: 'Stages', label: 'Stages', placeholder: '2', defaultValue: '2' },
+      { key: 'Payload to LEO', label: 'Payload to LEO', placeholder: '15,000 kg', defaultValue: '10,000 kg' },
+    ],
+  },
+  {
+    id: 'info-file-format',
+    name: 'Infobox file format',
+    aliases: ['info/formato arquivo', 'infobox file format'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Computing specification infobox ({{Infobox file format}}) with extension, MIME type, developer, and open standard status.',
+    exampleSnippet: '{{Infobox file format|title=Portable Network Graphics|Extension=.png|MIME type=image/png|Developer=PNG Development Group|Standard=ISO/IEC 15948}}',
+    params: [
+      { key: 'title', label: 'Format name', placeholder: 'PNG / JSON / PDF', defaultValue: 'Sample Format', required: true },
+      { key: 'Extension', label: 'File extension(s)', placeholder: '.png', defaultValue: '.dat' },
+      { key: 'MIME type', label: 'MIME media type', placeholder: 'image/png', defaultValue: 'application/octet-stream' },
+      { key: 'Standard', label: 'Standard / Spec', placeholder: 'ISO / RFC', defaultValue: 'Open specification' },
+    ],
+  },
+  // --- Batch 7: Administrative & Bureaucrat Action Templates ---
+  {
+    id: 'rfa-request',
+    name: 'Request for Adminship (RfA)',
+    aliases: ['rfa', 'pedido de administracao', 'candidatura administrador'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat-tallied nomination and community voting banner for granting administrator (sysop) tools.',
+    exampleSnippet: '{{RfA|candidate=Sample Editor|nominator=Community|status=Open|deadline=December 5, 2026}}',
+    params: [
+      { key: 'candidate', label: 'Candidate username', placeholder: 'Editor name', defaultValue: 'Sample Editor', required: true },
+      { key: 'nominator', label: 'Nominator (optional)', placeholder: 'Self / Nominator', defaultValue: 'Self-nomination' },
+      { key: 'status', label: 'Status (Open, Approved, Declined)', placeholder: 'Open', defaultValue: 'Open' },
+      { key: 'deadline', label: 'Closing date', placeholder: 'December 5, 2026', defaultValue: '7 days' },
+    ],
+  },
+  {
+    id: 'rfb-request',
+    name: 'Request for Bureaucracy (RfB)',
+    aliases: ['rfb', 'pedido de burocrata', 'candidatura burocrata'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal nomination banner for bureaucrat rights (granting user rights, bot flags, and closing RfA/RfB consensus).',
+    exampleSnippet: '{{RfB|candidate=Sample Admin|status=Open|deadline=December 5, 2026}}',
+    params: [
+      { key: 'candidate', label: 'Candidate administrator', placeholder: 'Admin name', defaultValue: 'Sample Admin', required: true },
+      { key: 'status', label: 'Status (Open, Approved, Declined)', placeholder: 'Open', defaultValue: 'Open' },
+      { key: 'deadline', label: 'Closing date', placeholder: 'December 5, 2026', defaultValue: '7 days' },
+    ],
+  },
+  {
+    id: 'user-rights-granted',
+    name: 'User Rights Granted',
+    aliases: ['user rights', 'direitos atribuidos', 'estatuto atribuido'],
+    category: 'notices',
+    language: 'en',
+    description: 'Official bureaucrat notice recording elevated user group permissions granted to an account (Sysop, Bureaucrat, Rollback, Autopatrolled, Bot).',
+    exampleSnippet: '{{User rights|user=Sample Editor|group=Administrator (Sysop)|bureaucrat=Bureaucracy|date=November 2026}}',
+    params: [
+      { key: 'user', label: 'Recipient account', placeholder: 'Username', defaultValue: 'Sample Editor', required: true },
+      { key: 'group', label: 'Granted user group / flag', placeholder: 'Sysop / Rollback / Autopatrolled', defaultValue: 'Autopatrolled', required: true },
+      { key: 'bureaucrat', label: 'Granting bureaucrat', placeholder: 'Bureaucrat name', defaultValue: 'Bureaucracy' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'desysop-notice',
+    name: 'User Rights Revoked (Desysop)',
+    aliases: ['desysop', 'remocao de estatuto', 'direitos removidos'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat or steward action notice logging voluntary resignation or administrative removal of elevated privileges.',
+    exampleSnippet: '{{Desysop|user=Sample Admin|group=Administrator|reason=Voluntary resignation or inactivity|bureaucrat=Bureaucracy}}',
+    params: [
+      { key: 'user', label: 'Account', placeholder: 'Username', defaultValue: 'Sample Admin', required: true },
+      { key: 'group', label: 'Removed group', placeholder: 'Administrator / Bureaucrat', defaultValue: 'Administrator' },
+      { key: 'reason', label: 'Reason', placeholder: 'Voluntary resignation / Policy decision', defaultValue: 'Voluntary resignation or inactivity' },
+      { key: 'bureaucrat', label: 'Bureaucrat / Steward', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'renamed-user',
+    name: 'Renamed User',
+    aliases: ['renamed user', 'usuario renomeado', 'conta renomeada'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat / Global Renamer record documenting that an account has been renamed.',
+    exampleSnippet: '{{Renamed user|oldname=OldUsername|newname=NewUsername|bureaucrat=Bureaucracy|date=November 2026}}',
+    params: [
+      { key: 'oldname', label: 'Previous username', placeholder: 'OldUsername', defaultValue: 'OldUsername', required: true },
+      { key: 'newname', label: 'New username', placeholder: 'NewUsername', defaultValue: 'NewUsername', required: true },
+      { key: 'bureaucrat', label: 'Renamer / Bureaucrat', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'bot-approval',
+    name: 'Bot Flag & Approval',
+    aliases: ['bot', 'robo aprovado', 'estatuto de robo'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat bot approval notice identifying an automated bot account, its human operator, and approved tasks.',
+    exampleSnippet: '{{Bot|operator=Sample Maintainer|purpose=Archival and broken-link tagging|status=Approved|bureaucrat=Bureaucracy}}',
+    params: [
+      { key: 'operator', label: 'Bot operator', placeholder: 'Operator username', defaultValue: 'Maintainer', required: true },
+      { key: 'purpose', label: 'Approved task', placeholder: 'Archive maintenance & formatting', defaultValue: 'Automated maintenance and link verification' },
+      { key: 'status', label: 'Flag status (Approved, Trial, Inactive)', placeholder: 'Approved', defaultValue: 'Approved' },
+      { key: 'bureaucrat', label: 'Approving bureaucrat', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'bureaucrat-decision',
+    name: 'Bureaucrat Decision',
+    aliases: ['bureaucrat decision', 'decisao burocrata', 'desfecho burocrata'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal closing verdict by a bureaucrat summarizing consensus on RfA, RfB, bot flag, or rename proceedings.',
+    exampleSnippet: '{{Bureaucrat decision|outcome=Consensus achieved — rights granted|bureaucrat=Bureaucracy|rationale=Strong community support with no unresolved policy concerns.|date=November 2026}}',
+    params: [
+      { key: 'outcome', label: 'Outcome', placeholder: 'Approved / No consensus / Declined', defaultValue: 'Approved by community consensus', required: true },
+      { key: 'bureaucrat', label: 'Closing bureaucrat', placeholder: 'Bureaucrat name', defaultValue: 'Bureaucracy' },
+      { key: 'rationale', label: 'Rationale', placeholder: 'Summary of consensus assessment...', defaultValue: 'Participation and policy alignment meet threshold requirements.' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'bureaucrat-tally',
+    name: 'Bureaucrat Tally',
+    aliases: ['bureaucrat tally', 'apuracao burocrata'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Compact bureaucrat vote-counting summary showing support, oppose, neutral counts, and percentage.',
+    exampleSnippet: '{{Bureaucrat tally|support=24|oppose=3|neutral=2|result=88.9% support (Successful)}}',
+    params: [
+      { key: 'support', label: 'Support count', placeholder: '24', defaultValue: '10', required: true },
+      { key: 'oppose', label: 'Oppose count', placeholder: '3', defaultValue: '0' },
+      { key: 'neutral', label: 'Neutral count', placeholder: '2', defaultValue: '0' },
+      { key: 'result', label: 'Calculated result', placeholder: 'Successful', defaultValue: 'Consensus met' },
+    ],
+  },
+  {
+    id: 'unblock-request',
+    name: 'Unblock Request',
+    aliases: ['unblock', 'pedido de desbloqueio'],
+    category: 'notices',
+    language: 'en',
+    description: 'Talk-page box used by a blocked contributor to request administrative review and lifting of an account block.',
+    exampleSnippet: '{{Unblock|reason=I understand the sourcing policy and will avoid promotional edits.|admin=Administration}}',
+    params: [
+      { key: 'reason', label: 'Appeal reason', placeholder: 'Explain why the block should be lifted...', defaultValue: 'I request administrative review of this block.', required: true },
+      { key: 'admin', label: 'Reviewing admin (optional)', placeholder: 'Any uninvolved administrator', defaultValue: 'Uninvolved administrator' },
+    ],
+  },
+  {
+    id: 'unblock-reviewed',
+    name: 'Unblock Reviewed',
+    aliases: ['unblock reviewed', 'desbloqueio analisado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator closing template for an unblock appeal, stating whether the block was lifted or upheld.',
+    exampleSnippet: '{{Unblock reviewed|decision=Declined|admin=Administration|reason=Repeated policy violations without acknowledgment.}}',
+    params: [
+      { key: 'decision', label: 'Decision (Accepted or Declined)', placeholder: 'Declined', defaultValue: 'Declined', required: true },
+      { key: 'admin', label: 'Reviewing administrator', placeholder: 'Admin name', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Administrative rationale', placeholder: 'Reason for decision...', defaultValue: 'Reviewed by uninvolved administrator.' },
+    ],
+  },
+  {
+    id: 'range-block',
+    name: 'IP / Range Block',
+    aliases: ['range block', 'bloqueio de faixa', 'anonblock'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative notice indicating a temporary CIDR range or shared-IP anonymous block.',
+    exampleSnippet: '{{Range block|range=192.0.2.0/24|duration=72 hours|admin=Administration|reason=Persistent anonymous vandalism}}',
+    params: [
+      { key: 'range', label: 'IP or CIDR range', placeholder: '192.0.2.0/24', defaultValue: 'Shared IP range', required: true },
+      { key: 'duration', label: 'Block duration', placeholder: '72 hours', defaultValue: '72 hours' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Reason', placeholder: 'Vandalism / Open proxy', defaultValue: 'Preventing repeated anonymous disruption.' },
+    ],
+  },
+  {
+    id: 'topic-ban',
+    name: 'Topic / Interaction Ban',
+    aliases: ['topic ban', 'restricao de topico', 'proibicao de edicao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative or community sanction restricting an editor from a defined topic, article, or user interaction.',
+    exampleSnippet: '{{Topic ban|user=Sample Editor|topic=Biographies of living persons|duration=6 months|authority=Administrators Noticeboard}}',
+    params: [
+      { key: 'user', label: 'Restricted account', placeholder: 'Username', defaultValue: 'Sample Editor', required: true },
+      { key: 'topic', label: 'Restricted topic or scope', placeholder: 'Subject area / Page', defaultValue: 'Designated subject area', required: true },
+      { key: 'duration', label: 'Duration', placeholder: 'Indefinite / 6 months', defaultValue: '6 months' },
+      { key: 'authority', label: 'Enforcing authority', placeholder: 'Administrators / ArbCom', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'sockpuppet-notice',
+    name: 'Sockpuppet Notice',
+    aliases: ['sockpuppet', 'fantoche', 'spi'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative/CheckUser notice tagging an account confirmed or suspected as a sockpuppet of another user.',
+    exampleSnippet: '{{Sockpuppet|master=ExampleMaster|status=Confirmed|checkuser=CheckUser Team}}',
+    params: [
+      { key: 'master', label: 'Sockmaster account', placeholder: 'Master username', defaultValue: 'MasterAccount', required: true },
+      { key: 'status', label: 'Status (Confirmed, Suspected, Blocked)', placeholder: 'Confirmed', defaultValue: 'Confirmed' },
+      { key: 'checkuser', label: 'Verifying officer (optional)', placeholder: 'CheckUser / Admin', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'checkuser-log',
+    name: 'CheckUser Findings',
+    aliases: ['checkuser', 'verificacao de contas'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal CheckUser technical verification outcome box summarizing sockpuppetry investigation results.',
+    exampleSnippet: '{{CheckUser|case=SPI Case #104|result=Confirmed technical match|checkuser=CheckUser Team|date=November 2026}}',
+    params: [
+      { key: 'case', label: 'Case reference', placeholder: 'SPI Case #104', defaultValue: 'Account Verification Case', required: true },
+      { key: 'result', label: 'Technical finding', placeholder: 'Confirmed / Unlikely / Inconclusive', defaultValue: 'Confirmed', required: true },
+      { key: 'checkuser', label: 'CheckUser officer', placeholder: 'CheckUser', defaultValue: 'CheckUser' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'oversight-notice',
+    name: 'Revision Deletion / Oversight',
+    aliases: ['oversight', 'supressao de revisao', 'revdel'],
+    category: 'notices',
+    language: 'en',
+    description: 'Logs administrative revision deletion (RevDel) or Oversight suppression for privacy, defamation, or copyright removal.',
+    exampleSnippet: '{{Oversight|revisions=2 revisions hidden|reason=Personal private information removed|officer=Oversight / Admin}}',
+    params: [
+      { key: 'revisions', label: 'Affected revisions', placeholder: 'Revisions #12–#14', defaultValue: 'Selected revisions', required: true },
+      { key: 'reason', label: 'Suppression / RevDel basis', placeholder: 'Privacy / Legal / Copyright', defaultValue: 'Removed non-public personal information or severe policy violation.' },
+      { key: 'officer', label: 'Admin / Oversighter', placeholder: 'Oversight', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'compromised-account',
+    name: 'Compromised Account Lock',
+    aliases: ['compromised', 'conta comprometida'],
+    category: 'notices',
+    language: 'en',
+    description: 'Emergency administrative block notice protecting an account believed to be compromised until recovery is verified.',
+    exampleSnippet: '{{Compromised|admin=Administration|date=November 2026}}',
+    params: [
+      { key: 'admin', label: 'Locking administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'pp-semi-protected',
+    name: 'Pp-semi (Semi-protection)',
+    aliases: ['pp semi', 'semiprotecao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Specific administrative protection badge indicating semi-protection against anonymous or newly registered edits.',
+    exampleSnippet: '{{Pp-semi|duration=3 months|admin=Administration|reason=Persistent IP vandalism}}',
+    params: [
+      { key: 'duration', label: 'Duration', placeholder: '3 months / Indefinite', defaultValue: 'Indefinite' },
+      { key: 'admin', label: 'Protecting administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Reason', placeholder: 'Persistent vandalism', defaultValue: 'Persistent disruption by unregistered or new accounts.' },
+    ],
+  },
+  {
+    id: 'pp-dispute',
+    name: 'Pp-dispute (Full Protection)',
+    aliases: ['pp dispute', 'protecao total'],
+    category: 'notices',
+    language: 'en',
+    description: 'Full administrator protection banner applied during active edit wars while consensus is sought on the talk page.',
+    exampleSnippet: '{{Pp-dispute|duration=1 week|admin=Administration}}',
+    params: [
+      { key: 'duration', label: 'Duration', placeholder: '1 week', defaultValue: '1 week' },
+      { key: 'admin', label: 'Protecting administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'pp-move',
+    name: 'Pp-move (Move Protection)',
+    aliases: ['pp move', 'protecao contra movimentacao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator move-protection badge preventing unauthorized title moves or page-move vandalism.',
+    exampleSnippet: '{{Pp-move|reason=Preventing page-move vandalism|admin=Administration}}',
+    params: [
+      { key: 'reason', label: 'Reason', placeholder: 'Page-move vandalism', defaultValue: 'Title stabilized against unauthorized moves.' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'pp-create',
+    name: 'Pp-create (Salted Title)',
+    aliases: ['pp create', 'protecao contra criacao', 'salted'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative creation protection ("salted" page) blocking recreation of repeatedly deleted content.',
+    exampleSnippet: '{{Pp-create|title=Sample Title|reason=Repeated recreation of deleted promotional page|admin=Administration}}',
+    params: [
+      { key: 'title', label: 'Protected title', placeholder: 'Page title', defaultValue: 'This title' },
+      { key: 'reason', label: 'Reason', placeholder: 'Repeated recreation after deletion', defaultValue: 'Repeated recreation of previously deleted material.' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'pp-cascade',
+    name: 'Pp-cascade (Cascade Protection)',
+    aliases: ['pp cascade', 'protecao em cascata'],
+    category: 'notices',
+    language: 'en',
+    description: 'Indicates that the page or template inherits full protection via cascading protection from a main portal.',
+    exampleSnippet: '{{Pp-cascade|source=start|admin=Administration}}',
+    params: [
+      { key: 'source', label: 'Source protected page slug', placeholder: 'start', defaultValue: 'start' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'editnotice',
+    name: 'Editnotice',
+    aliases: ['editnotice', 'aviso de edicao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative pre-edit guidance notice displayed for sensitive, high-traffic, or BLP-governed pages.',
+    exampleSnippet: '{{Editnotice|title=Strict Sourcing Required|instruction=Do not add unverified claims without secondary citations.|admin=Administration}}',
+    params: [
+      { key: 'title', label: 'Editnotice heading', placeholder: 'Editorial Guidance', defaultValue: 'Administrative Editnotice', required: true },
+      { key: 'instruction', label: 'Required editing rule', placeholder: 'Verify citations before saving...', defaultValue: 'Please ensure all edits include reliable independent citations.', required: true },
+      { key: 'admin', label: 'Configured by', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'deletion-review',
+    name: 'Deletion Review (DRV)',
+    aliases: ['drv', 'revisao de eliminacao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative review banner for appealing a contested deletion or requesting restoration (undeletion).',
+    exampleSnippet: '{{DRV|page=sample-article|decision=Under administrative review|reason=New independent sources provided.}}',
+    params: [
+      { key: 'page', label: 'Target page slug', placeholder: 'sample-article', defaultValue: 'sample-article', required: true },
+      { key: 'decision', label: 'Review status', placeholder: 'Under review / Endorse / Overturn', defaultValue: 'Under administrative review' },
+      { key: 'reason', label: 'Appeal summary', placeholder: 'Grounds for review...', defaultValue: 'Evaluating closing consensus and newly presented sources.' },
+    ],
+  },
+  {
+    id: 'prod-deletion',
+    name: 'Proposed Deletion (PROD / ESR)',
+    aliases: ['prod', 'eliminacao semirrapida', 'esr'],
+    category: 'notices',
+    language: 'en',
+    description: 'Proposed deletion (PROD / ESR) notice giving editors a 7-day window to resolve notability issues before deletion.',
+    exampleSnippet: '{{Prod|reason=Lacks independent coverage establishing notability.|deadline=7 days|nominator=Editor}}',
+    params: [
+      { key: 'reason', label: 'Deletion rationale', placeholder: 'Explain why article should be deleted...', defaultValue: 'Does not demonstrate encyclopedic notability with independent sources.', required: true },
+      { key: 'deadline', label: 'Grace period', placeholder: '7 days', defaultValue: '7 days' },
+      { key: 'nominator', label: 'Nominator', placeholder: 'Editor', defaultValue: 'Editor' },
+    ],
+  },
+  {
+    id: 'afd-top',
+    name: 'Deletion Debate Result (AfD Close)',
+    aliases: ['afd top', 'resultado pe', 'encerramento administrativo'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal administrator verdict banner summarizing the outcome of an Articles for Deletion (AfD / PE) consensus.',
+    exampleSnippet: '{{AfD top|result=Keep|admin=Administration|rationale=Multiple reliable independent sources added during discussion.}}',
+    params: [
+      { key: 'result', label: 'Closing verdict (Keep, Delete, Redirect, Merge)', placeholder: 'Keep', defaultValue: 'Keep', required: true },
+      { key: 'admin', label: 'Closing administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'rationale', label: 'Closing rationale', placeholder: 'Summary of consensus...', defaultValue: 'Decision reflects policy-based arguments in the deletion discussion.' },
+    ],
+  },
+  {
+    id: 'speedy-declined',
+    name: 'Speedy Deletion Declined',
+    aliases: ['speedy declined', 'er recusada'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator notice recording why a speedy deletion nomination did not meet strict speedy criteria.',
+    exampleSnippet: '{{Speedy declined|reason=Topic asserts plausible significance; use AfD if contested.|admin=Administration}}',
+    params: [
+      { key: 'reason', label: 'Decline reason', placeholder: 'Does not meet speedy criterion...', defaultValue: 'Criterion not met; consider standard discussion instead.', required: true },
+      { key: 'admin', label: 'Reviewing administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'ani-notice',
+    name: 'Administrators Noticeboard Alert (ANI)',
+    aliases: ['ani notice', 'notificacao an', 'pedidos a administradores'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal talk-page notification informing an editor that a report involving them was opened at the Administrators Noticeboard.',
+    exampleSnippet: '{{ANI-notice|section=Edit warring on Sample Page|initiator=Reporter|thread=administrators-noticeboard}}',
+    params: [
+      { key: 'section', label: 'Noticeboard section title', placeholder: 'Incident heading', defaultValue: 'Administrative incident review', required: true },
+      { key: 'initiator', label: 'Filing user', placeholder: 'Username', defaultValue: 'Collaborator' },
+      { key: 'thread', label: 'Noticeboard page slug', placeholder: 'start', defaultValue: 'start' },
+    ],
+  },
+  {
+    id: 'uw-3rr',
+    name: 'Uw-3rr (Edit Warring Warning)',
+    aliases: ['uw 3rr', 'aviso guerra de edicoes'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative warning against edit warring and exceeding the Three-Revert Rule on disputed content.',
+    exampleSnippet: '{{Uw-3rr|page=start|admin=Administration}}',
+    params: [
+      { key: 'page', label: 'Affected page slug', placeholder: 'start', defaultValue: 'start' },
+      { key: 'admin', label: 'Issuing administrator (optional)', placeholder: 'Administration', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'arbcom-notice',
+    name: 'Arbitration Committee Notice',
+    aliases: ['arbcom', 'comite de arbitragem', 'sancao arbitral'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal Arbitration Committee notice documenting binding remedies, discretionary sanctions, or case rulings.',
+    exampleSnippet: '{{ArbCom|case=Dispute Case 2026-01|sanction=1RR discretionary restriction active|authority=Arbitration Committee}}',
+    params: [
+      { key: 'case', label: 'Arbitration case', placeholder: 'Case title', defaultValue: 'Arbitration Case', required: true },
+      { key: 'sanction', label: 'Active remedy / sanction', placeholder: '1RR / Topic restriction', defaultValue: 'Discretionary administrative sanctions apply to this topic.', required: true },
+      { key: 'authority', label: 'Issuing body', placeholder: 'Arbitration Committee', defaultValue: 'Arbitration Committee' },
+    ],
+  },
+  {
+    id: 'user-role-badge',
+    name: 'Admin / Bureaucrat Role Badge',
+    aliases: ['admin userbox', 'sysop', 'bureaucrat', 'steward', 'burocrata', 'eliminador', 'reversor', 'autorrevisor'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Credential box for userpages identifying formal wiki roles (Administrator, Bureaucrat, Steward, CheckUser, Eliminator, Rollbacker).',
+    exampleSnippet: '{{Bureaucrat|user=Sample Admin|since=2025|scope=User rights, bot flags & consensus closing}}',
+    params: [
+      { key: 'role', label: 'Role title (optional)', placeholder: 'Administrator / Bureaucrat', defaultValue: '' },
+      { key: 'user', label: 'Account name (optional)', placeholder: 'Username', defaultValue: '' },
+      { key: 'since', label: 'Active since', placeholder: '2026', defaultValue: '2026' },
+      { key: 'scope', label: 'Scope / mandate', placeholder: 'Governance & maintenance', defaultValue: 'Administrative & editorial governance' },
+    ],
+  },
+  {
+    id: 'interface-admin',
+    name: 'Interface Administrator Notice',
+    aliases: ['interface admin', 'administrador de interface'],
+    category: 'notices',
+    language: 'en',
+    description: 'System-level notice identifying protected CSS, JavaScript, or UI configuration managed by an Interface Administrator.',
+    exampleSnippet: '{{Interface admin|component=Sitewide CSS / Gadget|admin=Interface Admin|note=Verify styling in staging before deploying changes.}}',
+    params: [
+      { key: 'component', label: 'System component', placeholder: 'Common.css / Gadget', defaultValue: 'Sitewide interface resource', required: true },
+      { key: 'admin', label: 'Interface administrator', placeholder: 'Interface Admin', defaultValue: 'Interface Administrator' },
+      { key: 'note', label: 'Technical warning', placeholder: 'Impact note...', defaultValue: 'Modifications affect all readers and editors across the wiki.' },
+    ],
+  },
+  {
+    id: 'admin-action-log',
+    name: 'Administrative Action Log',
+    aliases: ['admin action', 'acao administrativa'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Structured summary card documenting a completed administrative or bureaucrat log entry (protect, delete, rename, rights).',
+    exampleSnippet: '{{Admin action|action=Page protection & history review|target=start|admin=Administration|reason=Stabilized after edit dispute|date=November 2026}}',
+    params: [
+      { key: 'action', label: 'Action performed', placeholder: 'Protection / Deletion / User rights', defaultValue: 'Administrative action', required: true },
+      { key: 'target', label: 'Target page or user', placeholder: 'start', defaultValue: 'start', required: true },
+      { key: 'admin', label: 'Executing officer', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Log summary', placeholder: 'Policy rationale...', defaultValue: 'Executed per wiki governance policy.' },
+      { key: 'date', label: 'Timestamp (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  // --- Batch 8: Extended Administrative, Bureaucrat, Steward, Protection & Moderation Templates ---
+  {
+    id: 'global-lock',
+    name: 'Global Lock (Steward Action)',
+    aliases: ['global lock', 'bloqueio global', 'steward action'],
+    category: 'notices',
+    language: 'en',
+    description: 'Steward notice indicating a cross-wiki global lock placed on an account due to cross-project abuse or compromise.',
+    exampleSnippet: '{{Global lock|user=ExampleUser|reason=Cross-wiki spam and disruption|steward=Steward Team|date=November 2026}}',
+    params: [
+      { key: 'user', label: 'Locked account', placeholder: 'Username', defaultValue: 'ExampleUser', required: true },
+      { key: 'reason', label: 'Reason', placeholder: 'Cross-wiki abuse / Compromised', defaultValue: 'Cross-wiki policy violations or account security lock.', required: true },
+      { key: 'steward', label: 'Acting steward', placeholder: 'Steward Team', defaultValue: 'Steward' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'sul-conflict',
+    name: 'SUL / Unified Login Notice',
+    aliases: ['sul', 'conta global', 'usurp'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat / Steward notice documenting Single User Login (SUL) unification or account rename conflict resolution.',
+    exampleSnippet: '{{SUL|user=Sample Editor|homewiki=pt.wiki|status=Unified globally|bureaucrat=Bureaucracy}}',
+    params: [
+      { key: 'user', label: 'Global account name', placeholder: 'Username', defaultValue: 'Sample Editor', required: true },
+      { key: 'homewiki', label: 'Home wiki', placeholder: 'Main project', defaultValue: 'Primary Wiki' },
+      { key: 'status', label: 'Unification status', placeholder: 'Unified / Migrated', defaultValue: 'Unified globally' },
+      { key: 'bureaucrat', label: 'Officer', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'usurp-request',
+    name: 'Account Usurpation Request',
+    aliases: ['usurp request', 'pedido de usurpacao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal bureaucrat request to usurp an inactive zero-edit username on behalf of an active contributor.',
+    exampleSnippet: '{{Usurp request|target=DesiredName|requester=CurrentName|status=Pending bureaucrat review}}',
+    params: [
+      { key: 'target', label: 'Target inactive username', placeholder: 'DesiredName', defaultValue: 'DesiredName', required: true },
+      { key: 'requester', label: 'Requesting contributor', placeholder: 'CurrentName', defaultValue: 'CurrentName', required: true },
+      { key: 'status', label: 'Review status', placeholder: 'Pending / Approved / Declined', defaultValue: 'Pending bureaucrat review' },
+    ],
+  },
+  {
+    id: 'perm-request',
+    name: 'Permissions Request (PermReq)',
+    aliases: ['permreq', 'pedido de estatuto', 'pedido de permissao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Request banner for non-admin user rights (Autopatrolled, Rollbacker, Reviewer, File Mover, Template Editor, Event Coordinator).',
+    exampleSnippet: '{{PermReq|user=Sample Editor|right=Rollback & Autopatrolled|status=Pending|reviewer=Administration}}',
+    params: [
+      { key: 'user', label: 'Applicant username', placeholder: 'Username', defaultValue: 'Sample Editor', required: true },
+      { key: 'right', label: 'Requested permission', placeholder: 'Autopatrolled / Rollback / Template Editor', defaultValue: 'Autopatrolled', required: true },
+      { key: 'status', label: 'Status (Pending, Done, Declined)', placeholder: 'Pending', defaultValue: 'Pending' },
+      { key: 'reviewer', label: 'Reviewing admin / bureaucrat', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'specialized-right-badge',
+    name: 'Specialized Permission Badge',
+    aliases: ['template editor', 'file mover', 'event coordinator', 'massmessage sender', 'editor de predefinicoes', 'movedor de arquivos'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Userpage credential box for specialized administrative/bureaucrat-assigned permissions (Template Editor, File Mover, MassMessage Sender, Event Coordinator).',
+    exampleSnippet: '{{Template editor|user=Sample Editor|since=2026|scope=Protected templates & Lua/CSS styling}}',
+    params: [
+      { key: 'user', label: 'Account name (optional)', placeholder: 'Username', defaultValue: '' },
+      { key: 'right', label: 'Permission title (optional)', placeholder: 'Template Editor', defaultValue: '' },
+      { key: 'since', label: 'Granted since', placeholder: '2026', defaultValue: '2026' },
+      { key: 'scope', label: 'Authorized scope', placeholder: 'Protected templates & modules', defaultValue: 'Authorized technical maintenance' },
+    ],
+  },
+  {
+    id: 'bureaucrat-clerk',
+    name: 'Bureaucrat / Clerk Note',
+    aliases: ['bureaucrat note', 'nota burocrata', 'clerk note'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Procedural note added by a bureaucrat or clerk in RfA, RfB, BRFA, or ArbCom proceedings (quorum check, voter eligibility, or scope clarification).',
+    exampleSnippet: '{{Bureaucrat note|note=Duplicate vote struck; quorum threshold verified.|clerk=Bureaucracy}}',
+    params: [
+      { key: 'note', label: 'Procedural note', placeholder: 'Clerk or bureaucrat observation...', defaultValue: 'Procedural verification completed.', required: true },
+      { key: 'clerk', label: 'Bureaucrat / Clerk', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'snow-close',
+    name: 'Snowball Close (WP:SNOW)',
+    aliases: ['snow', 'bola de neve', 'encerramento rapido'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat or administrator early closure under the Snowball Clause when consensus is unmistakably unanimous.',
+    exampleSnippet: '{{SNOW|outcome=Withdrawn / Closed early as unsuccessful|admin=Bureaucracy|reason=Overwhelming consensus against proposal within 48 hours.}}',
+    params: [
+      { key: 'outcome', label: 'Early close outcome', placeholder: 'Closed early (Unsuccessful / Keep)', defaultValue: 'Closed early under Snowball Clause', required: true },
+      { key: 'admin', label: 'Closing admin / bureaucrat', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+      { key: 'reason', label: 'Rationale', placeholder: 'Unambiguous consensus...', defaultValue: 'Outcome is clear beyond reasonable doubt without prolonging debate.' },
+    ],
+  },
+  {
+    id: 'withdrawn-nom',
+    name: 'Withdrawn Nomination',
+    aliases: ['withdrawn', 'retirado', 'pedido retirado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat/admin closing tag when a candidate or nominator voluntarily withdraws an RfA, RfB, BRFA, or deletion request.',
+    exampleSnippet: '{{Withdrawn|by=Candidate|date=November 2026|note=Nomination withdrawn voluntarily prior to close.}}',
+    params: [
+      { key: 'by', label: 'Withdrawn by', placeholder: 'Candidate / Nominator', defaultValue: 'Nominator' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+      { key: 'note', label: 'Note (optional)', placeholder: 'Additional context...', defaultValue: 'Discussion closed as voluntarily withdrawn.' },
+    ],
+  },
+  {
+    id: 'extended-discussion',
+    name: 'Extended Consensus Period',
+    aliases: ['extended', 'prorrogacao', 'prorrogado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat/administrator extension notice prolonging a voting or RfC/RfA/AfD period due to low participation or narrow margin.',
+    exampleSnippet: '{{Extended|duration=7 additional days|reason=Marginal support requiring broader community input.|officer=Bureaucracy}}',
+    params: [
+      { key: 'duration', label: 'Extension length', placeholder: '7 days', defaultValue: '7 days', required: true },
+      { key: 'reason', label: 'Reason for extension', placeholder: 'Low turnout or narrow margin...', defaultValue: 'Extended to allow fuller community participation before final close.' },
+      { key: 'officer', label: 'Admin / Bureaucrat', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'bot-trial',
+    name: 'Bot Trial Authorization (BRFA)',
+    aliases: ['bot trial', 'teste de robo', 'brfa'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat / Bot Approvals Group (BAG) authorization for a limited-edit supervised bot trial.',
+    exampleSnippet: '{{Bot trial|operator=Maintainer|edits=50 edits|duration=7 days|task=Archival and dead-link tagging|bureaucrat=Bureaucracy}}',
+    params: [
+      { key: 'operator', label: 'Bot operator', placeholder: 'Username', defaultValue: 'Maintainer', required: true },
+      { key: 'edits', label: 'Authorized edit cap', placeholder: '50 edits', defaultValue: '50 edits' },
+      { key: 'duration', label: 'Trial window', placeholder: '7 days', defaultValue: '7 days' },
+      { key: 'task', label: 'Task scope', placeholder: 'Link maintenance...', defaultValue: 'Supervised automated edits' },
+      { key: 'bureaucrat', label: 'Approving officer', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'bot-deflagged',
+    name: 'Bot Flag Revoked',
+    aliases: ['bot revoked', 'remocao de robo', 'deflagged'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat notice logging the revocation of an automated bot flag due to inactivity, policy breach, or operator request.',
+    exampleSnippet: '{{Bot revoked|bot=OldMaintenanceBot|reason=Inactive for over 24 months|bureaucrat=Bureaucracy}}',
+    params: [
+      { key: 'bot', label: 'Bot account', placeholder: 'BotName', defaultValue: 'SampleBot', required: true },
+      { key: 'reason', label: 'Reason for deflagging', placeholder: 'Inactivity / Malfunction / Request', defaultValue: 'Extended inactivity or operator retirement.' },
+      { key: 'bureaucrat', label: 'Bureaucrat', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'emergency-desysop',
+    name: 'Emergency Desysop',
+    aliases: ['emergency desysop', 'desnomeacao emergencial'],
+    category: 'notices',
+    language: 'en',
+    description: 'Urgent Steward/Bureaucrat action notice suspending elevated administrative rights pending security or arbitration review.',
+    exampleSnippet: '{{Emergency desysop|user=Sample Admin|reason=Suspected account compromise or severe tool misuse|authority=Steward / Bureaucracy}}',
+    params: [
+      { key: 'user', label: 'Account', placeholder: 'Admin username', defaultValue: 'Sample Admin', required: true },
+      { key: 'reason', label: 'Emergency grounds', placeholder: 'Security or policy emergency...', defaultValue: 'Tools suspended pending urgent verification.' },
+      { key: 'authority', label: 'Acting authority', placeholder: 'Steward / ArbCom', defaultValue: 'Steward / Bureaucracy' },
+    ],
+  },
+  {
+    id: 'pp-extended',
+    name: 'Pp-extended (Extended Confirmed)',
+    aliases: ['pp extended', 'protecao estendida', 'ecp'],
+    category: 'notices',
+    language: 'en',
+    description: 'Extended-confirmed protection banner restricting edits to experienced editors (30 days / 500 edits) or administrators.',
+    exampleSnippet: '{{Pp-extended|duration=Indefinite|admin=Administration|reason=Arbitration discretionary protection}}',
+    params: [
+      { key: 'duration', label: 'Duration', placeholder: 'Indefinite / 6 months', defaultValue: 'Indefinite' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Reason', placeholder: 'Discretionary sanction / Disruption', defaultValue: 'Extended-confirmed protection active.' },
+    ],
+  },
+  {
+    id: 'pp-template',
+    name: 'Pp-template (Template Protection)',
+    aliases: ['pp template', 'protecao de predefinicao'],
+    category: 'notices',
+    language: 'en',
+    description: 'High-risk template protection banner restricting changes to Administrators and Template Editors.',
+    exampleSnippet: '{{Pp-template|admin=Administration|reason=High-visibility transcluded template}}',
+    params: [
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Protection reason', placeholder: 'High transclusion risk', defaultValue: 'Protected to prevent accidental breakage across transcluding pages.' },
+    ],
+  },
+  {
+    id: 'pp-pc',
+    name: 'Pp-pc (Pending Changes Protection)',
+    aliases: ['pp pc', 'alteracoes pendentes', 'revisao pendente'],
+    category: 'notices',
+    language: 'en',
+    description: 'Pending Changes / FlaggedRevs protection notice requiring reviewer or admin approval before unregistered edits appear.',
+    exampleSnippet: '{{Pp-pc|level=Level 1|admin=Administration|reason=Frequent anonymous vandalism on BLP}}',
+    params: [
+      { key: 'level', label: 'Review level', placeholder: 'Level 1 / Level 2', defaultValue: 'Level 1' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Reason', placeholder: 'Vandalism mitigation', defaultValue: 'Pending edits require reviewer verification before publication.' },
+    ],
+  },
+  {
+    id: 'wmf-office',
+    name: 'Office / Legal Action Notice',
+    aliases: ['wmf legal', 'office action', 'acao legal'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal legal/office action banner indicating content removal or lock executed under legal compliance or platform authority.',
+    exampleSnippet: '{{Office action|ticket=LEGAL-2026-09|action=Content removed & page locked|date=November 2026}}',
+    params: [
+      { key: 'ticket', label: 'Reference / Ticket ID', placeholder: 'LEGAL-2026-09', defaultValue: 'Office Compliance Ticket', required: true },
+      { key: 'action', label: 'Action taken', placeholder: 'Content removed / Protected', defaultValue: 'Administrative office protection active.' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'abuse-filter',
+    name: 'Edit Filter / AbuseFilter Notice',
+    aliases: ['abusefilter', 'filtro de edicoes', 'edit filter'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative notice documenting an automated Edit Filter rule, action (tag/warn/disallow), or false-positive report.',
+    exampleSnippet: '{{Edit filter|filter=#42 (Mass Blank Filter)|action=Disallow & Tag|maintainer=Edit Filter Manager}}',
+    params: [
+      { key: 'filter', label: 'Filter ID / Name', placeholder: '#42 (Anti-Spam)', defaultValue: 'Automated Edit Filter', required: true },
+      { key: 'action', label: 'Filter action (Log, Tag, Warn, Disallow)', placeholder: 'Warn & Tag', defaultValue: 'Warn & Tag' },
+      { key: 'maintainer', label: 'Filter manager', placeholder: 'Edit Filter Manager', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'blacklist-notice',
+    name: 'Spam / Title Blacklist Notice',
+    aliases: ['blacklist', 'lista negra', 'title blacklist'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative notice documenting a domain or title pattern blocked by the local/global SpamBlacklist or TitleBlacklist.',
+    exampleSnippet: '{{Blacklist|entry=spam-example.invalid|scope=SpamBlacklist (Global)|admin=Administration}}',
+    params: [
+      { key: 'entry', label: 'Blocked pattern or domain', placeholder: 'example.invalid', defaultValue: 'Pattern entry', required: true },
+      { key: 'scope', label: 'Blacklist scope', placeholder: 'SpamBlacklist / TitleBlacklist', defaultValue: 'SpamBlacklist' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'nuke-action',
+    name: 'Mass Deletion Log (Nuke)',
+    aliases: ['nuke', 'eliminacao em massa'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator log banner recording batch deletion (Special:Nuke) of mass-created spam or vandalism pages.',
+    exampleSnippet: '{{Nuke|user=SpamAccount|count=18 pages|admin=Administration|reason=Automated cross-namespace spam creation}}',
+    params: [
+      { key: 'user', label: 'Target creator account', placeholder: 'SpamAccount', defaultValue: 'TargetAccount', required: true },
+      { key: 'count', label: 'Deleted count', placeholder: '18 pages', defaultValue: 'Multiple pages' },
+      { key: 'admin', label: 'Executing administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Rationale', placeholder: 'Mass spam / vandalism flood', defaultValue: 'Batch removal of mass-created policy-violating pages.' },
+    ],
+  },
+  {
+    id: 'import-log',
+    name: 'Transwiki Import Attribution',
+    aliases: ['imported', 'importado', 'historico importado'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Administrator Special:Import attribution banner confirming revision history was imported from another MediaWiki project.',
+    exampleSnippet: '{{Imported|source=en.wikipedia.org/wiki/Example|admin=Administration|date=November 2026}}',
+    params: [
+      { key: 'source', label: 'Source wiki / page', placeholder: 'Source wiki URL or title', defaultValue: 'External MediaWiki source', required: true },
+      { key: 'admin', label: 'Importing administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'date', label: 'Import date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'undeleted-page',
+    name: 'Page Restored (Undeleted)',
+    aliases: ['undeleted', 'restaurado', 'pagina restaurada'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator log notice confirming a deleted entry was restored to mainspace or draft space following review.',
+    exampleSnippet: '{{Undeleted|reason=Restored per Deletion Review consensus with new sources.|admin=Administration|date=November 2026}}',
+    params: [
+      { key: 'reason', label: 'Restoration rationale', placeholder: 'DRV consensus / Refund...', defaultValue: 'Restored by administrator following review.', required: true },
+      { key: 'admin', label: 'Restoring administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'draftified',
+    name: 'Moved to Draft (Draftified)',
+    aliases: ['draftified', 'movido para rascunho'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative/reviewer notice explaining an immature article was moved out of mainspace into Draft space for improvement.',
+    exampleSnippet: '{{Draftified|from=Sample Article|admin=Administration|reason=Needs independent secondary sources before mainspace publication.}}',
+    params: [
+      { key: 'from', label: 'Original mainspace title', placeholder: 'Article title', defaultValue: 'Mainspace entry', required: true },
+      { key: 'admin', label: 'Reviewer / Admin', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Improvement guidance', placeholder: 'Add independent citations...', defaultValue: 'Moved to draft incubation until notability and sourcing standards are met.' },
+    ],
+  },
+  {
+    id: 'histmerge-done',
+    name: 'History Merge Completed',
+    aliases: ['histmerge done', 'fusao de historico concluida'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Administrator confirmation notice stating that cut-and-paste page histories were merged to preserve attribution.',
+    exampleSnippet: '{{Histmerge done|source=old-duplicate|target=start|admin=Administration}}',
+    params: [
+      { key: 'source', label: 'Merged source slug', placeholder: 'old-slug', defaultValue: 'source-page', required: true },
+      { key: 'target', label: 'Target article slug', placeholder: 'start', defaultValue: 'start', required: true },
+      { key: 'admin', label: 'Executing administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'rfd-notice',
+    name: 'Redirects for Discussion (RfD)',
+    aliases: ['rfd', 'eliminacao de redirecionamento'],
+    category: 'notices',
+    language: 'en',
+    description: 'Nomination banner for Redirects for Discussion (RfD) to delete, retarget, or disambiguate a contested redirect.',
+    exampleSnippet: '{{RfD|target=start|reason=Ambiguous acronym redirect causes reader confusion.|nominator=Editor}}',
+    params: [
+      { key: 'target', label: 'Current redirect target', placeholder: 'start', defaultValue: 'start', required: true },
+      { key: 'reason', label: 'Discussion reason', placeholder: 'Implausible typo / Ambiguous...', defaultValue: 'Evaluate whether this redirect should be kept, retargeted, or deleted.' },
+      { key: 'nominator', label: 'Nominator', placeholder: 'Editor', defaultValue: 'Editor' },
+    ],
+  },
+  {
+    id: 'ffd-notice',
+    name: 'Files for Discussion (FfD)',
+    aliases: ['ffd', 'eliminacao de arquivo'],
+    category: 'notices',
+    language: 'en',
+    description: 'Nomination banner for Files for Discussion (FfD) evaluating licensing, fair-use compliance, or orphan status of media.',
+    exampleSnippet: '{{FfD|file=ExampleDiagram.png|reason=Unused non-free media lacking fair-use rationale.|nominator=Editor}}',
+    params: [
+      { key: 'file', label: 'File name', placeholder: 'Image.png', defaultValue: 'MediaFile', required: true },
+      { key: 'reason', label: 'Nomination reason', placeholder: 'License / Orphan / Redundant...', defaultValue: 'Reviewing licensing compliance and encyclopedic usage.' },
+      { key: 'nominator', label: 'Nominator', placeholder: 'Editor', defaultValue: 'Editor' },
+    ],
+  },
+  {
+    id: 'cfd-notice',
+    name: 'Categories for Discussion (CfD)',
+    aliases: ['cfd', 'eliminacao de categoria'],
+    category: 'notices',
+    language: 'en',
+    description: 'Nomination banner for Categories for Discussion (CfD) proposing to rename, merge, split, or delete a category.',
+    exampleSnippet: '{{CfD|category=Sample Category|proposal=Rename / Merge|reason=Standardize category naming convention.}}',
+    params: [
+      { key: 'category', label: 'Category name', placeholder: 'Category name', defaultValue: 'Target Category', required: true },
+      { key: 'proposal', label: 'Proposed action', placeholder: 'Rename / Merge / Delete', defaultValue: 'Rename / Merge' },
+      { key: 'reason', label: 'Rationale', placeholder: 'Taxonomy alignment...', defaultValue: 'Aligning category taxonomy with wiki conventions.' },
+    ],
+  },
+  {
+    id: 'tfd-notice',
+    name: 'Templates for Discussion (TfD)',
+    aliases: ['tfd', 'eliminacao de predefinicao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Nomination banner for Templates for Discussion (TfD) proposing to merge, orphan, or delete a template.',
+    exampleSnippet: '{{TfD|template=Template:OldBox|proposal=Merge with {{Notice}}|reason=Redundant functionality.}}',
+    params: [
+      { key: 'template', label: 'Template name', placeholder: 'Template:Name', defaultValue: 'Template', required: true },
+      { key: 'proposal', label: 'Proposed outcome', placeholder: 'Merge / Delete / Substitute', defaultValue: 'Merge / Delete' },
+      { key: 'reason', label: 'Rationale', placeholder: 'Redundant or unused...', defaultValue: 'Evaluating redundancy and maintainability.' },
+    ],
+  },
+  {
+    id: 'mfd-notice',
+    name: 'Miscellany for Deletion (MfD)',
+    aliases: ['mfd', 'eliminacao diversa'],
+    category: 'notices',
+    language: 'en',
+    description: 'Nomination banner for Miscellany for Deletion (MfD) covering project pages, userpages, drafts, or portals.',
+    exampleSnippet: '{{MfD|page=Draft:Old Proposal|reason=Stale draft outside active project scope.|nominator=Editor}}',
+    params: [
+      { key: 'page', label: 'Page title', placeholder: 'Project or user page', defaultValue: 'Project Page', required: true },
+      { key: 'reason', label: 'Nomination rationale', placeholder: 'Stale / Out of scope...', defaultValue: 'Reviewing retention of non-article project page.' },
+      { key: 'nominator', label: 'Nominator', placeholder: 'Editor', defaultValue: 'Editor' },
+    ],
+  },
+  {
+    id: 'community-ban',
+    name: 'Community Ban / Indefinite Exclusion',
+    aliases: ['community ban', 'banimento comunitario', 'indefblock'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal administrative/community ban notice recording permanent exclusion of an account by community or ArbCom consensus.',
+    exampleSnippet: '{{Community ban|user=ExampleUser|consensus=Administrators Noticeboard consensus|admin=Administration}}',
+    params: [
+      { key: 'user', label: 'Banned account', placeholder: 'Username', defaultValue: 'ExampleUser', required: true },
+      { key: 'consensus', label: 'Banning authority / consensus', placeholder: 'Community / ArbCom', defaultValue: 'Community Consensus' },
+      { key: 'admin', label: 'Recording administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'partial-block',
+    name: 'Partial Block Notice',
+    aliases: ['partial block', 'bloqueio parcial'],
+    category: 'notices',
+    language: 'en',
+    description: 'MediaWiki Partial Block notice restricting an editor only from specific articles, categories, or namespaces.',
+    exampleSnippet: '{{Partial block|scope=Article & Talk: Sample Dispute|duration=3 months|admin=Administration|reason=Persistent edit warring in this topic}}',
+    params: [
+      { key: 'scope', label: 'Blocked pages / namespaces', placeholder: 'Specific pages or namespaces', defaultValue: 'Designated pages', required: true },
+      { key: 'duration', label: 'Duration', placeholder: '3 months', defaultValue: '1 month' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Reason', placeholder: 'Localized disruption...', defaultValue: 'Targeted partial block while full site editing remains permitted.' },
+    ],
+  },
+  {
+    id: 'tp-revoked',
+    name: 'Talk Page / Email Access Revoked',
+    aliases: ['talk page access revoked', 'acesso discussao revogado', 'email revoked'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative notice indicating that a blocked user’s talk page or Special:EmailUser access was revoked due to abuse.',
+    exampleSnippet: '{{Talk page access revoked|admin=Administration|reason=Continued personal attacks during block appeal}}',
+    params: [
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Reason for revocation', placeholder: 'Abuse of unblock appeals...', defaultValue: 'Talk page / email access disabled due to continued abuse while blocked.' },
+    ],
+  },
+  {
+    id: 'proxy-block',
+    name: 'Open Proxy / VPN Block',
+    aliases: ['blocked proxy', 'proxy aberto', 'vpn block'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative block banner for open proxies, anonymous VPN exit nodes, or colocation web hosts.',
+    exampleSnippet: '{{Blocked proxy|ip=203.0.113.45|duration=2 years|admin=Administration}}',
+    params: [
+      { key: 'ip', label: 'IP or range', placeholder: '203.0.113.45', defaultValue: 'Proxy / Host IP', required: true },
+      { key: 'duration', label: 'Duration', placeholder: '2 years', defaultValue: '1 year' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'username-block',
+    name: 'Promotional / Policy Username Block',
+    aliases: ['username blocked', 'nome improprio', 'softblock'],
+    category: 'notices',
+    language: 'en',
+    description: 'Soft administrative block notice requiring an editor to register or rename away from a promotional or shared username.',
+    exampleSnippet: '{{Username blocked|username=ExampleBrandOfficial|admin=Administration}}',
+    params: [
+      { key: 'username', label: 'Blocked username', placeholder: 'CompanyOfficial', defaultValue: 'This username', required: true },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'one-revert-rule',
+    name: '1RR Discretionary Restriction',
+    aliases: ['1rr', 'uma reversao', 'ds 1rr'],
+    category: 'notices',
+    language: 'en',
+    description: 'Discretionary administrative sanction restricting all editors on a contentious article to a single revert per 24 hours.',
+    exampleSnippet: '{{1RR|page=start|authority=Administration / ArbCom|duration=Indefinite}}',
+    params: [
+      { key: 'page', label: 'Restricted page slug', placeholder: 'start', defaultValue: 'start' },
+      { key: 'authority', label: 'Imposing authority', placeholder: 'Administration / ArbCom', defaultValue: 'Administration' },
+      { key: 'duration', label: 'Duration', placeholder: 'Indefinite / 6 months', defaultValue: 'Indefinite' },
+    ],
+  },
+  {
+    id: 'copyvio-revdel',
+    name: 'Copyvio History Revision Deletion',
+    aliases: ['copyvio revdel', 'limpeza vda'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator request/log banner for stripping copyrighted text from old page revisions via Revision Deletion.',
+    exampleSnippet: '{{Copyvio-revdel|revisions=Revisions #4–#9|source=External published article|admin=Administration}}',
+    params: [
+      { key: 'revisions', label: 'Affected revisions', placeholder: 'Revisions #4–#9', defaultValue: 'Specified revisions', required: true },
+      { key: 'source', label: 'Infringing source URL or work', placeholder: 'Original source', defaultValue: 'External copyrighted work' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'suppress-user',
+    name: 'Suppressed / Hidden Username (HideUser)',
+    aliases: ['suppressed', 'usuario ocultado', 'hideuser'],
+    category: 'notices',
+    language: 'en',
+    description: 'Oversight / Steward action notice documenting suppression (hideuser) of an abusive, doxxing, or defamatory username.',
+    exampleSnippet: '{{Suppressed|reason=Account name contained private personal information|officer=Oversight / Steward}}',
+    params: [
+      { key: 'reason', label: 'Suppression basis', placeholder: 'Privacy / Severe policy violation', defaultValue: 'Username suppressed from public logs under Oversight policy.' },
+      { key: 'officer', label: 'Oversighter / Steward', placeholder: 'Oversight / Steward', defaultValue: 'Oversight' },
+    ],
+  },
+  // --- Batch 9: Specialized Bureaucrat, Steward, CheckUser, Arbitration & Admin Tools ---
+  {
+    id: 'global-sysop',
+    name: 'Global Sysop / Rollbacker Action',
+    aliases: ['global sysop', 'administrador global', 'global rollback'],
+    category: 'notices',
+    language: 'en',
+    description: 'Cross-wiki maintenance notice recording an action performed by a Global Sysop or Global Rollbacker.',
+    exampleSnippet: '{{Global sysop|user=GlobalMaintainer|action=Cross-wiki spam cleanup & block|wiki=Local Wiki}}',
+    params: [
+      { key: 'user', label: 'Global Sysop / Rollbacker', placeholder: 'Username', defaultValue: 'Global Sysop', required: true },
+      { key: 'action', label: 'Action performed', placeholder: 'Spam deletion / Vandalism rollback', defaultValue: 'Cross-wiki maintenance action' },
+      { key: 'wiki', label: 'Scope / project', placeholder: 'Local Wiki', defaultValue: 'Local Wiki' },
+    ],
+  },
+  {
+    id: 'global-rename',
+    name: 'Global Rename (CentralAuth)',
+    aliases: ['global rename', 'renomeacao global', 'centralauth'],
+    category: 'notices',
+    language: 'en',
+    description: 'Steward / Global Renamer notice confirming a CentralAuth global account rename across all connected wikis.',
+    exampleSnippet: '{{Global rename|oldname=LegacyName|newname=UnifiedName|steward=Global Renamer|reason=User request}}',
+    params: [
+      { key: 'oldname', label: 'Old global name', placeholder: 'LegacyName', defaultValue: 'LegacyName', required: true },
+      { key: 'newname', label: 'New global name', placeholder: 'UnifiedName', defaultValue: 'UnifiedName', required: true },
+      { key: 'steward', label: 'Global Renamer / Steward', placeholder: 'Global Renamer', defaultValue: 'Global Renamer' },
+      { key: 'reason', label: 'Reason', placeholder: 'User request / SUL conflict', defaultValue: 'User rename request' },
+    ],
+  },
+  {
+    id: 'vanished-user',
+    name: 'Right to Vanish (Vanished User)',
+    aliases: ['vanished user', 'usuario desaparecido', 'conta encerrada'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat / Steward courtesy vanishing notice replacing the userpage of a retired editor who exercised the right to vanish.',
+    exampleSnippet: '{{Vanished user|user=VanishedUser123|officer=Bureaucracy|date=November 2026}}',
+    params: [
+      { key: 'user', label: 'Anonymized account label', placeholder: 'Vanished user', defaultValue: 'Vanished user', required: true },
+      { key: 'officer', label: 'Processing officer', placeholder: 'Bureaucracy / Steward', defaultValue: 'Bureaucracy' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'inactive-admin-warning',
+    name: 'Inactive Admin / Bureaucrat Notice',
+    aliases: ['inactive admin', 'administrador inativo', 'aviso inatividade'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat procedural warning notifying an inactive administrator or bureaucrat before scheduled privilege removal.',
+    exampleSnippet: '{{Inactive admin|user=Sample Admin|months=12 months|deadline=30 days}}',
+    params: [
+      { key: 'user', label: 'Account', placeholder: 'Admin username', defaultValue: 'Sample Admin', required: true },
+      { key: 'months', label: 'Inactivity period', placeholder: '12 months', defaultValue: '12 months' },
+      { key: 'deadline', label: 'Response window', placeholder: '30 days', defaultValue: '30 days' },
+    ],
+  },
+  {
+    id: 'admin-recall',
+    name: 'Administrator Recall / Reconfirmation',
+    aliases: ['recall', 'reconfirmacao', 'voto de desconfianca'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat-supervised administrator recall or periodic reconfirmation proceeding banner.',
+    exampleSnippet: '{{Recall|admin=Sample Admin|status=Open|petitioners=6 verified editors}}',
+    params: [
+      { key: 'admin', label: 'Administrator under review', placeholder: 'Admin username', defaultValue: 'Sample Admin', required: true },
+      { key: 'status', label: 'Status (Open, Confirmed, Desysopped)', placeholder: 'Open', defaultValue: 'Open' },
+      { key: 'petitioners', label: 'Petition / trigger', placeholder: 'Community petition', defaultValue: 'Community reconfirmation review' },
+    ],
+  },
+  {
+    id: 'cu-os-appointment',
+    name: 'CheckUser / Oversight Appointment',
+    aliases: ['cu os', 'nomeacao verificador', 'nomeacao supervisor'],
+    category: 'notices',
+    language: 'en',
+    description: 'Steward / Bureaucrat notice confirming NDA/identity verification and appointment to CheckUser or Oversight.',
+    exampleSnippet: '{{CU-OS|user=Sample Admin|role=CheckUser & Oversight|steward=Steward Team|date=November 2026}}',
+    params: [
+      { key: 'user', label: 'Appointed user', placeholder: 'Username', defaultValue: 'Sample Admin', required: true },
+      { key: 'role', label: 'Granted role (CheckUser / Oversight)', placeholder: 'CheckUser', defaultValue: 'CheckUser', required: true },
+      { key: 'steward', label: 'Confirming steward', placeholder: 'Steward Team', defaultValue: 'Steward' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'two-factor-required',
+    name: 'Mandatory 2FA (OATHAuth) Compliance',
+    aliases: ['2fa required', 'autenticacao dois fatores'],
+    category: 'notices',
+    language: 'en',
+    description: 'Security compliance notice requiring Two-Factor Authentication (OATHAuth) for Sysop, Bureaucrat, CheckUser, or Interface Admin tools.',
+    exampleSnippet: '{{2FA required|group=Administrator & Bureaucrat|status=Verified 2FA enabled}}',
+    params: [
+      { key: 'group', label: 'Privileged user group', placeholder: 'Sysop / Bureaucrat / Interface Admin', defaultValue: 'Administrator / Bureaucrat', required: true },
+      { key: 'status', label: 'Compliance status', placeholder: '2FA Active / Pending enrollment', defaultValue: '2FA enrollment required' },
+    ],
+  },
+  {
+    id: 'rfa-checklist',
+    name: 'Bureaucrat Candidacy Checklist',
+    aliases: ['rfa checklist', 'verificacao candidatura'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Pre-close bureaucrat audit summary checking tenure, edit count, block log, and voter eligibility.',
+    exampleSnippet: '{{RfA checklist|edits=8,400 edits|tenure=24 months|blocks=Clean log|bureaucrat=Bureaucracy}}',
+    params: [
+      { key: 'edits', label: 'Edit count', placeholder: '5,000+ edits', defaultValue: 'Verified' },
+      { key: 'tenure', label: 'Account tenure', placeholder: '12+ months', defaultValue: 'Verified' },
+      { key: 'blocks', label: 'Block / sanction log', placeholder: 'Clean log', defaultValue: 'Clean log' },
+      { key: 'bureaucrat', label: 'Auditing bureaucrat', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'cu-block',
+    name: 'CheckUser Evidence Block',
+    aliases: ['cu block', 'bloqueio checkuser'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative block banner issued directly on technical CheckUser evidence of sockpuppetry or evasion.',
+    exampleSnippet: '{{CU block|case=SPI Case #210|duration=Indefinite|checkuser=CheckUser Team}}',
+    params: [
+      { key: 'case', label: 'SPI / CheckUser reference', placeholder: 'SPI Case #210', defaultValue: 'CheckUser Verification', required: true },
+      { key: 'duration', label: 'Block duration', placeholder: 'Indefinite', defaultValue: 'Indefinite' },
+      { key: 'checkuser', label: 'CheckUser / Admin', placeholder: 'CheckUser Team', defaultValue: 'CheckUser' },
+    ],
+  },
+  {
+    id: 'bot-suspended',
+    name: 'Emergency Bot Suspension',
+    aliases: ['bot suspended', 'robo suspenso'],
+    category: 'notices',
+    language: 'en',
+    description: 'Emergency administrator/bureaucrat notice halting a malfunctioning or unapproved automated bot.',
+    exampleSnippet: '{{Bot suspended|bot=ExampleBot|reason=Unintended mass edits outside approved task scope|officer=Administration}}',
+    params: [
+      { key: 'bot', label: 'Bot account', placeholder: 'ExampleBot', defaultValue: 'AutomatedBot', required: true },
+      { key: 'reason', label: 'Suspension reason', placeholder: 'Malfunction / Unapproved task...', defaultValue: 'Halted pending operator fix and task review.' },
+      { key: 'officer', label: 'Blocking admin / bureaucrat', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'bot-oauth',
+    name: 'Bot OAuth / API Grant Notice',
+    aliases: ['bot oauth', 'credencial api'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Bureaucrat / Interface-Admin record for an authorized OAuth consumer or API script operating on the wiki.',
+    exampleSnippet: '{{Bot OAuth|app=CitationArchiveTool|operator=Maintainer|scope=Read & edit maintenance tags}}',
+    params: [
+      { key: 'app', label: 'OAuth app / tool name', placeholder: 'ToolName', defaultValue: 'MaintenanceTool', required: true },
+      { key: 'operator', label: 'Authorized operator', placeholder: 'Username', defaultValue: 'Maintainer' },
+      { key: 'scope', label: 'Granted API scope', placeholder: 'Edit & patrol', defaultValue: 'Maintenance edits' },
+    ],
+  },
+  {
+    id: 'legal-threat-block',
+    name: 'Legal Threat Block (WP:NLT)',
+    aliases: ['legal threat', 'ameaca judicial', 'nlt'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative block notice issued when an editor makes external legal threats rather than using wiki dispute resolution.',
+    exampleSnippet: '{{Legal threat|admin=Administration|date=November 2026}}',
+    params: [
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'not-here-block',
+    name: 'Not Here to Build an Encyclopedia (NOTHERE)',
+    aliases: ['not here', 'sem proposito enciclopedico'],
+    category: 'notices',
+    language: 'en',
+    description: 'Indefinite administrative block notice for accounts demonstrating no intent to contribute constructively.',
+    exampleSnippet: '{{Not here|admin=Administration|reason=Persistent bad-faith disruption and harassment}}',
+    params: [
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Summary', placeholder: 'Persistent disruption...', defaultValue: 'Account blocked for conduct incompatible with collaborative editing.' },
+    ],
+  },
+  {
+    id: 'voa-block',
+    name: 'Vandalism-Only Account Block (VOA)',
+    aliases: ['voa', 'conta apenas vandalismo'],
+    category: 'notices',
+    language: 'en',
+    description: 'Indefinite administrative block tag for single-purpose vandalism-only accounts.',
+    exampleSnippet: '{{VOA|admin=Administration|date=November 2026}}',
+    params: [
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'spam-only-block',
+    name: 'Spam-Only Account Block',
+    aliases: ['spam only', 'conta apenas spam'],
+    category: 'notices',
+    language: 'en',
+    description: 'Indefinite administrative block tag for accounts created solely for promotional link-building or advertising.',
+    exampleSnippet: '{{Spam-only|admin=Administration|domain=promo-example.invalid}}',
+    params: [
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'domain', label: 'Promoted target (optional)', placeholder: 'example.invalid', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'lta-notice',
+    name: 'Long-Term Abuse (LTA) Case Header',
+    aliases: ['lta', 'abuso de longo prazo'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative and CheckUser tracking header for recurring Long-Term Abuse (LTA) sockmasters.',
+    exampleSnippet: '{{LTA|codename=LTA Case Alpha|status=Active monitoring|handler=CheckUser & Administration}}',
+    params: [
+      { key: 'codename', label: 'Case designation', placeholder: 'LTA Case Name', defaultValue: 'LTA Tracking Case', required: true },
+      { key: 'status', label: 'Activity status', placeholder: 'Active / Dormant', defaultValue: 'Active monitoring' },
+      { key: 'handler', label: 'Handling team', placeholder: 'Administration / CheckUser', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'blp-enforcement',
+    name: 'BLP Strict Enforcement Notice',
+    aliases: ['blp enforcement', 'biografias vivos'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative enforcement banner warning that unsourced contentious claims about living persons face immediate removal and blocks.',
+    exampleSnippet: '{{BLP enforcement|page=start|admin=Administration}}',
+    params: [
+      { key: 'page', label: 'Article slug', placeholder: 'start', defaultValue: 'this biography' },
+      { key: 'admin', label: 'Enforcing administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'clean-start',
+    name: 'Standard Offer / Clean Start',
+    aliases: ['clean start', 'recomeco limpo', 'standard offer'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative/ArbCom rehabilitation notice governing a previously banned user’s approved clean start or 6-month appeal.',
+    exampleSnippet: '{{Clean start|user=ExampleEditor|terms=Approved return under 1RR and no topic-ban violations|authority=Administration / ArbCom}}',
+    params: [
+      { key: 'user', label: 'Contributor', placeholder: 'Username', defaultValue: 'Contributor', required: true },
+      { key: 'terms', label: 'Conditions', placeholder: 'Standard Offer terms...', defaultValue: 'Subject to strict adherence to wiki conduct and editing policies.' },
+      { key: 'authority', label: 'Approving authority', placeholder: 'Administration / ArbCom', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'mentorship-ban',
+    name: 'Mandatory Mentorship / Probation',
+    aliases: ['mentorship', 'tutoria obrigatoria', 'edicao supervisionada'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative sanction placing an editor under supervised editing probation with a designated mentor.',
+    exampleSnippet: '{{Mentorship|user=Sample Editor|mentor=Senior Admin|duration=6 months}}',
+    params: [
+      { key: 'user', label: 'Supervised editor', placeholder: 'Username', defaultValue: 'Sample Editor', required: true },
+      { key: 'mentor', label: 'Assigned mentor', placeholder: 'Mentor username', defaultValue: 'Designated Mentor', required: true },
+      { key: 'duration', label: 'Probation duration', placeholder: '6 months', defaultValue: '6 months' },
+    ],
+  },
+  {
+    id: 'iban-notice',
+    name: 'Interaction Ban (iBan)',
+    aliases: ['interaction ban', 'proibicao de interacao', 'iban'],
+    category: 'notices',
+    language: 'en',
+    description: 'Two-way or one-way administrative sanction barring editors from reverting, pinging, or replying to each other.',
+    exampleSnippet: '{{Interaction ban|user1=EditorA|user2=EditorB|authority=Administrators Noticeboard}}',
+    params: [
+      { key: 'user1', label: 'First user', placeholder: 'EditorA', defaultValue: 'EditorA', required: true },
+      { key: 'user2', label: 'Second user', placeholder: 'EditorB', defaultValue: 'EditorB', required: true },
+      { key: 'authority', label: 'Enforcing authority', placeholder: 'Administration / ArbCom', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'zero-revert-rule',
+    name: '0RR (Zero-Revert Rule)',
+    aliases: ['0rr', 'zero reversao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Strict administrative restriction forbidding any reverts without prior talk-page consensus.',
+    exampleSnippet: '{{0RR|page=start|authority=Administration / ArbCom}}',
+    params: [
+      { key: 'page', label: 'Restricted page slug', placeholder: 'start', defaultValue: 'start' },
+      { key: 'authority', label: 'Authority', placeholder: 'Administration / ArbCom', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'autoblock-notice',
+    name: 'Autoblock / Collateral IP Notice',
+    aliases: ['autoblock', 'bloqueio automatico'],
+    category: 'notices',
+    language: 'en',
+    description: 'Explains MediaWiki’s 24-hour IP autoblock triggered collaterally and provides instructions for requesting an unblock.',
+    exampleSnippet: '{{Autoblock|id=#4092|admin=Administration}}',
+    params: [
+      { key: 'id', label: 'Autoblock ID', placeholder: '#4092', defaultValue: '#0000' },
+      { key: 'admin', label: 'Original blocking admin', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'school-block',
+    name: 'School / Shared Network Soft Block',
+    aliases: ['schoolblock', 'bloqueio escolar'],
+    category: 'notices',
+    language: 'en',
+    description: 'Soft administrative IP block affecting an educational or shared network while allowing logged-in account creation.',
+    exampleSnippet: '{{Schoolblock|institution=Shared Campus IP|duration=6 months|admin=Administration}}',
+    params: [
+      { key: 'institution', label: 'Network / Institution', placeholder: 'Shared Campus IP', defaultValue: 'Shared educational IP', required: true },
+      { key: 'duration', label: 'Duration', placeholder: '6 months', defaultValue: '6 months' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'csd-criterion',
+    name: 'CSD Criterion Reference Tag',
+    aliases: ['csd', 'criterio er'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Compact administrative badge referencing a specific Speedy Deletion (CSD) rule code (e.g., G1, G3, G11, A7, U1).',
+    exampleSnippet: '{{CSD|code=G11|description=Unambiguous advertising or promotion}}',
+    params: [
+      { key: 'code', label: 'CSD / ER code', placeholder: 'G11', defaultValue: 'G1', required: true },
+      { key: 'description', label: 'Criterion summary', placeholder: 'Patent nonsense / Spam...', defaultValue: 'Speedy deletion criterion' },
+    ],
+  },
+  {
+    id: 'rfpp-status',
+    name: 'Request for Page Protection (RFPP)',
+    aliases: ['rfpp', 'pedido de protecao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative queue/verdict box for Requests for Page Protection (RFPP).',
+    exampleSnippet: '{{RFPP|page=start|level=Semi-protection|status=Protected (1 month)|admin=Administration}}',
+    params: [
+      { key: 'page', label: 'Target page slug', placeholder: 'start', defaultValue: 'start', required: true },
+      { key: 'level', label: 'Requested level', placeholder: 'Semi-protection / Full', defaultValue: 'Semi-protection' },
+      { key: 'status', label: 'Admin verdict', placeholder: 'Pending / Protected / Declined', defaultValue: 'Pending review' },
+      { key: 'admin', label: 'Reviewing admin', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'unprotected-notice',
+    name: 'Page Unprotected / Downgraded',
+    aliases: ['unprotected', 'desprotegido'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator confirmation notice stating that page protection was removed or lowered following cooling-off.',
+    exampleSnippet: '{{Unprotected|level=Protection lifted|admin=Administration|reason=Dispute resolved on talk page.}}',
+    params: [
+      { key: 'level', label: 'New status', placeholder: 'Unprotected / Lowered to semi', defaultValue: 'Protection lifted' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Rationale', placeholder: 'Consensus reached...', defaultValue: 'Normal editing restored.' },
+    ],
+  },
+  {
+    id: 'rm-technical',
+    name: 'Technical Move Request (RM Technical)',
+    aliases: ['rm technical', 'movimentacao tecnica'],
+    category: 'notices',
+    language: 'en',
+    description: 'Uncontroversial technical page-move queue tag requiring administrator deletion over an existing redirect.',
+    exampleSnippet: '{{RM technical|from=Old_Title|to=Target_Title|admin=Administration}}',
+    params: [
+      { key: 'from', label: 'Current page slug', placeholder: 'old-title', defaultValue: 'old-title', required: true },
+      { key: 'to', label: 'Destination title', placeholder: 'new-title', defaultValue: 'new-title', required: true },
+      { key: 'admin', label: 'Processing admin / mover', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'suppress-redirect',
+    name: 'Moved Without Redirect (Noredirect)',
+    aliases: ['suppress redirect', 'sem redirecionamento'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Administrator / Page-mover log note confirming a page was moved while suppressing creation of a redirect.',
+    exampleSnippet: '{{Suppress redirect|from=Draft:SandboxTitle|to=start|admin=Administration}}',
+    params: [
+      { key: 'from', label: 'Previous title', placeholder: 'Draft:OldTitle', defaultValue: 'Old Title', required: true },
+      { key: 'to', label: 'New title slug', placeholder: 'start', defaultValue: 'start', required: true },
+      { key: 'admin', label: 'Executing officer', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'mediawiki-msg',
+    name: 'MediaWiki System Message Notice',
+    aliases: ['mediawiki message', 'mensagem do sistema'],
+    category: 'notices',
+    language: 'en',
+    description: 'Interface Administrator header documenting customized MediaWiki:* system interface messages.',
+    exampleSnippet: '{{MediaWiki message|key=MediaWiki:Sitenotice|admin=Interface Admin|purpose=Sitewide editorial announcement banner}}',
+    params: [
+      { key: 'key', label: 'System message key', placeholder: 'MediaWiki:Sitenotice', defaultValue: 'MediaWiki:Sitenotice', required: true },
+      { key: 'admin', label: 'Interface admin', placeholder: 'Interface Admin', defaultValue: 'Interface Administrator' },
+      { key: 'purpose', label: 'System purpose', placeholder: 'UI label / Notice...', defaultValue: 'System interface customization.' },
+    ],
+  },
+  {
+    id: 'massmessage-delivery',
+    name: 'MassMessage Administrative Bulletin',
+    aliases: ['massmessage', 'mensagem em massa'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Header identifying a governance bulletin or newsletter delivered via Special:MassMessage.',
+    exampleSnippet: '{{MassMessage|campaign=Monthly Governance Digest|sender=Administration|optout=Update your delivery list preferences}}',
+    params: [
+      { key: 'campaign', label: 'Bulletin / Campaign name', placeholder: 'Governance Digest', defaultValue: 'Wiki Administrative Bulletin', required: true },
+      { key: 'sender', label: 'Dispatching account', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'optout', label: 'Opt-out note', placeholder: 'Remove from mailing list...', defaultValue: 'Delivered via Special:MassMessage.' },
+    ],
+  },
+  {
+    id: 'admin-reset',
+    name: 'Administrative Sandbox Reset',
+    aliases: ['admin reset', 'limpeza administrativa'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Periodic administrative cleanup marker placed on shared sandboxes or test templates after reset.',
+    exampleSnippet: '{{Admin reset|target=Public Sandbox|admin=Administration|date=November 2026}}',
+    params: [
+      { key: 'target', label: 'Reset resource', placeholder: 'Public Sandbox', defaultValue: 'Shared Sandbox' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'date', label: 'Date (optional)', placeholder: 'November 2026', defaultValue: 'November 2026' },
+    ],
+  },
+  {
+    id: 'u1-u5-deleted',
+    name: 'Userpage Deleted (U1 / U5)',
+    aliases: ['userpage deleted', 'pagina usuario eliminada'],
+    category: 'notices',
+    language: 'en',
+    description: 'Notice explaining why a userpage was deleted by an administrator (U1 user request or U5 misuse as webhost).',
+    exampleSnippet: '{{Userpage deleted|criterion=U5 (Misuse of wiki as webhost)|admin=Administration}}',
+    params: [
+      { key: 'criterion', label: 'Deletion criterion', placeholder: 'U1 / U5', defaultValue: 'U5 (Not an encyclopedia webhost)', required: true },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'cnr-deleted',
+    name: 'Cross-Namespace Redirect Removed (CNR)',
+    aliases: ['cnr', 'redirecionamento entre dominios'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator log notice for deleting improper cross-namespace redirects (e.g., Mainspace → Draft/User).',
+    exampleSnippet: '{{CNR|source=Sample Article|admin=Administration}}',
+    params: [
+      { key: 'source', label: 'Removed redirect title', placeholder: 'Redirect title', defaultValue: 'Improper cross-namespace redirect', required: true },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'clerk-archive',
+    name: 'Noticeboard Clerk Archive Seal',
+    aliases: ['clerk archive', 'arquivo administrativo'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Official archival seal applied by a clerk, bureaucrat, or administrator to closed noticeboard logs.',
+    exampleSnippet: '{{Clerk archive|board=Administrators Noticeboard|clerk=Bureaucracy|date=November 2026|summary=All threads resolved and archived.}}',
+    params: [
+      { key: 'board', label: 'Noticeboard name', placeholder: 'Administrators Noticeboard', defaultValue: 'Administrative Noticeboard', required: true },
+      { key: 'clerk', label: 'Archiving officer', placeholder: 'Clerk / Bureaucrat', defaultValue: 'Bureaucracy' },
+      { key: 'date', label: 'Archive date', placeholder: 'November 2026', defaultValue: 'November 2026' },
+      { key: 'summary', label: 'Summary', placeholder: 'Archive note...', defaultValue: 'Closed threads preserved for historical reference; do not modify.' },
+    ],
+  },
+  // --- Batch 10: Additional Bureaucrat, Steward, CheckUser, Sanction & Maintenance Templates ---
+  {
+    id: 'bn-notice',
+    name: 'Bureaucrats Noticeboard Alert (BN)',
+    aliases: ['bn notice', 'notificacao burocratas', 'pedidos a burocratas'],
+    category: 'notices',
+    language: 'en',
+    description: 'Mandatory talk-page notification informing an editor or candidate that a thread was opened at the Bureaucrats Noticeboard.',
+    exampleSnippet: '{{BN-notice|section=RfA / User Rights Review|initiator=Collaborator|thread=start}}',
+    params: [
+      { key: 'section', label: 'Noticeboard thread title', placeholder: 'Rights or rename request', defaultValue: 'Bureaucrat Review Request', required: true },
+      { key: 'initiator', label: 'Filing contributor', placeholder: 'Username', defaultValue: 'Collaborator' },
+      { key: 'thread', label: 'Noticeboard slug', placeholder: 'start', defaultValue: 'start' },
+    ],
+  },
+  {
+    id: 'bureaucrat-recusal',
+    name: 'Officer Recusal (Conflict of Interest)',
+    aliases: ['recusal', 'impedimento', 'recusa por conflito'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formal statement by an administrator or bureaucrat recusing themselves from acting due to prior editorial involvement.',
+    exampleSnippet: '{{Recusal|officer=Sample Admin|reason=Previously involved in content edits on this page}}',
+    params: [
+      { key: 'officer', label: 'Recusing admin / bureaucrat', placeholder: 'Username', defaultValue: 'Involved Officer', required: true },
+      { key: 'reason', label: 'Recusal reason', placeholder: 'Prior editorial involvement...', defaultValue: 'Recused to preserve administrative neutrality and uninvolved review.' },
+    ],
+  },
+  {
+    id: 'strike-vote',
+    name: 'Struck / Invalidated Vote',
+    aliases: ['struck vote', 'voto anulado', 'voto riscado'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Bureaucrat or clerk procedural notice striking a duplicate, sockpuppet, or ineligible vote in RfA, RfB, or AfD.',
+    exampleSnippet: '{{Struck vote|user=ExampleAccount|reason=Account does not meet minimum voter eligibility threshold|bureaucrat=Bureaucracy}}',
+    params: [
+      { key: 'user', label: 'Account', placeholder: 'Username', defaultValue: 'Voter', required: true },
+      { key: 'reason', label: 'Invalidation reason', placeholder: 'Duplicate / Sockpuppet / Ineligible...', defaultValue: 'Struck per voting eligibility criteria.' },
+      { key: 'bureaucrat', label: 'Struck by', placeholder: 'Bureaucracy / Clerk', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'no-consensus-close',
+    name: 'Closed — No Consensus',
+    aliases: ['no consensus close', 'sem consenso encerrado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal bureaucrat or administrator closing box recording that a deletion, move, or RfA/RfB debate ended with no consensus.',
+    exampleSnippet: '{{No consensus close|action=Status quo maintained (Kept / Not promoted)|officer=Bureaucracy|rationale=Arguments remained evenly divided at close.}}',
+    params: [
+      { key: 'action', label: 'Default outcome', placeholder: 'Status quo retained', defaultValue: 'No consensus — status quo maintained', required: true },
+      { key: 'officer', label: 'Closing officer', placeholder: 'Bureaucracy / Administration', defaultValue: 'Bureaucracy' },
+      { key: 'rationale', label: 'Closing summary', placeholder: 'Summary of balanced viewpoints...', defaultValue: 'Neither side established clear policy-based consensus.' },
+    ],
+  },
+  {
+    id: 'bureaucrat-chat',
+    name: 'Bureaucrat Discretionary Chat',
+    aliases: ['bureaucrat chat', 'deliberacao burocratas'],
+    category: 'notices',
+    language: 'en',
+    description: 'Panel notice opened when an RfA or RfB falls within the bureaucrat discretionary range requiring joint deliberation.',
+    exampleSnippet: '{{Bureaucrat chat|candidate=Sample Admin|panel=Bureaucrat Panel|status=Deliberation in progress}}',
+    params: [
+      { key: 'candidate', label: 'Candidate', placeholder: 'Username', defaultValue: 'Candidate', required: true },
+      { key: 'panel', label: 'Deliberating group', placeholder: 'Bureaucrat Panel', defaultValue: 'Bureaucrat Panel' },
+      { key: 'status', label: 'Status', placeholder: 'In progress / Consensus reached', defaultValue: 'Joint bureaucrat deliberation active' },
+    ],
+  },
+  {
+    id: 'flood-flag',
+    name: 'Temporary Flood Flag',
+    aliases: ['flood', 'bandeira flood', 'edicoes em massa'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat-assigned temporary flood flag hiding high-speed repetitive administrative cleanups from Recent Changes.',
+    exampleSnippet: '{{Flood|user=Sample Admin|task=Category migration & tag cleanup|duration=24 hours|bureaucrat=Bureaucracy}}',
+    params: [
+      { key: 'user', label: 'Flagged editor / admin', placeholder: 'Username', defaultValue: 'Sample Admin', required: true },
+      { key: 'task', label: 'Authorized batch task', placeholder: 'Category migration...', defaultValue: 'Uncontroversial repetitive maintenance' },
+      { key: 'duration', label: 'Duration', placeholder: '24 hours', defaultValue: '24 hours' },
+      { key: 'bureaucrat', label: 'Granting bureaucrat', placeholder: 'Bureaucracy', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'confirmed-flag',
+    name: 'Confirmed Account Status',
+    aliases: ['confirmed user', 'usuario confirmado'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Bureaucrat or admin grant of the "confirmed" flag to bypass autoconfirmation waiting periods for verified contributors.',
+    exampleSnippet: '{{Confirmed user|user=NewContributor|reason=Verified workshop participant|officer=Administration}}',
+    params: [
+      { key: 'user', label: 'Confirmed account', placeholder: 'Username', defaultValue: 'NewContributor', required: true },
+      { key: 'reason', label: 'Grant rationale', placeholder: 'Verified event participant...', defaultValue: 'Confirmed status granted early by request.' },
+      { key: 'officer', label: 'Granting officer', placeholder: 'Administration / Bureaucracy', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'ipbe-granted',
+    name: 'IP Block Exempt (IPBE)',
+    aliases: ['ipbe', 'isencao de bloqueio ip'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat, Steward, or Admin grant of IP Block Exemption allowing editing from a collateral-blocked VPN, Tor, or range.',
+    exampleSnippet: '{{IPBE|user=Sample Editor|scope=Local IP Block Exemption|officer=Administration}}',
+    params: [
+      { key: 'user', label: 'Exempted account', placeholder: 'Username', defaultValue: 'Sample Editor', required: true },
+      { key: 'scope', label: 'Exemption scope', placeholder: 'Local IPBE / Global IPBE', defaultValue: 'Local IP Block Exemption' },
+      { key: 'officer', label: 'Granting officer', placeholder: 'Administration / Steward', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'account-creator',
+    name: 'Account Creator Right (ACC)',
+    aliases: ['account creator', 'criador de contas'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Credential notice for editors granted the accountcreator right to bypass daily IP creation limits at workshops or ACC.',
+    exampleSnippet: '{{Account creator|user=WorkshopLead|officer=Bureaucracy|since=2026}}',
+    params: [
+      { key: 'user', label: 'Account name', placeholder: 'Username', defaultValue: 'WorkshopLead', required: true },
+      { key: 'officer', label: 'Granting officer', placeholder: 'Bureaucracy / Admin', defaultValue: 'Bureaucracy' },
+      { key: 'since', label: 'Active since', placeholder: '2026', defaultValue: '2026' },
+    ],
+  },
+  {
+    id: 'efm-granted',
+    name: 'Edit Filter Manager / Helper Badge',
+    aliases: ['edit filter manager', 'gestor de filtros'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Credential box for administrators or trusted editors appointed as Edit Filter Managers or Helpers.',
+    exampleSnippet: '{{Edit filter manager|user=Sample Admin|role=Edit Filter Manager|officer=Bureaucracy}}',
+    params: [
+      { key: 'user', label: 'Account name', placeholder: 'Username', defaultValue: 'Sample Admin', required: true },
+      { key: 'role', label: 'Role', placeholder: 'Edit Filter Manager / Helper', defaultValue: 'Edit Filter Manager' },
+      { key: 'officer', label: 'Appointing authority', placeholder: 'Bureaucracy / Community', defaultValue: 'Bureaucracy' },
+    ],
+  },
+  {
+    id: 'api-revoked',
+    name: 'OAuth / Bot Password Revoked',
+    aliases: ['api revoked', 'credencial revogada'],
+    category: 'notices',
+    language: 'en',
+    description: 'Bureaucrat / Interface Admin security notice logging revocation of a non-compliant or compromised OAuth/API bot token.',
+    exampleSnippet: '{{API revoked|app=LegacySyncBot|reason=Token exposure or unapproved edits|officer=Interface Admin}}',
+    params: [
+      { key: 'app', label: 'OAuth app / token label', placeholder: 'AppName', defaultValue: 'API Consumer', required: true },
+      { key: 'reason', label: 'Revocation reason', placeholder: 'Security exposure / Policy breach', defaultValue: 'Disabled due to security or policy compliance issue.' },
+      { key: 'officer', label: 'Revoking officer', placeholder: 'Interface Admin / Bureaucracy', defaultValue: 'Interface Administrator' },
+    ],
+  },
+  {
+    id: 'admin-close',
+    name: 'Administrator Discussion Close',
+    aliases: ['admin close', 'fecho administrativo'],
+    category: 'notices',
+    language: 'en',
+    description: 'General administrator closure banner for noticeboard threads, policy disputes, or community conduct reviews.',
+    exampleSnippet: '{{Admin close|outcome=Topic ban enacted for 3 months|admin=Administration|rationale=Clear consensus following repeated warnings.}}',
+    params: [
+      { key: 'outcome', label: 'Closing outcome', placeholder: 'Resolved / Sanction applied', defaultValue: 'Discussion closed by Administration', required: true },
+      { key: 'admin', label: 'Closing administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'rationale', label: 'Summary rationale', placeholder: 'Consensus overview...', defaultValue: 'Closed per administrative review of community input.' },
+    ],
+  },
+  {
+    id: 'on-hold',
+    name: 'Request On Hold',
+    aliases: ['on hold', 'em espera', 'aguardando esclarecimento'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator or bureaucrat notice placing a request on hold pending additional evidence, answers, or cooling-off.',
+    exampleSnippet: '{{On hold|reason=Awaiting verification of source citations from applicant|officer=Administration|deadline=48 hours}}',
+    params: [
+      { key: 'reason', label: 'Hold reason', placeholder: 'Pending clarification...', defaultValue: 'Request placed on hold awaiting additional information.', required: true },
+      { key: 'officer', label: 'Reviewing officer', placeholder: 'Administration / Bureaucracy', defaultValue: 'Administration' },
+      { key: 'deadline', label: 'Response window', placeholder: '48 hours', defaultValue: '48 hours' },
+    ],
+  },
+  {
+    id: 'relisted',
+    name: 'Relisted Consensus Discussion',
+    aliases: ['relisted', 'prorrogado debate'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Administrator notice relisting an AfD, RfD, or Requested Move for an additional cycle due to low turnout.',
+    exampleSnippet: '{{Relisted|round=1st relist|admin=Administration}}',
+    params: [
+      { key: 'round', label: 'Relist cycle', placeholder: '1st relist / 2nd relist', defaultValue: '1st relist' },
+      { key: 'admin', label: 'Relisting admin / closer', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'speedy-keep',
+    name: 'Speedy Keep',
+    aliases: ['speedy keep', 'manutencao rapida'],
+    category: 'notices',
+    language: 'en',
+    description: 'Early administrative closure keeping an article whose deletion nomination was clearly out-of-process or non-viable.',
+    exampleSnippet: '{{Speedy keep|reason=Subject meets clear notability criteria with abundant sources|admin=Administration}}',
+    params: [
+      { key: 'reason', label: 'Speedy keep rationale', placeholder: 'Nomination withdrawn / Clear notability...', defaultValue: 'Closed early as Keep under Speedy Keep criteria.', required: true },
+      { key: 'admin', label: 'Closing administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'pp-vandalism',
+    name: 'Pp-vandalism (Vandalism Protection)',
+    aliases: ['pp vandalism', 'protecao vandalismo'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative protection badge applied specifically due to high-volume persistent vandalism.',
+    exampleSnippet: '{{Pp-vandalism|level=Semi-protected|duration=6 months|admin=Administration}}',
+    params: [
+      { key: 'level', label: 'Protection tier', placeholder: 'Semi-protected / Extended', defaultValue: 'Semi-protected' },
+      { key: 'duration', label: 'Duration', placeholder: '6 months', defaultValue: '6 months' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'pp-blp',
+    name: 'Pp-blp (Living Person Protection)',
+    aliases: ['pp blp', 'protecao blp'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative protection banner applied to biographies of living persons facing defamation or unsourced edits.',
+    exampleSnippet: '{{Pp-blp|duration=1 year|admin=Administration}}',
+    params: [
+      { key: 'duration', label: 'Duration', placeholder: '1 year / Indefinite', defaultValue: 'Indefinite' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'ep-done',
+    name: 'Protected Edit Request Done',
+    aliases: ['ep done', 'pedido edicao atendido'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator confirmation that a requested edit on a fully or template-protected page was implemented.',
+    exampleSnippet: '{{EP done|admin=Administration|revision=Updated citation formatting as requested}}',
+    params: [
+      { key: 'admin', label: 'Implementing admin', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'revision', label: 'Summary of applied edit', placeholder: 'Applied requested change...', defaultValue: 'Requested change applied to protected page.' },
+    ],
+  },
+  {
+    id: 'ep-declined',
+    name: 'Protected Edit Request Declined',
+    aliases: ['ep declined', 'pedido edicao recusado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator verdict declining an edit request on a protected page due to missing consensus or policy issues.',
+    exampleSnippet: '{{EP declined|admin=Administration|reason=Controversial wording requires talk-page consensus first}}',
+    params: [
+      { key: 'admin', label: 'Reviewing admin', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Decline rationale', placeholder: 'Establish consensus first...', defaultValue: 'Please obtain talk-page consensus or supply reliable sources before re-requesting.', required: true },
+    ],
+  },
+  {
+    id: 'cu-sleepers',
+    name: 'CheckUser Sleeper Accounts Found',
+    aliases: ['cu sleepers', 'contas dormentes'],
+    category: 'notices',
+    language: 'en',
+    description: 'CheckUser log update reporting additional dormant ("sleeper") sockpuppet accounts discovered and blocked.',
+    exampleSnippet: '{{CU sleepers|count=4 sleeper accounts|master=ExampleMaster|checkuser=CheckUser Team}}',
+    params: [
+      { key: 'count', label: 'Accounts identified', placeholder: '4 sleeper accounts', defaultValue: 'Additional sleeper accounts', required: true },
+      { key: 'master', label: 'Related sockmaster', placeholder: 'MasterAccount', defaultValue: 'MasterAccount' },
+      { key: 'checkuser', label: 'CheckUser officer', placeholder: 'CheckUser Team', defaultValue: 'CheckUser' },
+    ],
+  },
+  {
+    id: 'cu-declined',
+    name: 'CheckUser Request Declined',
+    aliases: ['cu declined', 'verificacao recusada'],
+    category: 'notices',
+    language: 'en',
+    description: 'CheckUser procedural response declining an investigation lacking behavioral evidence ("no fishing").',
+    exampleSnippet: '{{CU declined|reason=Insufficient behavioral evidence; resolve via standard admin channels|checkuser=CheckUser Team}}',
+    params: [
+      { key: 'reason', label: 'Decline basis', placeholder: 'No fishing / Stale data...', defaultValue: 'Check declined per CheckUser privacy and evidence guidelines.', required: true },
+      { key: 'checkuser', label: 'CheckUser officer', placeholder: 'CheckUser Team', defaultValue: 'CheckUser' },
+    ],
+  },
+  {
+    id: 'cu-unlikely',
+    name: 'CheckUser Finding: Unlikely / Unrelated',
+    aliases: ['cu unlikely', 'sem relacao tecnica'],
+    category: 'notices',
+    language: 'en',
+    description: 'CheckUser technical verdict concluding that investigated accounts show no technical link.',
+    exampleSnippet: '{{CU unlikely|case=SPI Case #215|checkuser=CheckUser Team}}',
+    params: [
+      { key: 'case', label: 'Case reference', placeholder: 'SPI Case #215', defaultValue: 'SPI Case', required: true },
+      { key: 'checkuser', label: 'CheckUser officer', placeholder: 'CheckUser Team', defaultValue: 'CheckUser' },
+    ],
+  },
+  {
+    id: 'os-processed',
+    name: 'Oversight Suppression Completed',
+    aliases: ['os processed', 'oversight concluido'],
+    category: 'notices',
+    language: 'en',
+    description: 'Oversighter confirmation notice indicating private or sensitive material was permanently suppressed from public logs.',
+    exampleSnippet: '{{OS processed|ticket=OS-2026-14|officer=Oversight Team}}',
+    params: [
+      { key: 'ticket', label: 'Oversight reference', placeholder: 'OS-2026-14', defaultValue: 'Oversight Queue Item' },
+      { key: 'officer', label: 'Oversighter', placeholder: 'Oversight Team', defaultValue: 'Oversight' },
+    ],
+  },
+  {
+    id: 'gsr-report',
+    name: 'Global Sysop / Steward Referral (GSR)',
+    aliases: ['gsr', 'relato abuso global'],
+    category: 'notices',
+    language: 'en',
+    description: 'Referral marker flagging cross-wiki spam or vandalism for Steward or Global Sysop intervention.',
+    exampleSnippet: '{{GSR|target=CrossWikiSpammer|type=Cross-wiki spam & open proxy|reporter=Local Admin}}',
+    params: [
+      { key: 'target', label: 'Target account or IP', placeholder: 'Username / IP', defaultValue: 'TargetAccount', required: true },
+      { key: 'type', label: 'Abuse category', placeholder: 'Cross-wiki spam / Lock request', defaultValue: 'Cross-wiki abuse' },
+      { key: 'reporter', label: 'Reporting user', placeholder: 'Local Admin', defaultValue: 'Local Admin' },
+    ],
+  },
+  {
+    id: 'unblock-condition',
+    name: 'Conditional Unblock (Last Chance)',
+    aliases: ['unblock condition', 'desbloqueio condicional'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator acceptance of an unblock appeal subject to explicit one-strike behavioral conditions.',
+    exampleSnippet: '{{Unblock condition|user=Sample Editor|condition=Zero edit warring and strict citation sourcing for 6 months|admin=Administration}}',
+    params: [
+      { key: 'user', label: 'Unblocked account', placeholder: 'Username', defaultValue: 'Sample Editor', required: true },
+      { key: 'condition', label: 'Binding condition', placeholder: 'Describe conditions...', defaultValue: 'Strict compliance with editorial and conduct policies.', required: true },
+      { key: 'admin', label: 'Unblocking administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'block-extended',
+    name: 'Block Extended / Escalated',
+    aliases: ['block extended', 'bloqueio agravado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative notice logging escalation of an active block due to sockpuppet evasion or continued abuse.',
+    exampleSnippet: '{{Block extended|duration=Indefinite|admin=Administration|reason=Block evasion via alternate account}}',
+    params: [
+      { key: 'duration', label: 'New block duration', placeholder: 'Indefinite / 3 months', defaultValue: 'Indefinite', required: true },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Escalation reason', placeholder: 'Block evasion...', defaultValue: 'Extended due to ongoing policy violations during active block.' },
+    ],
+  },
+  {
+    id: 'block-modified',
+    name: 'Block Modified / Reduced',
+    aliases: ['block modified', 'bloqueio alterado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative log notice documenting reduction or scope narrowing (e.g., sitewide to partial) of an existing block.',
+    exampleSnippet: '{{Block modified|newduration=7 days (Partial)|admin=Administration|reason=Reduced following constructive appeal}}',
+    params: [
+      { key: 'newduration', label: 'Updated duration / scope', placeholder: '7 days / Partial', defaultValue: 'Modified scope', required: true },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Modification reason', placeholder: 'Constructive appeal...', defaultValue: 'Block parameters adjusted after administrative review.' },
+    ],
+  },
+  {
+    id: 'unblocked-notice',
+    name: 'Account Unblocked Confirmation',
+    aliases: ['unblocked', 'desbloqueado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal administrator talk-page notification confirming an account block has been lifted.',
+    exampleSnippet: '{{Unblocked|admin=Administration|reason=Appeal accepted after policy acknowledgment}}',
+    params: [
+      { key: 'admin', label: 'Unblocking administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Note', placeholder: 'Block lifted...', defaultValue: 'Editing privileges have been restored.' },
+    ],
+  },
+  {
+    id: 'coi-block',
+    name: 'Undisclosed Paid / COI Block',
+    aliases: ['coi block', 'bloqueio edicao paga'],
+    category: 'notices',
+    language: 'en',
+    description: 'Soft administrative block requiring mandatory Conflict of Interest / Paid Editing disclosure before resuming edits.',
+    exampleSnippet: '{{COI block|admin=Administration|entity=Promoted Organization}}',
+    params: [
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'entity', label: 'Affiliated organization (optional)', placeholder: 'Company or client', defaultValue: 'Affiliated entity' },
+    ],
+  },
+  {
+    id: 'disruptive-block',
+    name: 'Disruptive Editing Block',
+    aliases: ['disruptive block', 'bloqueio disrupcao'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative block notice for tendentious editing, consensus stonewalling, or failure to heed warnings.',
+    exampleSnippet: '{{Disruptive block|duration=1 week|admin=Administration|reason=Persistent refusal to engage in talk-page consensus}}',
+    params: [
+      { key: 'duration', label: 'Duration', placeholder: '1 week / 1 month', defaultValue: '1 week' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+      { key: 'reason', label: 'Details', placeholder: 'Tendentious editing...', defaultValue: 'Blocked for persistent disruptive editing contrary to consensus.' },
+    ],
+  },
+  {
+    id: 'npa-block',
+    name: 'Harassment / Personal Attacks Block (NPA)',
+    aliases: ['npa block', 'bloqueio ataques pessoais'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrative block notice issued for severe personal attacks, harassment, or incivility.',
+    exampleSnippet: '{{NPA block|duration=72 hours|admin=Administration}}',
+    params: [
+      { key: 'duration', label: 'Duration', placeholder: '72 hours / 1 week', defaultValue: '72 hours' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'file-deleted',
+    name: 'Media File Deleted (F5 / F9)',
+    aliases: ['file deleted', 'arquivo eliminado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Administrator log notice documenting deletion of an unused non-free or copyright-infringing media file.',
+    exampleSnippet: '{{File deleted|file=ExamplePhoto.jpg|criterion=F9 (Copyright violation)|admin=Administration}}',
+    params: [
+      { key: 'file', label: 'File name', placeholder: 'Image.jpg', defaultValue: 'MediaFile', required: true },
+      { key: 'criterion', label: 'Criterion (F5, F7, F9)', placeholder: 'F9 (Copyright)', defaultValue: 'F9 (Copyright / Licensing)' },
+      { key: 'admin', label: 'Administrator', placeholder: 'Administration', defaultValue: 'Administration' },
+    ],
+  },
+  {
+    id: 'gadget-update',
+    name: 'Interface Gadget / Script Update',
+    aliases: ['gadget update', 'atualizacao gadget'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Interface Administrator changelog card documenting an update to a sitewide Gadget, Common.js, or Common.css.',
+    exampleSnippet: '{{Gadget update|gadget=DiffEnhancer|admin=Interface Admin|summary=Fixed dark-mode diff contrast}}',
+    params: [
+      { key: 'gadget', label: 'Gadget or script name', placeholder: 'Common.js / GadgetName', defaultValue: 'Sitewide Gadget', required: true },
+      { key: 'admin', label: 'Interface Administrator', placeholder: 'Interface Admin', defaultValue: 'Interface Administrator' },
+      { key: 'summary', label: 'Change summary', placeholder: 'Describe update...', defaultValue: 'Deployed tested UI script update.' },
+    ],
+  },
+  {
+    id: 'global-block',
+    name: 'Global IP Block (Meta-Wiki)',
+    aliases: ['global block', 'bloqueio ip global'],
+    category: 'notices',
+    language: 'en',
+    description: 'Steward global IP or CIDR block notice enforced across all wikis in the network.',
+    exampleSnippet: '{{Global block|ip=198.51.100.0/24|duration=2 years|steward=Steward Team}}',
+    params: [
+      { key: 'ip', label: 'IP or CIDR range', placeholder: '198.51.100.0/24', defaultValue: 'Global IP Range', required: true },
+      { key: 'duration', label: 'Duration', placeholder: '2 years', defaultValue: '1 year' },
+      { key: 'steward', label: 'Acting steward', placeholder: 'Steward Team', defaultValue: 'Steward' },
+    ],
+  },
 ];
 
 function normalizeTemplateKey(raw: string): string {
@@ -6804,8 +10383,16 @@ function resolveBuiltinTemplate(
     return label ? `\`${hex}\` (${label})` : `\`${hex}\``;
   }
 
-  // 9bn. {{ISBN}} / {{DOI}} / {{ISSN}} / {{arXiv}}
-  if (key === 'isbn' || key === 'doi' || key === 'issn' || key === 'arxiv') {
+  // 9bn. {{ISBN}} / {{DOI}} / {{ISSN}} / {{arXiv}} / {{PMID}} / {{PMC}} / {{OCLC}}
+  if (
+    key === 'isbn' ||
+    key === 'doi' ||
+    key === 'issn' ||
+    key === 'arxiv' ||
+    key === 'pmid' ||
+    key === 'pmc' ||
+    key === 'oclc'
+  ) {
     const rawKind = pickParam(call, ['type', 'tipo'], key).toUpperCase();
     const id = pickParam(call, ['1', 'id', 'code', 'codigo', 'código'], '');
     if (!id) return `\`${rawKind}\``;
@@ -6814,6 +10401,15 @@ function resolveBuiltinTemplate(
     }
     if (rawKind === 'ARXIV') {
       return `[arXiv:${id}](https://arxiv.org/abs/${encodeURIComponent(id)})`;
+    }
+    if (rawKind === 'PMID') {
+      return `[PMID ${id}](https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(id)}/)`;
+    }
+    if (rawKind === 'PMC') {
+      return `[PMC ${id}](https://pmc.ncbi.nlm.nih.gov/articles/${encodeURIComponent(id)}/)`;
+    }
+    if (rawKind === 'OCLC') {
+      return `[OCLC ${id}](https://search.worldcat.org/title/${encodeURIComponent(id)})`;
     }
     return `**${rawKind}** \`${id}\``;
   }
@@ -8240,6 +11836,2992 @@ function resolveBuiltinTemplate(
     });
   }
 
+  // 10b. Additional Wikipedia Notices & Policies ({{Tone}}, {{Synthesis}}, {{One source}}, {{Third-party}}, {{Autobiography}}, {{Very long}}, {{Underlinked}}, {{Bare URLs}}, {{External links}}, {{Historical}}, {{Policy}}, {{Guideline}})
+  if (key === 'tone' || key === 'tom' || key === 'inappropriate tone' || key === 'estilo') {
+    const sec = pickParam(call, ['section', 'secao', 'seção', '1']);
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Tone & Style',
+      title: sec
+        ? `The tone of "${sec}" may not reflect encyclopedic style`
+        : 'This article’s tone or style may not reflect encyclopedic writing',
+      body: 'Please rewrite informal, dramatic, or subjective phrasing into clear, neutral, third-person prose.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'synthesis' || key === 'sintese inedita' || key === 'synth' || key === 'wp synth') {
+    const sec = pickParam(call, ['section', 'secao', 'seção', '1']);
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Original Synthesis',
+      title: sec
+        ? `Possible original synthesis in "${sec}"`
+        : 'This article may contain improper synthesis of published material',
+      body: 'Do not combine material from multiple sources to reach or imply a conclusion not explicitly stated by any of the cited works.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'one source' || key === 'fonte unica' || key === 'single source' || key === 'unica fonte') {
+    const sec = pickParam(call, ['section', 'secao', 'seção', '1']);
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · One Source',
+      title: sec
+        ? `"${sec}" relies largely on a single source`
+        : 'This article relies largely or entirely on a single source',
+      body: 'Relevant discussion may be found on the talk page. Please help improve this entry by introducing citations to additional independent sources.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (
+    key === 'third party' ||
+    key === 'fontes independentes' ||
+    key === 'third party sources' ||
+    key === 'fontes de terceiros'
+  ) {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Independent Sources',
+      title: 'May rely excessively on sources too closely associated with the subject',
+      body: 'Potentially unreliable or affiliated citations should be replaced or supplemented with independent, secondary third-party coverage.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'autobiography' || key === 'autobiografia') {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Autobiography',
+      title: 'This article resembles an autobiography or self-published profile',
+      body: 'Wikipedia entries should be written neutrally by uninvolved contributors and grounded in independent published sources.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'very long' || key === 'too long' || key === 'artigo longo' || key === 'muito longo') {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Template · Length & Readability',
+      title: 'This article may be too long to read and navigate comfortably',
+      body: 'Consider splitting long sections into dedicated sub-articles and leaving concise summaries here in summary style.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'underlinked' || key === 'poucas ligacoes' || key === 'poucos links') {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Template · Internal Links',
+      title: 'This article needs more links to other wiki articles',
+      body: 'Please add `[[slug|Label]]` internal wikilinks on relevant terms to help readers navigate related concepts.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (
+    key === 'bare urls' ||
+    key === 'links nus' ||
+    key === 'urls simples' ||
+    key === 'cleanup bare urls'
+  ) {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Citation Format',
+      title: 'This article uses bare URLs for citations',
+      body: 'Convert bare links into structured bibliographic citations (`{{Cite web|title=...|url=...|publisher=...|date=...}}`) to prevent link rot.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (
+    key === 'external links' ||
+    key === 'excesso de ligacoes externas' ||
+    key === 'muitos links externos'
+  ) {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · External Links',
+      title: 'External links section may not follow editorial guidelines',
+      body: 'Remove redundant, promotional, or uninformative external links, retaining only primary official resources.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'historical' || key === 'pagina historica' || key === 'obsoleto projeto') {
+    const superseded = pickParam(call, ['superseded', 'substituido', 'substituído', '1']);
+    return serializePredefinicaoBlock({
+      variant: 'stub',
+      kicker: 'Archive · Historical Reference',
+      title: 'This page is retained solely for historical reference',
+      body: superseded
+        ? `This document no longer reflects active wiki consensus or procedure. See [[${toWikiSlug(superseded)}|${superseded}]] for the current reference.`
+        : 'This document is preserved for archival context and does not represent current active policy or consensus.',
+    });
+  }
+
+  if (key === 'policy' || key === 'politica oficial' || key === 'regra oficial') {
+    const shortcut = pickParam(call, ['shortcut', 'atalho', '1']);
+    const text = pickParam(
+      call,
+      ['text', 'texto', '2'],
+      'This page documents an official wiki policy that has broad community consensus and applies across all articles.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Official Wiki Policy',
+      title: shortcut ? `Policy (${shortcut})` : 'Official Wiki Policy',
+      body: text,
+      meta: shortcut ? `Shortcut: ${shortcut}` : undefined,
+    });
+  }
+
+  if (key === 'guideline' || key === 'recomendacao' || key === 'diretriz editorial') {
+    const shortcut = pickParam(call, ['shortcut', 'atalho', '1']);
+    const text = pickParam(
+      call,
+      ['text', 'texto', '2'],
+      'This page documents an editorial guideline supported by community consensus; apply best judgment with reasonable exceptions.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Editorial Guideline',
+      title: shortcut ? `Guideline (${shortcut})` : 'Editorial Guideline',
+      body: text,
+      meta: shortcut ? `Shortcut: ${shortcut}` : undefined,
+    });
+  }
+
+  // 10c. Additional Hatnotes, Navigation, Citations & Inline Helpers
+  if (key === 'other uses' || key === 'outros usos' || key === 'other uses of') {
+    const targetSlug = pickParam(call, ['1', 'target', 'alvo'], 'start');
+    const label = pickParam(call, ['2', 'label', 'titulo', 'title'], `${targetSlug} (disambiguation)`);
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Hatnote · Other Uses',
+      body: `For other uses, see [[${toWikiSlug(targetSlug)}|${label}]].`,
+    });
+  }
+
+  if (key === 'broader' || key === 'artigo mais amplo' || key === 'tema amplo') {
+    const targetSlug = pickParam(call, ['1', 'target', 'alvo'], 'start');
+    const label = pickParam(call, ['2', 'label', 'titulo', 'title'], targetSlug);
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Hatnote · Broader Coverage',
+      body: `For broader coverage of this topic, see [[${toWikiSlug(targetSlug)}|${label}]].`,
+    });
+  }
+
+  if (key === 'portal bar' || key === 'barra de portais' || key === 'portais') {
+    const portals = call.orderedEntries
+      .map((e) => e.value.trim())
+      .filter(Boolean)
+      .map((p) => `**${p}**`);
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Related Portals',
+      body: portals.length > 0 ? portals.join(' · ') : '**General Reference**',
+    });
+  }
+
+  if (key === 'sister project links' || key === 'projetos irmaos' || key === 'wikimedia') {
+    const topic = pickParam(call, ['topic', 'tema', '1'], options?.currentTitle || 'this topic');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Sister Projects',
+      title: `Resources related to ${topic}`,
+      body: `**Commons** (media gallery) · **Wikisource** (original texts) · **Wikiquote** (quotations) · **Wiktionary** (definitions) · **Wikidata** (structured items)`,
+    });
+  }
+
+  if (key === 'flatlist' || key === 'hlist' || key === 'lista horizontal') {
+    const items = call.orderedEntries.map((e) => e.value.trim()).filter(Boolean);
+    return items.join(' · ');
+  }
+
+  if (key === 'sfn' || key === 'harvnb' || key === 'shortened footnote' || key === 'referencia abreviada') {
+    const author = pickParam(call, ['1', 'author', 'autor'], 'Author');
+    const year = pickParam(call, ['2', 'year', 'ano'], '2026');
+    const page = pickParam(call, ['p', 'page', 'pagina', 'página', '3']);
+    const pages = pickParam(call, ['pp', 'pages', 'paginas', 'páginas']);
+    const loc = pickParam(call, ['loc']);
+    const locPart = page ? `, p. ${page}` : pages ? `, pp. ${pages}` : loc ? `, ${loc}` : '';
+    return `<ref>${author} ${year}${locPart}.</ref>`;
+  }
+
+  if (key === 'rp' || key === 'pagina citada') {
+    const page = pickParam(call, ['1', 'page', 'p'], '1');
+    return `^:${page}^`;
+  }
+
+  if (key === 'cite court' || key === 'citar jurisprudencia' || key === 'acordao') {
+    const litigants = pickParam(call, ['litigants', 'partes', 'title', 'titulo', '1'], 'Court Decision');
+    const court = pickParam(call, ['court', 'tribunal', '2']);
+    const citation = pickParam(call, ['citation', 'numero', 'docket']);
+    const dateVal = pickParam(call, ['date', 'data', 'year', 'ano']);
+    const parts = [`*${litigants}*`];
+    if (citation) parts.push(`(${citation})`);
+    if (court) parts.push(`— ${court}`);
+    if (dateVal) parts.push(`[${dateVal}]`);
+    return `<ref>${parts.join(' ')}</ref>`;
+  }
+
+  if (key === 'cite standard' || key === 'citar norma' || key === 'norma tecnica') {
+    const number = pickParam(call, ['number', 'codigo', 'code', '1'], 'ISO 8601');
+    const title = pickParam(call, ['title', 'titulo', 'título', '2'], 'Technical Standard');
+    const org = pickParam(call, ['organization', 'org', 'orgao', '3']);
+    const year = pickParam(call, ['year', 'ano', 'date', 'data']);
+    const parts = [`**${number}** — "${title}"`];
+    if (org) parts.push(`(${org}`);
+    if (year && org) parts[parts.length - 1] += `, ${year})`;
+    else if (year) parts.push(`(${year})`);
+    else if (org) parts[parts.length - 1] += ')';
+    return `<ref>${parts.join(' ')}</ref>`;
+  }
+
+  if (key === 'in lang' || key === 'em idioma' || key === 'idioma link') {
+    const rawCode = normalizeTemplateKey(pickParam(call, ['1', 'lang', 'idioma'], 'en'));
+    const langLabels: Record<string, string> = {
+      en: 'English', pt: 'Portuguese', es: 'Spanish', fr: 'French', de: 'German',
+      it: 'Italian', la: 'Latin', ja: 'Japanese', zh: 'Chinese', ru: 'Russian',
+      ar: 'Arabic', el: 'Greek', nl: 'Dutch', ko: 'Korean',
+    };
+    const label = langLabels[rawCode] || rawCode;
+    return `*(in ${label})*`;
+  }
+
+  if (
+    key === 'subscription required' ||
+    key === 'registration required' ||
+    key === 'paywall' ||
+    key === 'acesso pago' ||
+    key === 'assinatura'
+  ) {
+    return key === 'registration required'
+      ? '*(registration required)*'
+      : '*(subscription required)*';
+  }
+
+  if (key === 'sic') {
+    const intended = pickParam(call, ['intended', '1', 'corr']);
+    return intended ? `[sic — intended: *${intended}*]` : '[sic]';
+  }
+
+  if (key === 'as of' || key === 'desde' || key === 'em data') {
+    const year = pickParam(call, ['1', 'year', 'ano'], String(now.getFullYear()));
+    const monthNum = Number.parseInt(pickParam(call, ['2', 'month', 'mes']), 10);
+    const monthsEn = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    const prefix = key === 'desde' ? 'Since' : 'As of';
+    if (Number.isFinite(monthNum) && monthNum >= 1 && monthNum <= 12) {
+      return `${prefix} ${monthsEn[monthNum - 1]} ${year}`;
+    }
+    return `${prefix} ${year}`;
+  }
+
+  if (key === 'roman' || key === 'numero romano' || key === 'romano') {
+    const num = Number.parseInt(pickParam(call, ['1'], '1'), 10);
+    if (!Number.isFinite(num) || num < 1 || num > 3999) {
+      return pickParam(call, ['1'], 'I');
+    }
+    const numerals: [number, string][] = [
+      [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
+      [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
+      [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+    ];
+    let remaining = num;
+    let out = '';
+    for (const [val, sym] of numerals) {
+      while (remaining >= val) {
+        out += sym;
+        remaining -= val;
+      }
+    }
+    return out;
+  }
+
+  if (key === 'lit' || key === 'literal translation' || key === 'traducao literal') {
+    const phrase = pickParam(call, ['1', 'text', 'texto'], 'literal meaning');
+    return `lit. "${phrase}"`;
+  }
+
+  if (key === 'langx' || /^lang [a-z]{2,3}$/.test(key)) {
+    const langLabels: Record<string, string> = {
+      en: 'English', pt: 'Portuguese', es: 'Spanish', fr: 'French', de: 'German',
+      it: 'Italian', la: 'Latin', ja: 'Japanese', zh: 'Chinese', ru: 'Russian',
+      ar: 'Arabic', el: 'Greek', nl: 'Dutch', ko: 'Korean',
+    };
+    const isPrefixed = key.startsWith('lang ');
+    const code = isPrefixed
+      ? key.slice('lang '.length).trim()
+      : normalizeTemplateKey(pickParam(call, ['1', 'code'], 'la'));
+    const text = isPrefixed
+      ? pickParam(call, ['1', 'text', 'texto'], '')
+      : pickParam(call, ['2', 'text', 'texto'], '');
+    const langName = langLabels[code] || code.toUpperCase();
+    return text ? `${langName}: *${text}*` : langName;
+  }
+
+  if (
+    key === 'verification needed' ||
+    key === 'verify source' ||
+    key === 'failed verification' ||
+    key === 'verificar fonte' ||
+    key === 'falha verificacao'
+  ) {
+    const isFailed = key === 'failed verification' || key === 'falha verificacao';
+    const label = isFailed ? 'failed verification' : 'verification needed';
+    return `[[markdown-guide|^[${label}]^]]`;
+  }
+
+  if (key === 'poem' || key === 'poema' || key === 'verse') {
+    const title = pickParam(call, ['title', 'titulo', 'título']);
+    const text = pickParam(call, ['text', 'texto', '1'], 'Verse lines');
+    const author = pickParam(call, ['author', 'autor', '2']);
+    return serializePredefinicaoBlock({
+      variant: 'quote',
+      kicker: title ? `Poem · ${title}` : 'Verse / Poem',
+      body: text,
+      author: author || undefined,
+    });
+  }
+
+  // 10d. Batch 5 Wikipedia Editorial Notices & Community Review Templates
+  if (key === 'weasel' || key === 'palavras evasivas' || key === 'termos vagos' || key === 'weasel words') {
+    const sec = pickParam(call, ['section', 'secao', 'seção', '1']);
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Weasel Words',
+      title: sec
+        ? `"${sec}" may contain vague or unattributed claims`
+        : 'This article may contain vague phrasing or weasel words',
+      body: 'Replace unattributed phrases such as "some say" or "many critics argue" with specific named sources and verifiable citations.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (
+    key === 'over quotation' ||
+    key === 'excesso de citacoes' ||
+    key === 'muitas citacoes' ||
+    key === 'quote farm'
+  ) {
+    const sec = pickParam(call, ['section', 'secao', 'seção', '1']);
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Over-quotation',
+      title: sec ? `"${sec}" contains too many direct quotations` : 'This article contains too many quotations',
+      body: 'Consider summarizing lengthy verbatim excerpts into concise, neutral encyclopedic prose while keeping citations intact.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'long plot' || key === 'enredo longo' || key === 'sinopse longa') {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Plot Summary',
+      title: 'The plot summary may be excessively long or detailed',
+      body: 'Condense minor scenes and dialogue so the synopsis remains proportional to real-world production, analysis, and reception.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'news release' || key === 'press release' || key === 'tom de comunicado') {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Template · Promotional Style',
+      title: 'This article reads like a press release or news announcement',
+      body: 'Rewrite promotional announcements into a neutral encyclopedic tone supported by independent third-party coverage.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'undue weight' || key === 'peso indevido' || key === 'desproporcional') {
+    const sec = pickParam(call, ['section', 'secao', 'seção', '1']);
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Undue Weight',
+      title: sec
+        ? `"${sec}" may lend undue weight to certain viewpoints`
+        : 'Certain viewpoints may receive disproportionate weight',
+      body: 'Ensure coverage reflects the proportional prominence of each viewpoint in reliable, independent secondary sources.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'off topic' || key === 'fora do tema' || key === 'desvio de assunto') {
+    const sec = pickParam(call, ['section', 'secao', 'seção', '1']);
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Template · Scope & Relevance',
+      title: sec ? `"${sec}" may stray off-topic` : 'This passage may be off-topic',
+      body: 'Trim tangential details or relocate material to a dedicated article that directly covers the subtopic.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'missing information' || key === 'informacao faltante' || key === 'lacuna') {
+    const topic = pickParam(call, ['topic', 'tema', '1'], 'important historical context and recent developments');
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Template · Missing Information',
+      title: 'This article is missing key information',
+      body: `Coverage would be improved by adding sourced details regarding: ${topic}.`,
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'in the news' || key === 'nas noticias' || key === 'itn') {
+    const dateVal = pickParam(call, ['date', 'data', '1']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Recognition · In the News (ITN)',
+      title: 'Featured in Wikipedia "In the News"',
+      body: 'A summary linking to this article was highlighted on the main page during notable recent coverage.',
+      meta: dateVal ? `Featured: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'did you know' || key === 'sabia que' || key === 'dyk') {
+    const fact = pickParam(call, ['fact', 'fato', '1']);
+    const dateVal = pickParam(call, ['date', 'data', '2']);
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Recognition · Did You Know (DYK)',
+      title: 'Featured in "Did You Know?"',
+      body: fact
+        ? `A verified hook from this entry appeared on the main page: "...that ${fact}?"`
+        : 'A sourced highlight from this article was featured in the "Did You Know?" section.',
+      meta: dateVal ? `Featured: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'third opinion' || key === 'terceira opiniao' || key === '3o') {
+    const topic = pickParam(call, ['topic', 'tema', '1'], 'Requesting an uninvolved editor perspective on this discussion.');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Dispute Resolution · Third Opinion',
+      title: 'Third opinion requested',
+      body: topic,
+    });
+  }
+
+  if (key === 'peer review' || key === 'revisao por pares' || key === 'avaliacao editorial') {
+    const reviewer = pickParam(call, ['reviewer', 'revisor', '1']);
+    const dateVal = pickParam(call, ['date', 'data', '2']);
+    const metaParts = [
+      reviewer ? `Reviewer: ${reviewer}` : '',
+      dateVal ? `Date: ${dateVal}` : '',
+    ].filter(Boolean);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Editorial · Peer Review',
+      title: 'This article is undergoing community peer review',
+      body: 'Editors are reviewing structure, prose clarity, neutrality, and citation quality to prepare this article for higher quality tiers.',
+      meta: metaParts.length > 0 ? metaParts.join(' · ') : undefined,
+    });
+  }
+
+  if (
+    key === 'draft article' ||
+    key === 'rascunho de artigo' ||
+    key === 'afc' ||
+    key === 'articles for creation'
+  ) {
+    const author = pickParam(call, ['author', 'autor', '1']);
+    const status = pickParam(call, ['status', 'estado', '2'], 'Pending review');
+    return serializePredefinicaoBlock({
+      variant: 'wip',
+      kicker: 'Articles for Creation · Draft',
+      title: `Draft article submission (${status})`,
+      body: author
+        ? `Submitted by ${author} for editorial review of notability, neutrality, and reliable citations before main-namespace publication.`
+        : 'This draft is awaiting editorial review for notability, neutrality, and reliable citations before publication.',
+    });
+  }
+
+  // 10e. Batch 5 Inline Tags, Citations, Math, Typography & Navigation
+  if (key === 'citation needed span' || key === 'cn span' || key === 'trecho sem fonte') {
+    const claim = pickParam(call, ['1', 'text', 'texto'], 'Unsourced statement');
+    return `*${claim}*[[markdown-guide|^[citation needed]^]]`;
+  }
+
+  if (key === 'quantify' || key === 'quantificar' || key === 'quanto' || key === 'quanto?') {
+    return `[[markdown-guide|^[quantify]^]]`;
+  }
+
+  if (key === 'vague' || key === 'vago' || key === 'impreciso') {
+    return `[[markdown-guide|^[vague]^]]`;
+  }
+
+  if (key === 'update inline' || key === 'atualizar trecho' || key === 'desatualizado?') {
+    const dateVal = pickParam(call, ['date', 'data', '1']);
+    return dateVal
+      ? `[[markdown-guide|^[needs update (${dateVal})]^]]`
+      : `[[markdown-guide|^[needs update]^]]`;
+  }
+
+  if (key === 'webarchive' || key === 'arquivo web' || key === 'wayback') {
+    const rawUrl = pickParam(call, ['url', '1'], 'https://web.archive.org/');
+    const dateVal = pickParam(call, ['date', 'data', '2']);
+    const safeUrl = rawUrl.startsWith('http://') || rawUrl.startsWith('https://') ? rawUrl : `https://${rawUrl}`;
+    return dateVal
+      ? `[Archived](${safeUrl}) (${dateVal})`
+      : `[Archived](${safeUrl})`;
+  }
+
+  if (key === 'harvtxt' || key === 'harvard' || key === 'cita harv') {
+    const author = pickParam(call, ['1', 'author', 'autor'], 'Author');
+    const year = pickParam(call, ['2', 'year', 'ano'], '2025');
+    const p = pickParam(call, ['p', 'page', 'pagina', 'página', '3']);
+    const pp = pickParam(call, ['pp', 'pages', 'paginas', 'páginas']);
+    const pagePart = p ? `, p. ${p}` : pp ? `, pp. ${pp}` : '';
+    return `${author} (${year})${pagePart}`;
+  }
+
+  if (key === 'cite magazine' || key === 'citar magazine') {
+    const title = pickParam(call, ['title', 'titulo', 'título', '1'], 'Magazine Feature');
+    const mag = pickParam(call, ['magazine', 'revista', 'work', '2'], 'Magazine');
+    const author = pickParam(call, ['author', 'autor']);
+    const issue = pickParam(call, ['issue', 'numero', 'número', 'volume']);
+    const dateVal = pickParam(call, ['date', 'data', 'year', 'ano']);
+    const parts: string[] = [];
+    if (author) parts.push(`${author}.`);
+    parts.push(`"${title}"`);
+    parts.push(`— *${mag}*`);
+    if (issue) parts.push(`no. ${issue}`);
+    if (dateVal) parts.push(`(${dateVal})`);
+    return `<ref>${parts.join(' ')}</ref>`;
+  }
+
+  if (key === 'cite av media notes' || key === 'citar encarte' || key === 'liner notes') {
+    const title = pickParam(call, ['title', 'titulo', 'título', '1'], 'Liner Notes');
+    const artist = pickParam(call, ['artist', 'artista', 'author', 'autor']);
+    const publisher = pickParam(call, ['publisher', 'gravadora', 'label']);
+    const year = pickParam(call, ['year', 'ano', 'date', 'data']);
+    const parts: string[] = [];
+    if (artist) parts.push(`${artist}.`);
+    parts.push(`*${title}* [Media liner notes]`);
+    if (publisher) parts.push(`— ${publisher}`);
+    if (year) parts.push(`(${year})`);
+    return `<ref>${parts.join(' ')}</ref>`;
+  }
+
+  if (key === 'smallcaps' || key === 'versalete' || key === 'sc') {
+    return pickParam(call, ['1', 'text', 'texto'], 'BCE').toUpperCase();
+  }
+
+  if (key === 'e' || key === '10^' || key === 'notacao cientifica' || key === 'scientific notation') {
+    const exp = pickParam(call, ['1', 'exp'], '5').trim();
+    const coef = pickParam(call, ['2', 'coef', 'm']).trim();
+    const supMap: Record<string, string> = {
+      '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+      '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+      '-': '⁻', '+': '⁺',
+    };
+    const supExp = [...exp].map((ch) => supMap[ch] ?? `^${ch}^`).join('');
+    return coef ? `${coef} × 10${supExp}` : `10${supExp}`;
+  }
+
+  if (key === 'transl' || key === 'transliteracao' || key === 'romanizacao') {
+    const code = pickParam(call, ['1', 'lang'], 'ar');
+    const text = pickParam(call, ['2', 'text', 'texto'], 'Transliteration');
+    return `*${text}* (\`${code}-Latn\`)`;
+  }
+
+  if (key === 'respell' || key === 'pronuncia figurada') {
+    const respelled = pickParam(call, ['1', 'text', 'texto'], 'PRO-nun-see-AY-shən');
+    return `*${respelled}*`;
+  }
+
+  if (key === 'legend' || key === 'color box' || key === 'caixa de cor' || key === 'legenda cor') {
+    const color = pickParam(call, ['1', 'color', 'cor'], '#2563EB');
+    const label = pickParam(call, ['2', 'label', 'text', 'texto'], 'Category');
+    return `■ \`${color}\` **${label}**`;
+  }
+
+  if (key === 'main list' || key === 'lista principal') {
+    const targetSlug = pickParam(call, ['1', 'target', 'slug'], 'start');
+    const label = pickParam(call, ['2', 'label', 'title', 'titulo'], targetSlug);
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Hatnote · Main List',
+      body: `For a more comprehensive list, see [[${toWikiSlug(targetSlug)}|${label}]].`,
+    });
+  }
+
+  if (key === 'selfref' || key === 'autorreferencia' || key === 'nota wiki') {
+    const text = pickParam(call, ['1', 'text', 'texto'], 'For editing help, see [[markdown-guide|Markdown Guide]].');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Editorial Note',
+      body: text,
+    });
+  }
+
+  if (key === 'term' || key === 'defn' || key === 'glossario termo') {
+    const term = pickParam(call, ['1', 'term', 'termo'], 'Term');
+    const defn = pickParam(call, ['2', 'defn', 'definition', 'definicao', 'definição']);
+    return defn ? `**${term}** — ${defn}` : `**${term}**`;
+  }
+
+  // 10f. Batch 6 Wikipedia Notices, Talk Workflows, Citations & Helpers
+  if (key === 'unbalanced' || key === 'desequilibrado' || key === 'visao unilateral') {
+    const sec = pickParam(call, ['section', 'secao', 'seção', '1']);
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Balance & Neutrality',
+      title: sec
+        ? `"${sec}" may present an unbalanced view`
+        : 'This article may present an unbalanced view of the subject',
+      body: 'Please improve the balance of this entry by adding well-sourced viewpoints and context from reliable independent publications.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'fringe theories' || key === 'teorias marginais' || key === 'pseudociencia') {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Template · Fringe Theories',
+      title: 'May present fringe theories without mainstream scholarly context',
+      body: 'Fringe hypotheses should be clearly attributed and contextualized alongside prevailing scientific or academic consensus.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'cleanup rewrite' || key === 'reescrever' || key === 'reescrita completa') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'This entry needs a thorough rewrite to ensure encyclopedic clarity, structure, and verifiable citations.'
+    );
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Rewrite Needed',
+      title: 'This article or section may need to be rewritten',
+      body: reason,
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'time context' || key === 'contexto temporal' || key === 'anacronismo') {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Template · Temporal Context',
+      title: 'Contains relative time expressions ("currently", "recently")',
+      body: 'Replace relative phrasing with specific dates or years (`{{As of|2026|11}}`) so statements remain accurate over time.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'ai generated' || key === 'gerado por ia' || key === 'texto sintetico') {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Fact-Check Required',
+      title: 'This article may contain unverified synthetic text',
+      body: 'All claims, quotations, and cited URLs must be independently checked against reliable primary and secondary sources.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'undisclosed paid' || key === 'contribuicao remunerada' || key === 'edicao paga') {
+    const dateVal = pickParam(call, ['date', 'data']);
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Template · Editorial Transparency',
+      title: 'Possible undisclosed paid or promotional editing',
+      body: 'Review carefully for neutrality, promotional phrasing, and independent notability.',
+      meta: dateVal ? `Tagged: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'essay' || key === 'ensaio comunitario' || key === 'ensaio wiki') {
+    const author = pickParam(call, ['author', 'autor', '1'], 'Wiki Contributors');
+    const summary = pickParam(
+      call,
+      ['summary', 'resumo', '2'],
+      'This page is a community essay reflecting editorial advice rather than a formal policy.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: `Project Space · Community Essay`,
+      title: `Essay (${author})`,
+      body: summary,
+    });
+  }
+
+  if (key === 'supplement' || key === 'suplemento editorial') {
+    const policy = pickParam(call, ['policy', 'politica', '1']);
+    const text = pickParam(
+      call,
+      ['text', 'texto', '2'],
+      'Explanatory supplement providing practical guidance for an established wiki policy.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Editorial Supplement',
+      title: policy ? `Supplement to [[${toWikiSlug(policy)}|${policy}]]` : 'Policy & Guideline Supplement',
+      body: text,
+    });
+  }
+
+  if (key === 'high use' || key === 'alto uso' || key === 'predefinicao critica') {
+    const count = pickParam(call, ['count', '1'], 'many');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · High-Use Notice',
+      title: `High-use template (transcluded across ${count} pages)`,
+      body: 'Test edits carefully in a sandbox before modifying parameters or syntax here, as changes affect numerous articles.',
+    });
+  }
+
+  if (key === 'resolved' || key === 'resolvido' || key === 'concluido') {
+    const note = pickParam(call, ['note', 'nota', '1'], 'This discussion or editorial request has been resolved.');
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Talk · Resolved',
+      title: '✓ Resolved',
+      body: note,
+    });
+  }
+
+  if (key === 'non free' || key === 'fair use' || key === 'uso restrito') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'Short excerpt or media referenced under fair-use / restricted editorial commentary rationale.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Licensing · Fair Use Rationale',
+      title: 'Restricted / non-free material notice',
+      body: reason,
+    });
+  }
+
+  if (key === 'split portions' || key === 'desmembrar' || key === 'separar secao') {
+    const sec = pickParam(call, ['section', 'secao', 'seção', '1'], 'Selected section');
+    const target = pickParam(call, ['target', 'alvo', '2']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Template · Split Proposal',
+      title: `Proposed split of "${sec}"`,
+      body: target
+        ? `Consider moving "${sec}" into its own standalone article at [[${toWikiSlug(target)}|${target}]].`
+        : `Consider splitting "${sec}" into a dedicated standalone article to improve readability.`,
+    });
+  }
+
+  if (key === 'done' || key === 'feito') {
+    const custom = pickParam(call, ['1', 'text', 'texto']);
+    return `✓ **${custom || 'Done'}**`;
+  }
+
+  if (key === 'not done' || key === 'nao feito' || key === 'recusado') {
+    const custom = pickParam(call, ['1', 'text', 'texto']);
+    return `✗ **${custom || 'Not done'}**`;
+  }
+
+  if (key === 'doing' || key === 'fazendo' || key === 'em andamento') {
+    const custom = pickParam(call, ['1', 'text', 'texto']);
+    return `⏳ **${custom || 'Doing...'}**`;
+  }
+
+  if (key === 'edit protected' || key === 'pedido de edicao' || key === 'edit request') {
+    const change = pickParam(
+      call,
+      ['change', 'alteracao', '1'],
+      'Please apply the verified update described in this discussion.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Talk · Protected Edit Request',
+      title: 'Edit request on protected page',
+      body: change,
+    });
+  }
+
+  if (key === 'cite mailing list' || key === 'citar lista de discussao' || key === 'mailing list') {
+    const title = pickParam(call, ['title', 'titulo', 'título', '1'], 'Mailing List Post');
+    const author = pickParam(call, ['author', 'autor']);
+    const list = pickParam(call, ['list', 'lista', '2'], 'mailing-list');
+    const dateVal = pickParam(call, ['date', 'data', 'year', 'ano']);
+    const parts: string[] = [];
+    if (author) parts.push(`${author}.`);
+    parts.push(`"${title}"`);
+    parts.push(`[Mailing list: *${list}*]`);
+    if (dateVal) parts.push(`(${dateVal})`);
+    return `<ref>${parts.join(' ')}</ref>`;
+  }
+
+  if (key === 'cite preprint' || key === 'citar preprint' || key === 'preprint') {
+    const title = pickParam(call, ['title', 'titulo', 'título', '1'], 'Research Preprint');
+    const author = pickParam(call, ['author', 'autor']);
+    const server = pickParam(call, ['server', 'servidor'], 'arXiv');
+    const id = pickParam(call, ['id', 'codigo']);
+    const year = pickParam(call, ['year', 'ano', 'date', 'data']);
+    const parts: string[] = [];
+    if (author) parts.push(`${author}.`);
+    parts.push(`"${title}"`);
+    parts.push(`— *${server} Preprint*`);
+    if (id) parts.push(`\`${id}\``);
+    if (year) parts.push(`(${year})`);
+    return `<ref>${parts.join(' ')}</ref>`;
+  }
+
+  if (key === 'cite chapter' || key === 'citar capitulo' || key === 'capitulo livro') {
+    const chapter = pickParam(call, ['chapter', 'capitulo', 'capítulo', 'title', '1'], 'Chapter');
+    const book = pickParam(call, ['book', 'livro', 'work', '2'], 'Edited Volume');
+    const author = pickParam(call, ['author', 'autor']);
+    const pages = pickParam(call, ['pages', 'paginas', 'páginas', 'pp']);
+    const year = pickParam(call, ['year', 'ano']);
+    const parts: string[] = [];
+    if (author) parts.push(`${author}.`);
+    parts.push(`"${chapter}". In: *${book}*`);
+    if (pages) parts.push(`pp. ${pages}`);
+    if (year) parts.push(`(${year})`);
+    return `<ref>${parts.join(' ')}</ref>`;
+  }
+
+  if (key === 'cite constitution' || key === 'citar constituicao' || key === 'constituicao') {
+    const country = pickParam(call, ['country', 'pais', 'país', '1'], 'Constitution');
+    const article = pickParam(call, ['article', 'artigo', '2']);
+    const year = pickParam(call, ['year', 'ano', '3']);
+    const parts = [`*Constitution of ${country}*`];
+    if (article) parts.push(`— ${article}`);
+    if (year) parts.push(`(${year})`);
+    return `<ref>${parts.join(' ')}</ref>`;
+  }
+
+  if (key === 'harvp' || key === 'harvard paren') {
+    const author = pickParam(call, ['1', 'author', 'autor'], 'Author');
+    const year = pickParam(call, ['2', 'year', 'ano'], '2025');
+    const p = pickParam(call, ['p', 'page', 'pagina', 'página', '3']);
+    const pp = pickParam(call, ['pp', 'pages', 'paginas', 'páginas']);
+    const pagePart = p ? `, p. ${p}` : pp ? `, pp. ${pp}` : '';
+    return `(${author} ${year}${pagePart})`;
+  }
+
+  if (key === 'fl' || key === 'floruit' || key === 'ativo em') {
+    const start = pickParam(call, ['1'], '1300');
+    const end = pickParam(call, ['2']);
+    return end ? `*fl.* ${start}–${end}` : `*fl.* ${start}`;
+  }
+
+  if (key === 'reign' || key === 'reinado') {
+    const start = pickParam(call, ['1'], '1800');
+    const end = pickParam(call, ['2']);
+    return end ? `*r.* ${start}–${end}` : `*r.* ${start}`;
+  }
+
+  if (key === 'birth year' || key === 'ano nascimento') {
+    return `b. ${pickParam(call, ['1'], '1950')}`;
+  }
+
+  if (key === 'death year' || key === 'ano falecimento') {
+    return `d. ${pickParam(call, ['1'], '2020')}`;
+  }
+
+  if (key === 'increase' || key === 'alta') {
+    const extra = pickParam(call, ['1']);
+    return extra ? `▲ ${extra}` : '▲';
+  }
+
+  if (key === 'steady' || key === 'estavel') {
+    const extra = pickParam(call, ['1']);
+    return extra ? `▬ ${extra}` : '▬';
+  }
+
+  if (key === 'decrease' || key === 'queda') {
+    const extra = pickParam(call, ['1']);
+    return extra ? `▼ ${extra}` : '▼';
+  }
+
+  if (key === 'plusminus' || key === 'mais ou menos' || key === 'incerteza') {
+    const val = pickParam(call, ['1'], '10.0');
+    const err = pickParam(call, ['2'], '0.5');
+    const unit = pickParam(call, ['3', 'unit', 'unidade']);
+    return unit ? `${val} ± ${err} ${unit}` : `${val} ± ${err}`;
+  }
+
+  if (key === 'plainlist' || key === 'lista simples' || key === 'ubl') {
+    const items = call.orderedEntries.map((e) => e.value.trim()).filter(Boolean);
+    return items.join(' · ');
+  }
+
+  if (key === 'other people' || key === 'outras pessoas' || key === 'homonimo pessoa') {
+    const name = pickParam(call, ['1', 'name', 'nome'], 'this person');
+    const targetSlug = pickParam(call, ['2', 'target', 'slug'], 'start');
+    const label = pickParam(call, ['3', 'label', 'title', 'titulo'], `${name} (disambiguation)`);
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Hatnote · Other People',
+      body: `For other people named ${name}, see [[${toWikiSlug(targetSlug)}|${label}]].`,
+    });
+  }
+
+  // 10g. Batch 7 Administrative & Bureaucrat Action Templates
+  if (key === 'rfa' || key === 'pedido de administracao' || key === 'candidatura administrador') {
+    const candidate = pickParam(call, ['candidate', 'candidato', 'user', 'usuario', '1'], 'Sample Editor');
+    const nominator = pickParam(call, ['nominator', 'proponente', '2'], 'Self-nomination');
+    const status = pickParam(call, ['status', 'estado', '3'], 'Open');
+    const deadline = pickParam(call, ['deadline', 'prazo', '4'], '7 days');
+    const normStatus = normalizeTemplateKey(status);
+    const variant: TemplateBlockVariant = normStatus.includes('approv') || normStatus.includes('aprov')
+      ? 'success'
+      : normStatus.includes('declin') || normStatus.includes('recus') || normStatus.includes('fail')
+      ? 'alert'
+      : 'navigation';
+    return serializePredefinicaoBlock({
+      variant,
+      kicker: 'Bureaucrat Review · Request for Adminship (RfA)',
+      title: `RfA: ${candidate} (${status})`,
+      body: `Community review to grant Administrator (Sysop) permissions. Nominator: ${nominator}.`,
+      meta: `Status: ${status} · Closing: ${deadline}`,
+    });
+  }
+
+  if (key === 'rfb' || key === 'pedido de burocrata' || key === 'candidatura burocrata') {
+    const candidate = pickParam(call, ['candidate', 'candidato', 'user', 'usuario', '1'], 'Sample Admin');
+    const status = pickParam(call, ['status', 'estado', '2'], 'Open');
+    const deadline = pickParam(call, ['deadline', 'prazo', '3'], '7 days');
+    const normStatus = normalizeTemplateKey(status);
+    const variant: TemplateBlockVariant = normStatus.includes('approv') || normStatus.includes('aprov')
+      ? 'success'
+      : normStatus.includes('declin') || normStatus.includes('recus')
+      ? 'alert'
+      : 'navigation';
+    return serializePredefinicaoBlock({
+      variant,
+      kicker: 'Bureaucrat Review · Request for Bureaucracy (RfB)',
+      title: `RfB: ${candidate} (${status})`,
+      body: 'Community review for Bureaucrat permissions (user rights management, bot flags, and consensus closing).',
+      meta: `Status: ${status} · Closing: ${deadline}`,
+    });
+  }
+
+  if (key === 'user rights' || key === 'direitos atribuidos' || key === 'estatuto atribuido') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Editor');
+    const group = pickParam(call, ['group', 'grupo', 'flag', '2'], 'Autopatrolled');
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', 'admin', '3'], 'Bureaucracy');
+    const dateVal = pickParam(call, ['date', 'data', '4']);
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Bureaucrat Action · User Rights Granted',
+      title: `Rights granted to ${user}: ${group}`,
+      body: `The user group "${group}" has been assigned to ${user} following review by ${bureaucrat}.`,
+      meta: dateVal ? `Granted by ${bureaucrat} · ${dateVal}` : `Granted by ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'desysop' || key === 'remocao de estatuto' || key === 'direitos removidos') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Admin');
+    const group = pickParam(call, ['group', 'grupo', '2'], 'Administrator');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Voluntary resignation or administrative privilege removal.'
+    );
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', 'steward', '4'], 'Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Bureaucrat / Steward Action · Rights Removed',
+      title: `Removed "${group}" rights from ${user}`,
+      body: reason,
+      meta: `Executed by ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'renamed user' || key === 'usuario renomeado' || key === 'conta renomeada') {
+    const oldname = pickParam(call, ['oldname', 'antigo', '1'], 'OldUsername');
+    const newname = pickParam(call, ['newname', 'novo', '2'], 'NewUsername');
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', 'renamer', '3'], 'Bureaucracy');
+    const dateVal = pickParam(call, ['date', 'data', '4']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Bureaucrat Action · Account Rename',
+      title: `Account renamed: ${oldname} → ${newname}`,
+      body: `Attribution and edit history previously under "${oldname}" now belong to "${newname}".`,
+      meta: dateVal ? `Processed by ${bureaucrat} · ${dateVal}` : `Processed by ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'bot' || key === 'robo aprovado' || key === 'estatuto de robo') {
+    const operator = pickParam(call, ['operator', 'operador', '1'], 'Maintainer');
+    const purpose = pickParam(
+      call,
+      ['purpose', 'funcao', 'task', '2'],
+      'Automated maintenance, formatting, and link verification.'
+    );
+    const status = pickParam(call, ['status', 'estado', '3'], 'Approved');
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', '4'], 'Bureaucracy');
+    const variant: TemplateBlockVariant = normalizeTemplateKey(status).includes('approv') ? 'success' : 'info';
+    return serializePredefinicaoBlock({
+      variant,
+      kicker: `Bureaucrat Action · Bot Flag (${status})`,
+      title: `Automated Bot Account (Operator: ${operator})`,
+      body: purpose,
+      meta: `Flag status: ${status} · Approved by: ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'bureaucrat decision' || key === 'decisao burocrata' || key === 'desfecho burocrata') {
+    const outcome = pickParam(call, ['outcome', 'resultado', '1'], 'Approved by community consensus');
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', '2'], 'Bureaucracy');
+    const rationale = pickParam(
+      call,
+      ['rationale', 'justificativa', 'reason', '3'],
+      'Community participation and policy alignment were evaluated by an uninvolved bureaucrat.'
+    );
+    const dateVal = pickParam(call, ['date', 'data', '4']);
+    const normOutcome = normalizeTemplateKey(outcome);
+    const variant: TemplateBlockVariant =
+      normOutcome.includes('declin') || normOutcome.includes('recus') || normOutcome.includes('no consensus')
+        ? 'warning'
+        : 'success';
+    return serializePredefinicaoBlock({
+      variant,
+      kicker: 'Bureaucrat Closing Decision',
+      title: outcome,
+      body: rationale,
+      meta: dateVal ? `Closed by ${bureaucrat} · ${dateVal}` : `Closed by ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'bureaucrat tally' || key === 'apuracao burocrata') {
+    const support = pickParam(call, ['support', 'apoio', '1'], '10');
+    const oppose = pickParam(call, ['oppose', 'discordo', '2'], '0');
+    const neutral = pickParam(call, ['neutral', 'neutro', '3'], '0');
+    const result = pickParam(call, ['result', 'resultado', '4'], 'Consensus met');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Bureaucrat Tally',
+      title: result,
+      body: `✓ Support: **${support}** · ✗ Oppose: **${oppose}** · • Neutral: **${neutral}**`,
+    });
+  }
+
+  if (key === 'unblock' || key === 'pedido de desbloqueio') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'I request administrative review of this block.'
+    );
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Uninvolved administrator');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Administration · Unblock Appeal',
+      title: 'Pending Unblock Request',
+      body: reason,
+      meta: `Awaiting review by: ${admin}`,
+    });
+  }
+
+  if (key === 'unblock reviewed' || key === 'desbloqueio analisado') {
+    const decision = pickParam(call, ['decision', 'decisao', '1'], 'Declined');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Reviewed by an uninvolved administrator.'
+    );
+    const isAccepted =
+      normalizeTemplateKey(decision).includes('accept') ||
+      normalizeTemplateKey(decision).includes('aceit') ||
+      normalizeTemplateKey(decision).includes('approv');
+    return serializePredefinicaoBlock({
+      variant: isAccepted ? 'success' : 'alert',
+      kicker: 'Administrative Verdict · Unblock Request',
+      title: `Unblock Appeal: ${decision}`,
+      body: reason,
+      meta: `Reviewed by: ${admin}`,
+    });
+  }
+
+  if (key === 'range block' || key === 'bloqueio de faixa' || key === 'anonblock') {
+    const range = pickParam(call, ['range', 'faixa', 'ip', '1'], 'Shared IP range');
+    const duration = pickParam(call, ['duration', 'duracao', '2'], '72 hours');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '4'],
+      'Temporary range block preventing persistent anonymous disruption.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administration · IP Range Block',
+      title: `Range Blocked: ${range} (${duration})`,
+      body: reason,
+      meta: `Issued by: ${admin}`,
+    });
+  }
+
+  if (key === 'topic ban' || key === 'restricao de topico' || key === 'proibicao de edicao') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Editor');
+    const topic = pickParam(call, ['topic', 'topico', 'scope', '2'], 'Designated subject area');
+    const duration = pickParam(call, ['duration', 'duracao', '3'], '6 months');
+    const authority = pickParam(call, ['authority', 'autoridade', 'admin', '4'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administrative Sanction · Topic Restriction',
+      title: `Topic Ban: ${user} — ${topic}`,
+      body: `This account is restricted from editing pages or discussions related to "${topic}".`,
+      meta: `Duration: ${duration} · Enforced by: ${authority}`,
+    });
+  }
+
+  if (key === 'sockpuppet' || key === 'fantoche' || key === 'spi') {
+    const master = pickParam(call, ['master', 'mestre', '1'], 'MasterAccount');
+    const status = pickParam(call, ['status', 'estado', '2'], 'Confirmed');
+    const checkuser = pickParam(call, ['checkuser', 'admin', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: `Sockpuppet Investigation · ${status}`,
+      title: `${status} sockpuppet of [[user-${toWikiSlug(master)}|${master}]]`,
+      body: 'Abusive multiple accounts used to evade blocks or manipulate consensus are prohibited.',
+      meta: `Verified by: ${checkuser}`,
+    });
+  }
+
+  if (key === 'checkuser' || key === 'verificacao de contas') {
+    const caseName = pickParam(call, ['case', 'caso', '1'], 'Account Verification Case');
+    const result = pickParam(call, ['result', 'resultado', '2'], 'Confirmed');
+    const checkuser = pickParam(call, ['checkuser', 'verificador', '3'], 'CheckUser');
+    const dateVal = pickParam(call, ['date', 'data', '4']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'CheckUser Technical Investigation',
+      title: `${caseName}: ${result}`,
+      body: `Technical account-correlation review concluded with finding: **${result}**.`,
+      meta: dateVal ? `CheckUser: ${checkuser} · ${dateVal}` : `CheckUser: ${checkuser}`,
+    });
+  }
+
+  if (key === 'oversight' || key === 'supressao de revisao' || key === 'revdel') {
+    const revisions = pickParam(call, ['revisions', 'revisoes', '1'], 'Selected revisions');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Removed non-public personal data, legal risk, or severe policy violation.'
+    );
+    const officer = pickParam(call, ['officer', 'admin', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Oversight / Revision Deletion',
+      title: `Hidden from public log: ${revisions}`,
+      body: reason,
+      meta: `Action by: ${officer}`,
+    });
+  }
+
+  if (key === 'compromised' || key === 'conta comprometida') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const dateVal = pickParam(call, ['date', 'data', '2']);
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Emergency Security Lock',
+      title: 'Account Locked — Suspected Compromise',
+      body: 'This account has been temporarily locked by administrators to prevent unauthorized edits until ownership is verified.',
+      meta: dateVal ? `Locked by ${admin} · ${dateVal}` : `Locked by ${admin}`,
+    });
+  }
+
+  if (key === 'pp semi' || key === 'semiprotecao') {
+    const duration = pickParam(call, ['duration', 'duracao', '1'], 'Indefinite');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Semi-protected against unregistered or newly created accounts due to persistent vandalism.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Protection · Semi-Protected',
+      title: `Semi-protected (${duration})`,
+      body: reason,
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'pp dispute' || key === 'protecao total') {
+    const duration = pickParam(call, ['duration', 'duracao', '1'], '1 week');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Protection · Full Protection (Dispute)',
+      title: `Fully protected during content dispute (${duration})`,
+      body: 'Editing is restricted to administrators until editors reach consensus on the talk page.',
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'pp move' || key === 'protecao contra movimentacao') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'This page is move-protected to prevent unauthorized title changes or page-move vandalism.'
+    );
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Protection · Move Protected',
+      title: 'Title move-protected by Administration',
+      body: reason,
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'pp create' || key === 'protecao contra criacao' || key === 'salted') {
+    const title = pickParam(call, ['title', 'titulo', '1'], 'This title');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Creation of this page is restricted because previously deleted material was repeatedly recreated.'
+    );
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Protection · Creation Protected (Salted)',
+      title: `Creation restricted: ${title}`,
+      body: reason,
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'pp cascade' || key === 'protecao em cascata') {
+    const source = pickParam(call, ['source', 'origem', '1'], 'start');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Protection · Cascade Protected',
+      title: 'Protected via cascading protection',
+      body: `This resource is automatically protected because it is transcluded in [[${toWikiSlug(source)}|${source}]].`,
+      meta: `Managed by: ${admin}`,
+    });
+  }
+
+  if (key === 'editnotice' || key === 'aviso de edicao') {
+    const title = pickParam(call, ['title', 'titulo', '1'], 'Administrative Editnotice');
+    const instruction = pickParam(
+      call,
+      ['instruction', 'instrucao', 'text', '2'],
+      'Please verify all claims with reliable independent sources before saving edits.'
+    );
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'System · Editnotice',
+      title,
+      body: instruction,
+      meta: `Configured by: ${admin}`,
+    });
+  }
+
+  if (key === 'drv' || key === 'revisao de eliminacao') {
+    const page = pickParam(call, ['page', 'pagina', '1'], 'sample-article');
+    const decision = pickParam(call, ['decision', 'decisao', '2'], 'Under administrative review');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Evaluating prior deletion closure and newly submitted sources.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Administration · Deletion Review (DRV)',
+      title: `Deletion Review for [[${toWikiSlug(page)}|${page}]]: ${decision}`,
+      body: reason,
+    });
+  }
+
+  if (key === 'prod' || key === 'eliminacao semirrapida' || key === 'esr') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'Article lacks independent reliable sources establishing encyclopedic notability.'
+    );
+    const deadline = pickParam(call, ['deadline', 'prazo', '2'], '7 days');
+    const nominator = pickParam(call, ['nominator', 'proponente', '3'], 'Editor');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Deletion · Proposed Deletion (PROD / ESR)',
+      title: `Proposed for deletion (Window: ${deadline})`,
+      body: reason,
+      meta: `Nominated by: ${nominator} · Remove only if objection is explained`,
+    });
+  }
+
+  if (key === 'afd top' || key === 'resultado pe' || key === 'encerramento administrativo') {
+    const result = pickParam(call, ['result', 'resultado', '1'], 'Keep');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const rationale = pickParam(
+      call,
+      ['rationale', 'justificativa', 'reason', '3'],
+      'Closed according to policy-based consensus in the deletion debate.'
+    );
+    const normRes = normalizeTemplateKey(result);
+    const variant: TemplateBlockVariant = normRes.includes('delet') || normRes.includes('elimin')
+      ? 'alert'
+      : normRes.includes('keep') || normRes.includes('mant')
+      ? 'success'
+      : 'info';
+    return serializePredefinicaoBlock({
+      variant,
+      kicker: 'Administrative Verdict · Deletion Debate',
+      title: `Result: ${result}`,
+      body: rationale,
+      meta: `Closed by: ${admin}`,
+    });
+  }
+
+  if (key === 'speedy declined' || key === 'er recusada') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'Speedy deletion criterion not met; use standard consensus discussion if deletion is still sought.'
+    );
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Administration · Speedy Deletion Declined',
+      title: 'Speedy deletion nomination declined',
+      body: reason,
+      meta: `Reviewed by: ${admin}`,
+    });
+  }
+
+  if (key === 'ani notice' || key === 'notificacao an' || key === 'pedidos a administradores') {
+    const section = pickParam(call, ['section', 'secao', '1'], 'Administrative incident review');
+    const initiator = pickParam(call, ['initiator', 'autor', '2'], 'Collaborator');
+    const thread = pickParam(call, ['thread', 'pagina', '3'], 'start');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Noticeboard Notification · ANI',
+      title: `Noticeboard thread opened: "${section}"`,
+      body: `${initiator} opened an administrative noticeboard discussion referencing your edits at [[${toWikiSlug(thread)}|Administrators Noticeboard]].`,
+    });
+  }
+
+  if (key === 'uw 3rr' || key === 'aviso guerra de edicoes') {
+    const page = pickParam(call, ['page', 'pagina', '1'], 'start');
+    const admin = pickParam(call, ['admin', 'administrador', '2']);
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administrative Warning · Edit Warring (3RR)',
+      title: `Stop edit warring on [[${toWikiSlug(page)}|${page}]]`,
+      body: 'Repeatedly reverting edits violates the Three-Revert Rule and consensus policy. Discuss changes on the talk page or risk an administrative block.',
+      meta: admin ? `Issued by: ${admin}` : undefined,
+    });
+  }
+
+  if (key === 'arbcom' || key === 'comite de arbitragem' || key === 'sancao arbitral') {
+    const caseTitle = pickParam(call, ['case', 'caso', '1'], 'Arbitration Case');
+    const sanction = pickParam(
+      call,
+      ['sanction', 'sancao', '2'],
+      'Discretionary administrative sanctions are active for this topic.'
+    );
+    const authority = pickParam(call, ['authority', 'autoridade', '3'], 'Arbitration Committee');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Arbitration Committee Ruling',
+      title: caseTitle,
+      body: sanction,
+      meta: `Enforced by: ${authority}`,
+    });
+  }
+
+  if (
+    key === 'admin userbox' ||
+    key === 'sysop' ||
+    key === 'bureaucrat' ||
+    key === 'steward' ||
+    key === 'burocrata' ||
+    key === 'eliminador' ||
+    key === 'reversor' ||
+    key === 'autorrevisor'
+  ) {
+    const defaultRole =
+      key === 'bureaucrat' || key === 'burocrata'
+        ? 'Bureaucrat'
+        : key === 'steward'
+        ? 'Steward'
+        : key === 'eliminador'
+        ? 'Eliminator'
+        : key === 'reversor'
+        ? 'Rollbacker'
+        : key === 'autorrevisor'
+        ? 'Autopatrolled'
+        : 'Administrator (Sysop)';
+    const role = pickParam(call, ['role', 'cargo', '1'], defaultRole);
+    const user = pickParam(call, ['user', 'usuario', '2']);
+    const since = pickParam(call, ['since', 'desde', '3'], '2026');
+    const scope = pickParam(call, ['scope', 'escopo', '4'], 'Administrative & editorial governance');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Wiki Credential · User Role',
+      title: user ? `${user} — ${role}` : role,
+      body: scope,
+      meta: `Active since: ${since}`,
+    });
+  }
+
+  if (key === 'interface admin' || key === 'administrador de interface') {
+    const component = pickParam(call, ['component', 'componente', '1'], 'Sitewide interface resource');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Interface Administrator');
+    const note = pickParam(
+      call,
+      ['note', 'nota', '3'],
+      'Changes to sitewide CSS, scripts, or UI templates affect all wiki pages.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Interface Administrator Resource',
+      title: component,
+      body: note,
+      meta: `Maintained by: ${admin}`,
+    });
+  }
+
+  if (key === 'admin action' || key === 'acao administrativa') {
+    const action = pickParam(call, ['action', 'acao', '1'], 'Administrative action');
+    const target = pickParam(call, ['target', 'alvo', '2'], 'start');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '4'],
+      'Executed in accordance with wiki governance policies.'
+    );
+    const dateVal = pickParam(call, ['date', 'data', '5']);
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Governance Log · Official Action',
+      title: `${action} → [[${toWikiSlug(target)}|${target}]]`,
+      body: reason,
+      meta: dateVal ? `Officer: ${admin} · ${dateVal}` : `Officer: ${admin}`,
+    });
+  }
+
+  // 10h. Batch 8 Extended Administrative, Bureaucrat, Steward, Protection & Moderation Templates
+  if (key === 'global lock' || key === 'bloqueio global' || key === 'steward action') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'ExampleUser');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Cross-wiki policy violations or emergency security lock.'
+    );
+    const steward = pickParam(call, ['steward', 'admin', '3'], 'Steward');
+    const dateVal = pickParam(call, ['date', 'data', '4']);
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Steward Action · Global Account Lock',
+      title: `Globally Locked: ${user}`,
+      body: reason,
+      meta: dateVal ? `Steward: ${steward} · ${dateVal}` : `Steward: ${steward}`,
+    });
+  }
+
+  if (key === 'sul' || key === 'conta global' || key === 'usurp') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Editor');
+    const homewiki = pickParam(call, ['homewiki', 'origem', '2'], 'Primary Wiki');
+    const status = pickParam(call, ['status', 'estado', '3'], 'Unified globally');
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', '4'], 'Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Bureaucrat / Steward · Unified Login (SUL)',
+      title: `Global Account: ${user} (${status})`,
+      body: `Single User Login status verified across wikis (Home wiki: ${homewiki}).`,
+      meta: `Processed by: ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'usurp request' || key === 'pedido de usurpacao') {
+    const target = pickParam(call, ['target', 'alvo', '1'], 'DesiredName');
+    const requester = pickParam(call, ['requester', 'solicitante', '2'], 'CurrentName');
+    const status = pickParam(call, ['status', 'estado', '3'], 'Pending bureaucrat review');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Bureaucrat Queue · Account Usurpation',
+      title: `Usurpation Request: "${target}" ← ${requester}`,
+      body: `Requested transfer of dormant account name "${target}" to active contributor ${requester}.`,
+      meta: `Status: ${status}`,
+    });
+  }
+
+  if (key === 'permreq' || key === 'pedido de estatuto' || key === 'pedido de permissao') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Editor');
+    const right = pickParam(call, ['right', 'estatuto', 'group', '2'], 'Autopatrolled');
+    const status = pickParam(call, ['status', 'estado', '3'], 'Pending');
+    const reviewer = pickParam(call, ['reviewer', 'admin', 'burocrata', '4'], 'Administration');
+    const normStatus = normalizeTemplateKey(status);
+    const variant: TemplateBlockVariant =
+      normStatus.includes('done') || normStatus.includes('approv') || normStatus.includes('conced')
+        ? 'success'
+        : normStatus.includes('declin') || normStatus.includes('negad')
+        ? 'alert'
+        : 'navigation';
+    return serializePredefinicaoBlock({
+      variant,
+      kicker: 'Permissions Request · PermReq',
+      title: `${user} — Requested: ${right} (${status})`,
+      body: `Evaluation of account history and policy familiarity for "${right}" user right.`,
+      meta: `Reviewer: ${reviewer}`,
+    });
+  }
+
+  if (
+    key === 'template editor' ||
+    key === 'file mover' ||
+    key === 'event coordinator' ||
+    key === 'massmessage sender' ||
+    key === 'editor de predefinicoes' ||
+    key === 'movedor de arquivos'
+  ) {
+    const defaultRight =
+      key === 'file mover' || key === 'movedor de arquivos'
+        ? 'File Mover'
+        : key === 'event coordinator'
+        ? 'Event Coordinator'
+        : key === 'massmessage sender'
+        ? 'MassMessage Sender'
+        : 'Template Editor';
+    const user = pickParam(call, ['user', 'usuario', '1']);
+    const right = pickParam(call, ['right', 'cargo', '2'], defaultRight);
+    const since = pickParam(call, ['since', 'desde', '3'], '2026');
+    const scope = pickParam(call, ['scope', 'escopo', '4'], 'Authorized technical maintenance');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Wiki Credential · Specialized Right',
+      title: user ? `${user} — ${right}` : right,
+      body: scope,
+      meta: `Active since: ${since}`,
+    });
+  }
+
+  if (key === 'bureaucrat note' || key === 'nota burocrata' || key === 'clerk note') {
+    const note = pickParam(call, ['note', 'nota', '1'], 'Procedural verification completed.');
+    const clerk = pickParam(call, ['clerk', 'bureaucrat', 'burocrata', '2'], 'Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Bureaucrat / Clerk Procedural Note',
+      body: note,
+      meta: `Noted by: ${clerk}`,
+    });
+  }
+
+  if (key === 'snow' || key === 'bola de neve' || key === 'encerramento rapido') {
+    const outcome = pickParam(call, ['outcome', 'resultado', '1'], 'Closed early under Snowball Clause');
+    const admin = pickParam(call, ['admin', 'bureaucrat', 'burocrata', '2'], 'Bureaucracy');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Outcome is clear beyond reasonable doubt without prolonging debate.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Early Closure · Snowball Clause (WP:SNOW)',
+      title: outcome,
+      body: reason,
+      meta: `Closed by: ${admin}`,
+    });
+  }
+
+  if (key === 'withdrawn' || key === 'retirado' || key === 'pedido retirado') {
+    const by = pickParam(call, ['by', 'por', '1'], 'Nominator');
+    const dateVal = pickParam(call, ['date', 'data', '2']);
+    const note = pickParam(call, ['note', 'nota', '3'], 'Discussion closed as voluntarily withdrawn.');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Procedural Close · Withdrawn',
+      title: `Withdrawn by ${by}`,
+      body: note,
+      meta: dateVal ? `Closed: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'extended' || key === 'prorrogacao' || key === 'prorrogado') {
+    const duration = pickParam(call, ['duration', 'duracao', '1'], '7 days');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Extended to allow fuller community participation before final close.'
+    );
+    const officer = pickParam(call, ['officer', 'admin', 'bureaucrat', '3'], 'Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Consensus Extension',
+      title: `Discussion extended by ${duration}`,
+      body: reason,
+      meta: `Extended by: ${officer}`,
+    });
+  }
+
+  if (key === 'bot trial' || key === 'teste de robo' || key === 'brfa') {
+    const operator = pickParam(call, ['operator', 'operador', '1'], 'Maintainer');
+    const edits = pickParam(call, ['edits', 'edicoes', '2'], '50 edits');
+    const duration = pickParam(call, ['duration', 'duracao', '3'], '7 days');
+    const task = pickParam(call, ['task', 'funcao', '4'], 'Supervised automated edits');
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', '5'], 'Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Bureaucrat / BAG · Bot Trial Approved',
+      title: `Bot Trial: ${edits} / ${duration} (Operator: ${operator})`,
+      body: task,
+      meta: `Authorized by: ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'bot revoked' || key === 'remocao de robo' || key === 'deflagged') {
+    const bot = pickParam(call, ['bot', 'robo', '1'], 'SampleBot');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Extended inactivity or operator retirement.'
+    );
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', '3'], 'Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Bureaucrat Action · Bot Flag Revoked',
+      title: `Bot Flag Removed: ${bot}`,
+      body: reason,
+      meta: `Processed by: ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'emergency desysop' || key === 'desnomeacao emergencial') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Admin');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Elevated tools suspended pending urgent security or arbitration review.'
+    );
+    const authority = pickParam(call, ['authority', 'autoridade', '3'], 'Steward / Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Urgent Action · Emergency Desysop',
+      title: `Emergency privilege suspension: ${user}`,
+      body: reason,
+      meta: `Authority: ${authority}`,
+    });
+  }
+
+  if (key === 'pp extended' || key === 'protecao estendida' || key === 'ecp') {
+    const duration = pickParam(call, ['duration', 'duracao', '1'], 'Indefinite');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Extended-confirmed protection active.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Protection · Extended Confirmed (30/500)',
+      title: `Extended-confirmed protected (${duration})`,
+      body: reason,
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'pp template' || key === 'protecao de predefinicao') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Protected to prevent accidental breakage across transcluding pages.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Protection · Template Protected',
+      title: 'High-risk template protection active',
+      body: reason,
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'pp pc' || key === 'alteracoes pendentes' || key === 'revisao pendente') {
+    const level = pickParam(call, ['level', 'nivel', '1'], 'Level 1');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Pending edits require reviewer verification before publication.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: `Protection · Pending Changes (${level})`,
+      title: 'Pending changes review enabled',
+      body: reason,
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'wmf legal' || key === 'office action' || key === 'acao legal') {
+    const ticket = pickParam(call, ['ticket', 'referencia', '1'], 'Office Compliance Ticket');
+    const action = pickParam(call, ['action', 'acao', '2'], 'Administrative office protection active.');
+    const dateVal = pickParam(call, ['date', 'data', '3']);
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Official / Legal Compliance Action',
+      title: `${ticket}: ${action}`,
+      body: 'Do not revert or recreate suppressed material covered by this official action without authorization.',
+      meta: dateVal ? `Recorded: ${dateVal}` : undefined,
+    });
+  }
+
+  if (key === 'abusefilter' || key === 'filtro de edicoes' || key === 'edit filter') {
+    const filter = pickParam(call, ['filter', 'filtro', '1'], 'Automated Edit Filter');
+    const action = pickParam(call, ['action', 'acao', '2'], 'Warn & Tag');
+    const maintainer = pickParam(call, ['maintainer', 'admin', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: `System · Edit Filter (${action})`,
+      title: filter,
+      body: `Automated filter rule configured with action **${action}**. Report false positives to an Edit Filter Manager.`,
+      meta: `Maintainer: ${maintainer}`,
+    });
+  }
+
+  if (key === 'blacklist' || key === 'lista negra' || key === 'title blacklist') {
+    const entry = pickParam(call, ['entry', 'padrao', '1'], 'Pattern entry');
+    const scope = pickParam(call, ['scope', 'escopo', '2'], 'SpamBlacklist');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: `System · ${scope}`,
+      title: `Blocked entry: \`${entry}\``,
+      body: `Additions matching \`${entry}\` are blocked by ${scope}.`,
+      meta: `Managed by: ${admin}`,
+    });
+  }
+
+  if (key === 'nuke' || key === 'eliminacao em massa') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'TargetAccount');
+    const count = pickParam(call, ['count', 'quantidade', '2'], 'Multiple pages');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '4'],
+      'Batch removal of mass-created policy-violating pages.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administration · Mass Deletion (Special:Nuke)',
+      title: `Nuked ${count} created by ${user}`,
+      body: reason,
+      meta: `Executed by: ${admin}`,
+    });
+  }
+
+  if (key === 'imported' || key === 'importado' || key === 'historico importado') {
+    const source = pickParam(call, ['source', 'origem', '1'], 'External MediaWiki source');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const dateVal = pickParam(call, ['date', 'data', '3']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Attribution · Transwiki Import',
+      title: `Revision history imported from ${source}`,
+      body: 'Original contributor attribution and edit timestamps were preserved via Special:Import.',
+      meta: dateVal ? `Imported by ${admin} · ${dateVal}` : `Imported by ${admin}`,
+    });
+  }
+
+  if (key === 'undeleted' || key === 'restaurado' || key === 'pagina restaurada') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'Restored by administrator following review.'
+    );
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const dateVal = pickParam(call, ['date', 'data', '3']);
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Administration · Page Undeleted',
+      title: 'Previously deleted revisions restored',
+      body: reason,
+      meta: dateVal ? `Restored by ${admin} · ${dateVal}` : `Restored by ${admin}`,
+    });
+  }
+
+  if (key === 'draftified' || key === 'movido para rascunho') {
+    const from = pickParam(call, ['from', 'origem', '1'], 'Mainspace entry');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Moved to draft incubation until notability and sourcing standards are met.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Administration · Draftified',
+      title: `Moved from "${from}" to Draft space`,
+      body: reason,
+      meta: `Action by: ${admin}`,
+    });
+  }
+
+  if (key === 'histmerge done' || key === 'fusao de historico concluida') {
+    const source = pickParam(call, ['source', 'origem', '1'], 'source-page');
+    const target = pickParam(call, ['target', 'alvo', '2'], 'start');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Administration · History Merge Completed',
+      title: `Merged history: [[${toWikiSlug(source)}|${source}]] → [[${toWikiSlug(target)}|${target}]]`,
+      body: 'Cut-and-paste edit histories have been unified to preserve chronological attribution.',
+      meta: `Merged by: ${admin}`,
+    });
+  }
+
+  if (key === 'rfd' || key === 'eliminacao de redirecionamento') {
+    const target = pickParam(call, ['target', 'alvo', '1'], 'start');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Evaluate whether this redirect should be kept, retargeted, or deleted.'
+    );
+    const nominator = pickParam(call, ['nominator', 'proponente', '3'], 'Editor');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Deletion Discussion · Redirects (RfD)',
+      title: `Redirect to [[${toWikiSlug(target)}|${target}]] under discussion`,
+      body: reason,
+      meta: `Nominated by: ${nominator}`,
+    });
+  }
+
+  if (key === 'ffd' || key === 'eliminacao de arquivo') {
+    const file = pickParam(call, ['file', 'arquivo', '1'], 'MediaFile');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Reviewing licensing compliance and encyclopedic usage.'
+    );
+    const nominator = pickParam(call, ['nominator', 'proponente', '3'], 'Editor');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Deletion Discussion · Files (FfD)',
+      title: `File nominated: ${file}`,
+      body: reason,
+      meta: `Nominated by: ${nominator}`,
+    });
+  }
+
+  if (key === 'cfd' || key === 'eliminacao de categoria') {
+    const category = pickParam(call, ['category', 'categoria', '1'], 'Target Category');
+    const proposal = pickParam(call, ['proposal', 'proposta', '2'], 'Rename / Merge');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Aligning category taxonomy with wiki conventions.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: `Discussion · Categories (CfD — ${proposal})`,
+      title: `Category:${category}`,
+      body: reason,
+    });
+  }
+
+  if (key === 'tfd' || key === 'eliminacao de predefinicao') {
+    const template = pickParam(call, ['template', 'predefinicao', '1'], 'Template');
+    const proposal = pickParam(call, ['proposal', 'proposta', '2'], 'Merge / Delete');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Evaluating redundancy and maintainability.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: `Discussion · Templates (TfD — ${proposal})`,
+      title: template,
+      body: reason,
+    });
+  }
+
+  if (key === 'mfd' || key === 'eliminacao diversa') {
+    const page = pickParam(call, ['page', 'pagina', '1'], 'Project Page');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Reviewing retention of non-article project page.'
+    );
+    const nominator = pickParam(call, ['nominator', 'proponente', '3'], 'Editor');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Deletion Discussion · Miscellany (MfD)',
+      title: `Nominated page: ${page}`,
+      body: reason,
+      meta: `Nominated by: ${nominator}`,
+    });
+  }
+
+  if (key === 'community ban' || key === 'banimento comunitario' || key === 'indefblock') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'ExampleUser');
+    const consensus = pickParam(call, ['consensus', 'consenso', '2'], 'Community Consensus');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Governance · Community Ban',
+      title: `${user} is banned from editing`,
+      body: `This account is subject to an indefinite sitewide ban enacted by ${consensus}.`,
+      meta: `Recorded by: ${admin}`,
+    });
+  }
+
+  if (key === 'partial block' || key === 'bloqueio parcial') {
+    const scope = pickParam(call, ['scope', 'escopo', '1'], 'Designated pages');
+    const duration = pickParam(call, ['duration', 'duracao', '2'], '1 month');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '4'],
+      'Targeted partial block while full site editing remains permitted.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: `Administration · Partial Block (${duration})`,
+      title: `Restricted scope: ${scope}`,
+      body: reason,
+      meta: `Issued by: ${admin}`,
+    });
+  }
+
+  if (key === 'talk page access revoked' || key === 'acesso discussao revogado' || key === 'email revoked') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Talk page / email access disabled due to continued abuse while blocked.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administration · Appeal Access Revoked',
+      title: 'Talk page & email access revoked',
+      body: reason,
+      meta: `Executed by: ${admin}`,
+    });
+  }
+
+  if (key === 'blocked proxy' || key === 'proxy aberto' || key === 'vpn block') {
+    const ip = pickParam(call, ['ip', '1'], 'Proxy / Host IP');
+    const duration = pickParam(call, ['duration', 'duracao', '2'], '1 year');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Network Policy · Open Proxy / VPN Block',
+      title: `Proxy / Exit Node Blocked: ${ip} (${duration})`,
+      body: 'Editing from open proxies, anonymous VPNs, or web-hosting relays is disabled to prevent abuse.',
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'username blocked' || key === 'nome improprio' || key === 'softblock') {
+    const username = pickParam(call, ['username', 'usuario', '1'], 'This username');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Username Policy · Soft Block',
+      title: `Username requires change: ${username}`,
+      body: 'Shared, organizational, promotional, or misleading usernames are not permitted. Request a rename or create a personal account.',
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === '1rr' || key === 'uma reversao' || key === 'ds 1rr') {
+    const page = pickParam(call, ['page', 'pagina', '1'], 'start');
+    const authority = pickParam(call, ['authority', 'autoridade', '2'], 'Administration');
+    const duration = pickParam(call, ['duration', 'duracao', '3'], 'Indefinite');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Discretionary Sanction · 1RR Active',
+      title: `One-Revert Rule (1RR) enforced on [[${toWikiSlug(page)}|${page}]]`,
+      body: 'Editors may not perform more than one revert within 24 hours on this page; discuss disputes on the talk page.',
+      meta: `Authority: ${authority} · Duration: ${duration}`,
+    });
+  }
+
+  if (key === 'copyvio revdel' || key === 'limpeza vda') {
+    const revisions = pickParam(call, ['revisions', 'revisoes', '1'], 'Specified revisions');
+    const source = pickParam(call, ['source', 'fonte', '2'], 'External copyrighted work');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Copyright & RevDel Action',
+      title: `Copyrighted revisions queued/hidden: ${revisions}`,
+      body: `Infringing material matching "${source}" must be scrubbed from public revision history.`,
+      meta: `Officer: ${admin}`,
+    });
+  }
+
+  if (key === 'suppressed' || key === 'usuario ocultado' || key === 'hideuser') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'Username suppressed from public logs under Oversight policy.'
+    );
+    const officer = pickParam(call, ['officer', 'steward', '2'], 'Oversight');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Oversight / Steward · HideUser',
+      title: 'Username Suppressed from Public Logs',
+      body: reason,
+      meta: `Executed by: ${officer}`,
+    });
+  }
+
+  // 10i. Batch 9 Specialized Bureaucrat, Steward, CheckUser, Arbitration & Admin Tools
+  if (key === 'global sysop' || key === 'administrador global' || key === 'global rollback') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Global Sysop');
+    const action = pickParam(call, ['action', 'acao', '2'], 'Cross-wiki maintenance action');
+    const wiki = pickParam(call, ['wiki', 'projeto', '3'], 'Local Wiki');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Steward / Global Role Action',
+      title: `${user} — ${action}`,
+      body: `Cross-wiki administrative or rollback intervention executed on ${wiki}.`,
+    });
+  }
+
+  if (key === 'global rename' || key === 'renomeacao global' || key === 'centralauth') {
+    const oldname = pickParam(call, ['oldname', 'antigo', '1'], 'LegacyName');
+    const newname = pickParam(call, ['newname', 'novo', '2'], 'UnifiedName');
+    const steward = pickParam(call, ['steward', 'renamer', '3'], 'Global Renamer');
+    const reason = pickParam(call, ['reason', 'motivo', '4'], 'User rename request');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'CentralAuth · Global Account Rename',
+      title: `${oldname} → ${newname}`,
+      body: `Global account renamed across connected projects (${reason}).`,
+      meta: `Processed by: ${steward}`,
+    });
+  }
+
+  if (key === 'vanished user' || key === 'usuario desaparecido' || key === 'conta encerrada') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Vanished user');
+    const officer = pickParam(call, ['officer', 'bureaucrat', 'steward', '2'], 'Bureaucracy');
+    const dateVal = pickParam(call, ['date', 'data', '3']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Bureaucrat / Steward · Right to Vanish',
+      title: `Account Retired (${user})`,
+      body: 'This contributor has exercised the courtesy right to vanish. Former personal pages have been retired.',
+      meta: dateVal ? `Processed by ${officer} · ${dateVal}` : `Processed by ${officer}`,
+    });
+  }
+
+  if (key === 'inactive admin' || key === 'administrador inativo' || key === 'aviso inatividade') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Admin');
+    const months = pickParam(call, ['months', 'meses', '2'], '12 months');
+    const deadline = pickParam(call, ['deadline', 'prazo', '3'], '30 days');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Bureaucrat Review · Inactivity Desysop Notice',
+      title: `Inactivity notice for ${user} (${months})`,
+      body: `Account shows no logged administrative or editorial activity for ${months}. Confirm active status within ${deadline} to retain tools.`,
+    });
+  }
+
+  if (key === 'recall' || key === 'reconfirmacao' || key === 'voto de desconfianca') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Sample Admin');
+    const status = pickParam(call, ['status', 'estado', '2'], 'Open');
+    const petitioners = pickParam(call, ['petitioners', 'peticao', '3'], 'Community reconfirmation review');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: `Bureaucrat Supervised · Admin Recall (${status})`,
+      title: `Reconfirmation review: ${admin}`,
+      body: `Initiated via: ${petitioners}. Community consensus will determine retention of administrative tools.`,
+    });
+  }
+
+  if (key === 'cu os' || key === 'nomeacao verificador' || key === 'nomeacao supervisor') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Admin');
+    const role = pickParam(call, ['role', 'cargo', '2'], 'CheckUser');
+    const steward = pickParam(call, ['steward', '3'], 'Steward');
+    const dateVal = pickParam(call, ['date', 'data', '4']);
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Steward / Bureaucrat · Trust Role Appointment',
+      title: `Appointed to ${role}: ${user}`,
+      body: `Identity and confidentiality compliance verified prior to granting ${role} access.`,
+      meta: dateVal ? `Confirmed by ${steward} · ${dateVal}` : `Confirmed by ${steward}`,
+    });
+  }
+
+  if (key === '2fa required' || key === 'autenticacao dois fatores') {
+    const group = pickParam(call, ['group', 'grupo', '1'], 'Administrator / Bureaucrat');
+    const status = pickParam(call, ['status', 'estado', '2'], '2FA enrollment required');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Security Policy · OATHAuth (2FA)',
+      title: `${group} — ${status}`,
+      body: 'Two-factor authentication is mandatory for accounts holding privileged administrative, bureaucrat, or interface tools.',
+    });
+  }
+
+  if (key === 'rfa checklist' || key === 'verificacao candidatura') {
+    const edits = pickParam(call, ['edits', 'edicoes', '1'], 'Verified');
+    const tenure = pickParam(call, ['tenure', 'tempo', '2'], 'Verified');
+    const blocks = pickParam(call, ['blocks', 'bloqueios', '3'], 'Clean log');
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', '4'], 'Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Bureaucrat Candidacy Audit',
+      title: 'Pre-Close Eligibility Checklist',
+      body: `Edits: **${edits}** · Tenure: **${tenure}** · Block Log: **${blocks}**`,
+      meta: `Audited by: ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'cu block' || key === 'bloqueio checkuser') {
+    const caseName = pickParam(call, ['case', 'caso', '1'], 'CheckUser Verification');
+    const duration = pickParam(call, ['duration', 'duracao', '2'], 'Indefinite');
+    const checkuser = pickParam(call, ['checkuser', 'verificador', '3'], 'CheckUser');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'CheckUser Evidence Block',
+      title: `Blocked (${duration}) — ${caseName}`,
+      body: 'Account blocked based on verified CheckUser technical evidence of sockpuppetry or block evasion.',
+      meta: `Issued by: ${checkuser}`,
+    });
+  }
+
+  if (key === 'bot suspended' || key === 'robo suspenso') {
+    const bot = pickParam(call, ['bot', 'robo', '1'], 'AutomatedBot');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Halted pending operator fix and task review.'
+    );
+    const officer = pickParam(call, ['officer', 'admin', 'bureaucrat', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Emergency Bot Suspension',
+      title: `Suspended Bot: ${bot}`,
+      body: reason,
+      meta: `Halted by: ${officer}`,
+    });
+  }
+
+  if (key === 'bot oauth' || key === 'credencial api') {
+    const app = pickParam(call, ['app', 'ferramenta', '1'], 'MaintenanceTool');
+    const operator = pickParam(call, ['operator', 'operador', '2'], 'Maintainer');
+    const scope = pickParam(call, ['scope', 'escopo', '3'], 'Maintenance edits');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'OAuth / API Consumer Grant',
+      title: `${app} (Operator: ${operator})`,
+      body: `Authorized API permission scope: ${scope}.`,
+    });
+  }
+
+  if (key === 'legal threat' || key === 'ameaca judicial' || key === 'nlt') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const dateVal = pickParam(call, ['date', 'data', '2']);
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administration · Legal Threat Block (WP:NLT)',
+      title: 'Account blocked due to legal threats',
+      body: 'Editors who initiate external legal threats are blocked until threats are withdrawn or resolved outside editorial talk pages.',
+      meta: dateVal ? `Blocked by ${admin} · ${dateVal}` : `Blocked by ${admin}`,
+    });
+  }
+
+  if (key === 'not here' || key === 'sem proposito enciclopedico') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Account blocked for conduct incompatible with collaborative editing.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administration · Indefinite Block (WP:NOTHERE)',
+      title: 'Blocked — Not here to build an encyclopedia',
+      body: reason,
+      meta: `Blocked by: ${admin}`,
+    });
+  }
+
+  if (key === 'voa' || key === 'conta apenas vandalismo') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const dateVal = pickParam(call, ['date', 'data', '2']);
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administration · Vandalism-Only Account',
+      title: 'Indefinitely blocked (Vandalism-Only Account)',
+      body: 'This account was created solely to perform destructive vandalism and has been blocked indefinitely.',
+      meta: dateVal ? `Blocked by ${admin} · ${dateVal}` : `Blocked by ${admin}`,
+    });
+  }
+
+  if (key === 'spam only' || key === 'conta apenas spam') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const domain = pickParam(call, ['domain', 'dominio', '2']);
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administration · Spam-Only Account',
+      title: 'Indefinitely blocked (Spam-Only Account)',
+      body: domain
+        ? `Account used exclusively for promotional spam targeting \`${domain}\`.`
+        : 'Account used exclusively for promotional advertising or external link spam.',
+      meta: `Blocked by: ${admin}`,
+    });
+  }
+
+  if (key === 'lta' || key === 'abuso de longo prazo') {
+    const codename = pickParam(call, ['codename', 'caso', '1'], 'LTA Tracking Case');
+    const status = pickParam(call, ['status', 'estado', '2'], 'Active monitoring');
+    const handler = pickParam(call, ['handler', 'responsavel', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: `Administration / CheckUser · ${status}`,
+      title: `Long-Term Abuse: ${codename}`,
+      body: 'Tracking dossier for recurring sockpuppetry and cross-article disruption patterns.',
+      meta: `Handled by: ${handler}`,
+    });
+  }
+
+  if (key === 'blp enforcement' || key === 'biografias vivos') {
+    const page = pickParam(call, ['page', 'pagina', '1'], 'this biography');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Policy Enforcement · Living Persons (BLP)',
+      title: `Strict BLP sourcing enforced on ${page}`,
+      body: 'Unsourced or poorly sourced contentious claims about living people will be removed immediately and may result in blocks.',
+      meta: `Notice placed by: ${admin}`,
+    });
+  }
+
+  if (key === 'clean start' || key === 'recomeco limpo' || key === 'standard offer') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Contributor');
+    const terms = pickParam(
+      call,
+      ['terms', 'termos', '2'],
+      'Subject to strict adherence to wiki conduct and editing policies.'
+    );
+    const authority = pickParam(call, ['authority', 'autoridade', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Governance · Clean Start / Standard Offer',
+      title: `Rehabilitation Conditions: ${user}`,
+      body: terms,
+      meta: `Approved by: ${authority}`,
+    });
+  }
+
+  if (key === 'mentorship' || key === 'tutoria obrigatoria' || key === 'edicao supervisionada') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Editor');
+    const mentor = pickParam(call, ['mentor', 'tutor', '2'], 'Designated Mentor');
+    const duration = pickParam(call, ['duration', 'duracao', '3'], '6 months');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Administrative Probation · Mentorship',
+      title: `${user} — Supervised by ${mentor}`,
+      body: 'Substantive edits and policy compliance are reviewed under mandatory mentorship probation.',
+      meta: `Duration: ${duration}`,
+    });
+  }
+
+  if (key === 'interaction ban' || key === 'proibicao de interacao' || key === 'iban') {
+    const user1 = pickParam(call, ['user1', 'usuario1', '1'], 'EditorA');
+    const user2 = pickParam(call, ['user2', 'usuario2', '2'], 'EditorB');
+    const authority = pickParam(call, ['authority', 'autoridade', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administrative Sanction · Interaction Ban',
+      title: `Interaction Ban: ${user1} ↔ ${user2}`,
+      body: `${user1} and ${user2} are prohibited from interacting with, commenting on, pinging, or reverting each other.`,
+      meta: `Enforced by: ${authority}`,
+    });
+  }
+
+  if (key === '0rr' || key === 'zero reversao') {
+    const page = pickParam(call, ['page', 'pagina', '1'], 'start');
+    const authority = pickParam(call, ['authority', 'autoridade', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Discretionary Sanction · 0RR Active',
+      title: `Zero-Revert Rule (0RR) on [[${toWikiSlug(page)}|${page}]]`,
+      body: 'No editor may revert existing content on this page without explicit prior consensus on the talk page.',
+      meta: `Enforced by: ${authority}`,
+    });
+  }
+
+  if (key === 'autoblock' || key === 'bloqueio automatico') {
+    const id = pickParam(call, ['id', 'codigo', '1'], '#0000');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'MediaWiki System · Collateral Autoblock',
+      title: `Autoblock ${id} active (24 hours)`,
+      body: 'Your IP address was automatically blocked because it was recently shared with a blocked account. Request review on your talk page.',
+      meta: `Original block admin: ${admin}`,
+    });
+  }
+
+  if (key === 'schoolblock' || key === 'bloqueio escolar') {
+    const institution = pickParam(call, ['institution', 'instituicao', '1'], 'Shared educational IP');
+    const duration = pickParam(call, ['duration', 'duracao', '2'], '6 months');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Network Policy · School / Shared IP Soft Block',
+      title: `${institution} (${duration})`,
+      body: 'Anonymous editing from this shared network is temporarily disabled; registered contributors may still log in.',
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'csd' || key === 'criterio er') {
+    const code = pickParam(call, ['code', 'codigo', '1'], 'G1');
+    const description = pickParam(call, ['description', 'descricao', '2'], 'Speedy deletion criterion');
+    return `**[CSD ${code}]** — ${description}`;
+  }
+
+  if (key === 'rfpp' || key === 'pedido de protecao') {
+    const page = pickParam(call, ['page', 'pagina', '1'], 'start');
+    const level = pickParam(call, ['level', 'nivel', '2'], 'Semi-protection');
+    const status = pickParam(call, ['status', 'estado', '3'], 'Pending review');
+    const admin = pickParam(call, ['admin', 'administrador', '4'], 'Administration');
+    const normStat = normalizeTemplateKey(status);
+    const variant: TemplateBlockVariant = normStat.includes('protect') || normStat.includes('proteg')
+      ? 'success'
+      : normStat.includes('declin') || normStat.includes('negad')
+      ? 'alert'
+      : 'navigation';
+    return serializePredefinicaoBlock({
+      variant,
+      kicker: `Requests for Page Protection · ${level}`,
+      title: `[[${toWikiSlug(page)}|${page}]] — ${status}`,
+      body: `Protection evaluation for requested level: **${level}**.`,
+      meta: `Officer: ${admin}`,
+    });
+  }
+
+  if (key === 'unprotected' || key === 'desprotegido') {
+    const level = pickParam(call, ['level', 'nivel', '1'], 'Protection lifted');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const reason = pickParam(call, ['reason', 'motivo', '3'], 'Normal editing restored.');
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Administration · Protection Removed',
+      title: level,
+      body: reason,
+      meta: `Processed by: ${admin}`,
+    });
+  }
+
+  if (key === 'rm technical' || key === 'movimentacao tecnica') {
+    const from = pickParam(call, ['from', 'origem', '1'], 'old-title');
+    const to = pickParam(call, ['to', 'destino', '2'], 'new-title');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Technical Move Queue (RM Technical)',
+      title: `Move [[${toWikiSlug(from)}|${from}]] → [[${toWikiSlug(to)}|${to}]]`,
+      body: 'Uncontroversial technical page move requiring administrator deletion over an obstructing redirect.',
+      meta: `Processor: ${admin}`,
+    });
+  }
+
+  if (key === 'suppress redirect' || key === 'sem redirecionamento') {
+    const from = pickParam(call, ['from', 'origem', '1'], 'Old Title');
+    const to = pickParam(call, ['to', 'destino', '2'], 'start');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Page Mover / Admin · Noredirect',
+      title: `Moved "${from}" → [[${toWikiSlug(to)}|${to}]] (redirect suppressed)`,
+      body: 'Source redirect was suppressed to avoid leaving an unusable or cross-namespace redirect behind.',
+      meta: `Executed by: ${admin}`,
+    });
+  }
+
+  if (key === 'mediawiki message' || key === 'mensagem do sistema') {
+    const msgKey = pickParam(call, ['key', 'chave', '1'], 'MediaWiki:Sitenotice');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Interface Administrator');
+    const purpose = pickParam(call, ['purpose', 'funcao', '3'], 'System interface customization.');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Interface Admin · MediaWiki Message',
+      title: msgKey,
+      body: purpose,
+      meta: `Maintained by: ${admin}`,
+    });
+  }
+
+  if (key === 'massmessage' || key === 'mensagem em massa') {
+    const campaign = pickParam(call, ['campaign', 'campanha', '1'], 'Wiki Administrative Bulletin');
+    const sender = pickParam(call, ['sender', 'remetente', '2'], 'Administration');
+    const optout = pickParam(call, ['optout', 'descadastro', '3'], 'Delivered via Special:MassMessage.');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'MassMessage Delivery',
+      title: campaign,
+      body: optout,
+      meta: `Dispatched by: ${sender}`,
+    });
+  }
+
+  if (key === 'admin reset' || key === 'limpeza administrativa') {
+    const target = pickParam(call, ['target', 'alvo', '1'], 'Shared Sandbox');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const dateVal = pickParam(call, ['date', 'data', '3']);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Administrative Maintenance',
+      title: `Reset completed: ${target}`,
+      body: 'Test contents cleared during scheduled administrative maintenance.',
+      meta: dateVal ? `Cleared by ${admin} · ${dateVal}` : `Cleared by ${admin}`,
+    });
+  }
+
+  if (key === 'userpage deleted' || key === 'pagina usuario eliminada') {
+    const criterion = pickParam(call, ['criterion', 'criterio', '1'], 'U5 (Not an encyclopedia webhost)');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Administration · Userpage Removed',
+      title: `Userpage deleted (${criterion})`,
+      body: 'Userpages may not be used as personal websites, resumes, or promotional hosting.',
+      meta: `Action by: ${admin}`,
+    });
+  }
+
+  if (key === 'cnr' || key === 'redirecionamento entre dominios') {
+    const source = pickParam(call, ['source', 'origem', '1'], 'Improper cross-namespace redirect');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Administration · Cross-Namespace Redirect (CNR)',
+      title: `Removed redirect: ${source}`,
+      body: 'Cross-namespace redirects from article mainspace to Draft or User space are disallowed.',
+      meta: `Removed by: ${admin}`,
+    });
+  }
+
+  if (key === 'clerk archive' || key === 'arquivo administrativo') {
+    const board = pickParam(call, ['board', 'quadro', '1'], 'Administrative Noticeboard');
+    const clerk = pickParam(call, ['clerk', 'burocrata', '2'], 'Bureaucracy');
+    const dateVal = pickParam(call, ['date', 'data', '3'], 'November 2026');
+    const summary = pickParam(
+      call,
+      ['summary', 'resumo', '4'],
+      'Closed threads preserved for historical reference; do not modify.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: `Clerk Archive · ${board}`,
+      title: `Archived Log (${dateVal})`,
+      body: summary,
+      meta: `Archived by: ${clerk}`,
+    });
+  }
+
+  // 10j. Batch 10 Additional Bureaucrat, Steward, CheckUser, Sanction & Maintenance Templates
+  if (key === 'bn notice' || key === 'notificacao burocratas' || key === 'pedidos a burocratas') {
+    const section = pickParam(call, ['section', 'secao', '1'], 'Bureaucrat Review Request');
+    const initiator = pickParam(call, ['initiator', 'autor', '2'], 'Collaborator');
+    const thread = pickParam(call, ['thread', 'pagina', '3'], 'start');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Noticeboard Notification · Bureaucrats',
+      title: `Bureaucrats Noticeboard thread: "${section}"`,
+      body: `${initiator} opened a bureaucrat review item referencing your account or request at [[${toWikiSlug(thread)}|Bureaucrats Noticeboard]].`,
+    });
+  }
+
+  if (key === 'recusal' || key === 'impedimento' || key === 'recusa por conflito') {
+    const officer = pickParam(call, ['officer', 'admin', 'bureaucrat', '1'], 'Involved Officer');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Recused to preserve administrative neutrality and uninvolved review.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Governance · Officer Recusal',
+      title: `${officer} recused from action`,
+      body: reason,
+    });
+  }
+
+  if (key === 'struck vote' || key === 'voto anulado' || key === 'voto riscado') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Voter');
+    const reason = pickParam(call, ['reason', 'motivo', '2'], 'Struck per voting eligibility criteria.');
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', 'clerk', '3'], 'Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Bureaucrat / Clerk · Vote Struck',
+      title: `Vote invalidated: ${user}`,
+      body: reason,
+      meta: `Struck by: ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'no consensus close' || key === 'sem consenso encerrado') {
+    const action = pickParam(call, ['action', 'acao', '1'], 'No consensus — status quo maintained');
+    const officer = pickParam(call, ['officer', 'admin', 'bureaucrat', '2'], 'Bureaucracy');
+    const rationale = pickParam(
+      call,
+      ['rationale', 'justificativa', '3'],
+      'Neither side established clear policy-based consensus.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Formal Closure · No Consensus',
+      title: action,
+      body: rationale,
+      meta: `Closed by: ${officer}`,
+    });
+  }
+
+  if (key === 'bureaucrat chat' || key === 'deliberacao burocratas') {
+    const candidate = pickParam(call, ['candidate', 'candidato', '1'], 'Candidate');
+    const panel = pickParam(call, ['panel', 'painel', '2'], 'Bureaucrat Panel');
+    const status = pickParam(call, ['status', 'estado', '3'], 'Joint bureaucrat deliberation active');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: `Bureaucrat Discretionary Chat · ${panel}`,
+      title: `Deliberation on ${candidate}`,
+      body: `Because participation fell within the discretionary threshold range, the ${panel} is conducting a joint review.`,
+      meta: `Status: ${status}`,
+    });
+  }
+
+  if (key === 'flood' || key === 'bandeira flood' || key === 'edicoes em massa') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Admin');
+    const task = pickParam(call, ['task', 'tarefa', '2'], 'Uncontroversial repetitive maintenance');
+    const duration = pickParam(call, ['duration', 'duracao', '3'], '24 hours');
+    const bureaucrat = pickParam(call, ['bureaucrat', 'burocrata', '4'], 'Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: `Bureaucrat Action · Temporary Flood Flag (${duration})`,
+      title: `Flood Flag Active: ${user}`,
+      body: task,
+      meta: `Assigned by: ${bureaucrat}`,
+    });
+  }
+
+  if (key === 'confirmed user' || key === 'usuario confirmado') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'NewContributor');
+    const reason = pickParam(call, ['reason', 'motivo', '2'], 'Confirmed status granted early by request.');
+    const officer = pickParam(call, ['officer', 'admin', 'bureaucrat', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'User Rights · Confirmed Status',
+      title: `${user} granted Confirmed status`,
+      body: reason,
+      meta: `Granted by: ${officer}`,
+    });
+  }
+
+  if (key === 'ipbe' || key === 'isencao de bloqueio ip') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Editor');
+    const scope = pickParam(call, ['scope', 'escopo', '2'], 'Local IP Block Exemption');
+    const officer = pickParam(call, ['officer', 'admin', 'steward', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'User Rights · IP Block Exempt (IPBE)',
+      title: `${user} — ${scope}`,
+      body: 'Account is exempted from collateral IP/range/proxy blocks to permit constructive editing.',
+      meta: `Granted by: ${officer}`,
+    });
+  }
+
+  if (key === 'account creator' || key === 'criador de contas') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'WorkshopLead');
+    const officer = pickParam(call, ['officer', 'bureaucrat', '2'], 'Bureaucracy');
+    const since = pickParam(call, ['since', 'desde', '3'], '2026');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Wiki Credential · Account Creator',
+      title: `${user} — Account Creator (ACC)`,
+      body: 'Authorized to create new contributor accounts above standard per-IP daily limits for workshops and onboarding.',
+      meta: `Granted by ${officer} · Since ${since}`,
+    });
+  }
+
+  if (key === 'edit filter manager' || key === 'gestor de filtros') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Admin');
+    const role = pickParam(call, ['role', 'cargo', '2'], 'Edit Filter Manager');
+    const officer = pickParam(call, ['officer', 'bureaucrat', '3'], 'Bureaucracy');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Wiki Credential · Automated Filters',
+      title: `${user} — ${role}`,
+      body: 'Authorized to inspect, create, and tune AbuseFilter rules and private filter logs.',
+      meta: `Appointed by: ${officer}`,
+    });
+  }
+
+  if (key === 'api revoked' || key === 'credencial revogada') {
+    const app = pickParam(call, ['app', 'ferramenta', '1'], 'API Consumer');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Disabled due to security or policy compliance issue.'
+    );
+    const officer = pickParam(call, ['officer', 'admin', '3'], 'Interface Administrator');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Security Action · OAuth / Bot Token Revoked',
+      title: `Revoked API Grant: ${app}`,
+      body: reason,
+      meta: `Revoked by: ${officer}`,
+    });
+  }
+
+  if (key === 'admin close' || key === 'fecho administrativo') {
+    const outcome = pickParam(call, ['outcome', 'resultado', '1'], 'Discussion closed by Administration');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const rationale = pickParam(
+      call,
+      ['rationale', 'justificativa', '3'],
+      'Closed per administrative review of community input.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Administrative Closure',
+      title: outcome,
+      body: rationale,
+      meta: `Closed by: ${admin}`,
+    });
+  }
+
+  if (key === 'on hold' || key === 'em espera' || key === 'aguardando esclarecimento') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'Request placed on hold awaiting additional information.'
+    );
+    const officer = pickParam(call, ['officer', 'admin', '2'], 'Administration');
+    const deadline = pickParam(call, ['deadline', 'prazo', '3'], '48 hours');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Queue Status · On Hold',
+      title: `Action On Hold (${deadline})`,
+      body: reason,
+      meta: `Placed by: ${officer}`,
+    });
+  }
+
+  if (key === 'relisted' || key === 'prorrogado debate') {
+    const round = pickParam(call, ['round', 'ciclo', '1'], '1st relist');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Discussion Relisted',
+      title: `Consensus debate relisted (${round})`,
+      body: 'Relisted to gather broader community participation before administrative closure.',
+      meta: `Relisted by: ${admin}`,
+    });
+  }
+
+  if (key === 'speedy keep' || key === 'manutencao rapida') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'Closed early as Keep under Speedy Keep criteria.'
+    );
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Administration · Speedy Keep',
+      title: 'Deletion Nomination Closed Early (Keep)',
+      body: reason,
+      meta: `Closed by: ${admin}`,
+    });
+  }
+
+  if (key === 'pp vandalism' || key === 'protecao vandalismo') {
+    const level = pickParam(call, ['level', 'nivel', '1'], 'Semi-protected');
+    const duration = pickParam(call, ['duration', 'duracao', '2'], '6 months');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Protection · Vandalism Prevention',
+      title: `${level} (${duration})`,
+      body: 'Editing temporarily restricted due to high-volume persistent vandalism.',
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'pp blp' || key === 'protecao blp') {
+    const duration = pickParam(call, ['duration', 'duracao', '1'], 'Indefinite');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Protection · Living Person Biography (BLP)',
+      title: `BLP Protection Active (${duration})`,
+      body: 'Protected to prevent unsourced contentious claims or defamation regarding a living individual.',
+      meta: `Applied by: ${admin}`,
+    });
+  }
+
+  if (key === 'ep done' || key === 'pedido edicao atendido') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const revision = pickParam(call, ['revision', 'resumo', '2'], 'Requested change applied to protected page.');
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Protected Edit Request · Done',
+      title: 'Edit Request Implemented',
+      body: revision,
+      meta: `Implemented by: ${admin}`,
+    });
+  }
+
+  if (key === 'ep declined' || key === 'pedido edicao recusado') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '2'],
+      'Please obtain talk-page consensus or supply reliable sources before re-requesting.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Protected Edit Request · Declined',
+      title: 'Edit Request Not Implemented',
+      body: reason,
+      meta: `Reviewed by: ${admin}`,
+    });
+  }
+
+  if (key === 'cu sleepers' || key === 'contas dormentes') {
+    const count = pickParam(call, ['count', 'quantidade', '1'], 'Additional sleeper accounts');
+    const master = pickParam(call, ['master', 'mestre', '2'], 'MasterAccount');
+    const checkuser = pickParam(call, ['checkuser', 'verificador', '3'], 'CheckUser');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'CheckUser · Sleeper Sockpuppets Blocked',
+      title: `${count} linked to ${master}`,
+      body: 'Dormant sockpuppet accounts uncovered during technical CheckUser sweep have been blocked.',
+      meta: `CheckUser: ${checkuser}`,
+    });
+  }
+
+  if (key === 'cu declined' || key === 'verificacao recusada') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'Check declined per CheckUser privacy and evidence guidelines.'
+    );
+    const checkuser = pickParam(call, ['checkuser', 'verificador', '2'], 'CheckUser');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'CheckUser Procedural Decision',
+      title: 'CheckUser Request Declined',
+      body: reason,
+      meta: `CheckUser: ${checkuser}`,
+    });
+  }
+
+  if (key === 'cu unlikely' || key === 'sem relacao tecnica') {
+    const caseName = pickParam(call, ['case', 'caso', '1'], 'SPI Case');
+    const checkuser = pickParam(call, ['checkuser', 'verificador', '2'], 'CheckUser');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'CheckUser Finding · Unlikely',
+      title: `${caseName}: No technical correlation found`,
+      body: 'Available technical data does not link the investigated accounts.',
+      meta: `CheckUser: ${checkuser}`,
+    });
+  }
+
+  if (key === 'os processed' || key === 'oversight concluido') {
+    const ticket = pickParam(call, ['ticket', 'referencia', '1'], 'Oversight Queue Item');
+    const officer = pickParam(call, ['officer', 'oversight', '2'], 'Oversight');
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Oversight · Request Processed',
+      title: `Suppression completed (${ticket})`,
+      body: 'Requested private or sensitive entries have been permanently hidden from public revision and log views.',
+      meta: `Processed by: ${officer}`,
+    });
+  }
+
+  if (key === 'gsr' || key === 'relato abuso global') {
+    const target = pickParam(call, ['target', 'alvo', '1'], 'TargetAccount');
+    const abuseType = pickParam(call, ['type', 'tipo', '2'], 'Cross-wiki abuse');
+    const reporter = pickParam(call, ['reporter', 'autor', '3'], 'Local Admin');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Steward / Global Sysop Referral',
+      title: `Global Intervention Requested: ${target}`,
+      body: `Reported issue: ${abuseType}.`,
+      meta: `Filed by: ${reporter}`,
+    });
+  }
+
+  if (key === 'unblock condition' || key === 'desbloqueio condicional') {
+    const user = pickParam(call, ['user', 'usuario', '1'], 'Sample Editor');
+    const condition = pickParam(
+      call,
+      ['condition', 'condicao', '2'],
+      'Strict compliance with editorial and conduct policies.'
+    );
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Administration · Conditional Unblock',
+      title: `Conditional Unblock Granted: ${user}`,
+      body: `Binding restriction: ${condition}`,
+      meta: `Approved by: ${admin}`,
+    });
+  }
+
+  if (key === 'block extended' || key === 'bloqueio agravado') {
+    const duration = pickParam(call, ['duration', 'duracao', '1'], 'Indefinite');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Extended due to ongoing policy violations during active block.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Administration · Block Escalated',
+      title: `Block Extended to ${duration}`,
+      body: reason,
+      meta: `Executed by: ${admin}`,
+    });
+  }
+
+  if (key === 'block modified' || key === 'bloqueio alterado') {
+    const newduration = pickParam(call, ['newduration', 'duracao', '1'], 'Modified scope');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Block parameters adjusted after administrative review.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Administration · Block Modified',
+      title: `Updated Block: ${newduration}`,
+      body: reason,
+      meta: `Modified by: ${admin}`,
+    });
+  }
+
+  if (key === 'unblocked' || key === 'desbloqueado') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const reason = pickParam(call, ['reason', 'motivo', '2'], 'Editing privileges have been restored.');
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: 'Administration · Block Lifted',
+      title: 'Account Unblocked',
+      body: reason,
+      meta: `Unblocked by: ${admin}`,
+    });
+  }
+
+  if (key === 'coi block' || key === 'bloqueio edicao paga') {
+    const admin = pickParam(call, ['admin', 'administrador', '1'], 'Administration');
+    const entity = pickParam(call, ['entity', 'entidade', '2'], 'Affiliated entity');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Policy Enforcement · Paid / COI Block',
+      title: 'Account blocked pending COI / Paid Disclosure',
+      body: `Disclose any compensated relationship with "${entity}" per Terms of Use before requesting unblock.`,
+      meta: `Blocked by: ${admin}`,
+    });
+  }
+
+  if (key === 'disruptive block' || key === 'bloqueio disrupcao') {
+    const duration = pickParam(call, ['duration', 'duracao', '1'], '1 week');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '3'],
+      'Blocked for persistent disruptive editing contrary to consensus.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: `Administration · Disruptive Editing Block (${duration})`,
+      title: 'Blocked for Disruptive Editing',
+      body: reason,
+      meta: `Blocked by: ${admin}`,
+    });
+  }
+
+  if (key === 'npa block' || key === 'bloqueio ataques pessoais') {
+    const duration = pickParam(call, ['duration', 'duracao', '1'], '72 hours');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: `Administration · Conduct Block (${duration})`,
+      title: 'Blocked for Personal Attacks / Harassment (WP:NPA)',
+      body: 'Comment on content, not on contributors. Repeated personal attacks or harassment result in escalating blocks.',
+      meta: `Blocked by: ${admin}`,
+    });
+  }
+
+  if (key === 'file deleted' || key === 'arquivo eliminado') {
+    const file = pickParam(call, ['file', 'arquivo', '1'], 'MediaFile');
+    const criterion = pickParam(call, ['criterion', 'criterio', '2'], 'F9 (Copyright / Licensing)');
+    const admin = pickParam(call, ['admin', 'administrador', '3'], 'Administration');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Administration · Media File Deleted',
+      title: `Deleted File: ${file}`,
+      body: `Removed under media deletion criterion **${criterion}**.`,
+      meta: `Deleted by: ${admin}`,
+    });
+  }
+
+  if (key === 'gadget update' || key === 'atualizacao gadget') {
+    const gadget = pickParam(call, ['gadget', 'recurso', '1'], 'Sitewide Gadget');
+    const admin = pickParam(call, ['admin', 'administrador', '2'], 'Interface Administrator');
+    const summary = pickParam(call, ['summary', 'resumo', '3'], 'Deployed tested UI script update.');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Interface Admin · Gadget / Script Update',
+      title: gadget,
+      body: summary,
+      meta: `Updated by: ${admin}`,
+    });
+  }
+
+  if (key === 'global block' || key === 'bloqueio ip global') {
+    const ip = pickParam(call, ['ip', '1'], 'Global IP Range');
+    const duration = pickParam(call, ['duration', 'duracao', '2'], '1 year');
+    const steward = pickParam(call, ['steward', 'admin', '3'], 'Steward');
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Meta-Wiki / Steward · Global IP Block',
+      title: `Globally Blocked IP: ${ip} (${duration})`,
+      body: 'This IP or range is globally blocked across all connected wiki projects due to cross-wiki abuse or open proxy usage.',
+      meta: `Steward: ${steward}`,
+    });
+  }
+
   // 11. {{Info}} / {{Info/...}} / {{Infobox}} / {{Infobox ...}} / {{Ficha}} / {{Taxobox}} / {{Chembox}}
   if (
     key === 'info' ||
@@ -8292,7 +14874,10 @@ function resolveBuiltinTemplate(
         rawType === 'so' ||
         rawType === 'os' ||
         rawType === 'linguagem' ||
-        rawType === 'programming language'
+        rawType === 'programming language' ||
+        rawType === 'podcast' ||
+        rawType === 'formato arquivo' ||
+        rawType === 'file format'
       ) {
         return 'project';
       }
@@ -8307,6 +14892,10 @@ function resolveBuiltinTemplate(
         rawType === 'universidade' ||
         rawType === 'escola' ||
         rawType === 'university' ||
+        rawType === 'colegio' ||
+        rawType === 'ensino' ||
+        rawType === 'school' ||
+        rawType === 'hospital' ||
         rawType === 'clube' ||
         rawType === 'futebol' ||
         rawType === 'football club' ||
@@ -8314,8 +14903,28 @@ function resolveBuiltinTemplate(
         rawType === 'revista' ||
         rawType === 'newspaper' ||
         rawType === 'journal' ||
+        rawType === 'revista impressa' ||
+        rawType === 'magazine' ||
+        rawType === 'marca' ||
+        rawType === 'brand' ||
+        rawType === 'companhia aerea' ||
+        rawType === 'airline' ||
+        rawType === 'radio' ||
+        rawType === 'radio station' ||
+        rawType === 'canal tv' ||
+        rawType === 'television channel' ||
         rawType === 'religiao' ||
-        rawType === 'religion'
+        rawType === 'religion' ||
+        rawType === 'eleicao' ||
+        rawType === 'election' ||
+        rawType === 'caso judicial' ||
+        rawType === 'court case' ||
+        rawType === 'tratado' ||
+        rawType === 'acordo' ||
+        rawType === 'treaty' ||
+        rawType === 'legislacao' ||
+        rawType === 'estatuto' ||
+        rawType === 'legislation'
       ) {
         return 'organization';
       }
@@ -8343,7 +14952,16 @@ function resolveBuiltinTemplate(
         rawType === 'politico' ||
         rawType === 'officeholder' ||
         rawType === 'cientista' ||
-        rawType === 'scientist'
+        rawType === 'scientist' ||
+        rawType === 'monarca' ||
+        rawType === 'nobreza' ||
+        rawType === 'royalty' ||
+        rawType === 'militar' ||
+        rawType === 'military person' ||
+        rawType === 'santo' ||
+        rawType === 'clerigo' ||
+        rawType === 'saint' ||
+        rawType === 'religious biography'
       ) {
         return 'character';
       }
@@ -8391,7 +15009,37 @@ function resolveBuiltinTemplate(
         rawType === 'station' ||
         rawType === 'conflito' ||
         rawType === 'batalha' ||
-        rawType === 'military conflict'
+        rawType === 'military conflict' ||
+        rawType === 'ponte' ||
+        rawType === 'ilha' ||
+        rawType === 'bridge' ||
+        rawType === 'island' ||
+        rawType === 'estadio' ||
+        rawType === 'arena' ||
+        rawType === 'stadium' ||
+        rawType === 'venue' ||
+        rawType === 'ferrovia' ||
+        rawType === 'metro' ||
+        rawType === 'rail line' ||
+        rawType === 'sismo' ||
+        rawType === 'terremoto' ||
+        rawType === 'earthquake' ||
+        rawType === 'furacao' ||
+        rawType === 'ciclone' ||
+        rawType === 'tropical cyclone' ||
+        rawType === 'hurricane' ||
+        rawType === 'telescopio' ||
+        rawType === 'observatorio' ||
+        rawType === 'telescope' ||
+        rawType === 'observatory' ||
+        rawType === 'festival' ||
+        rawType === 'constelacao' ||
+        rawType === 'constellation' ||
+        rawType === 'sitio arqueologico' ||
+        rawType === 'ancient site' ||
+        rawType === 'barragem' ||
+        rawType === 'usina' ||
+        rawType === 'dam'
       ) {
         return 'location';
       }
@@ -8445,7 +15093,34 @@ function resolveBuiltinTemplate(
         rawType === 'premio' ||
         rawType === 'award' ||
         rawType === 'idioma' ||
-        rawType === 'language'
+        rawType === 'language' ||
+        rawType === 'obra de arte' ||
+        rawType === 'pintura' ||
+        rawType === 'artwork' ||
+        rawType === 'missao espacial' ||
+        rawType === 'espaconave' ||
+        rawType === 'spacecraft' ||
+        rawType === 'aeronave' ||
+        rawType === 'aircraft' ||
+        rawType === 'navio' ||
+        rawType === 'embarcacao' ||
+        rawType === 'ship' ||
+        rawType === 'farmaco' ||
+        rawType === 'medicamento' ||
+        rawType === 'drug' ||
+        rawType === 'mineral' ||
+        rawType === 'peca teatral' ||
+        rawType === 'play' ||
+        rawType === 'musical' ||
+        rawType === 'gene' ||
+        rawType === 'proteina' ||
+        rawType === 'protein' ||
+        rawType === 'galaxia' ||
+        rawType === 'estrela' ||
+        rawType === 'galaxy' ||
+        rawType === 'star' ||
+        rawType === 'foguete' ||
+        rawType === 'rocket'
       ) {
         return 'item';
       }

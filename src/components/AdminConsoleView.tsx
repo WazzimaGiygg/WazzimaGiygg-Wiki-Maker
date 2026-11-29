@@ -5,6 +5,7 @@ import {
   Archive,
   Ban,
   ExternalLink,
+  FileArchive,
   Loader2,
   Lock,
   MessageSquare,
@@ -14,6 +15,7 @@ import {
   ShieldAlert,
   Trash2,
   Unlock,
+  Upload,
   UserX,
 } from 'lucide-react';
 import {
@@ -37,6 +39,7 @@ import {
   unblockUserAccount,
 } from '../lib/adminService';
 import { exportPublicWikiArchiveZip } from '../lib/archiveExportService';
+import { exportAllWikiPagesJsonZip } from '../lib/wikiPagesBackupService';
 import {
   resolveExternalLinkConfig,
   type SiteExtensionsState,
@@ -60,6 +63,7 @@ import { DatabaseBackupPanel } from './DatabaseBackupPanel';
 import { ExtensionsManagerPanel } from './ExtensionsManagerPanel';
 import { RepoUpdatesPanel } from './RepoUpdatesPanel';
 import { TagManagementPanel } from './TagManagementPanel';
+import { WikiPagesJsonBackupTool } from './WikiPagesJsonBackupTool';
 
 type AdminTab =
   | 'users'
@@ -142,6 +146,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   const [lgpdConfirmText, setLgpdConfirmText] = React.useState('');
 
   const [confirmDeletePageSlug, setConfirmDeletePageSlug] = React.useState<string | null>(null);
+  const [showPagesRestorePanel, setShowPagesRestorePanel] = React.useState(false);
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -272,6 +277,26 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to create ZIP archive.');
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleExportAllPagesJsonZip = async () => {
+    setBusyKey('export:pages-json-zip');
+    setErrorMsg(null);
+    setFeedbackMsg(null);
+    setFeedbackDiscussionSlug(null);
+    try {
+      const result = await exportAllWikiPagesJsonZip(currentUser, siteTitle);
+      const sizeKb = Math.max(1, Math.round(result.byteSize / 1024));
+      setFeedbackMsg(
+        `Exported ${result.pageCount} wiki ${
+          result.pageCount === 1 ? 'page' : 'pages'
+        } (${result.publicCount} public, ${result.privateCount} private) as individual .json files into ${result.fileName} (${sizeKb} KB).`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to export wiki pages JSON ZIP.');
     } finally {
       setBusyKey(null);
     }
@@ -1260,7 +1285,39 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
                   personal pages.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                  <button
+                    type="button"
+                    disabled={busyKey === 'export:pages-json-zip' || (snapshot?.pages.length ?? 0) === 0}
+                    onClick={() => void handleExportAllPagesJsonZip()}
+                    title="Export all wiki pages (public and private) to a ZIP file of individual JSON files"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                  >
+                    {busyKey === 'export:pages-json-zip' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    ) : (
+                      <FileArchive className="w-3.5 h-3.5 shrink-0 text-blue-700 dark:text-blue-400" />
+                    )}
+                    <span className="tabular-nums">
+                      {busyKey === 'export:pages-json-zip'
+                        ? 'Exporting JSON...'
+                        : `Export Pages JSON (.zip) (${snapshot?.pages.length ?? 0})`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPagesRestorePanel((prev) => !prev)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      showPagesRestorePanel
+                        ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 text-blue-800 dark:text-blue-300'
+                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <Upload className="w-3.5 h-3.5 shrink-0" />
+                    <span>Bulk Restore (.zip / .json)</span>
+                  </button>
+
                   {isZipExportEnabled && (
                     <button
                       type="button"
@@ -1272,17 +1329,17 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
                       {busyKey === 'export:zip' ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                       ) : (
-                        <Archive className="w-3.5 h-3.5 shrink-0 text-blue-700 dark:text-blue-400" />
+                        <Archive className="w-3.5 h-3.5 shrink-0 text-slate-600 dark:text-slate-400" />
                       )}
                       <span className="tabular-nums">
                         {busyKey === 'export:zip'
                           ? 'Archiving...'
-                          : `Export Public ZIP (${publicArchiveCount})`}
+                          : `Export Public MD (.zip) (${publicArchiveCount})`}
                       </span>
                     </button>
                   )}
 
-                  <div className="relative w-full sm:w-72">
+                  <div className="relative w-full sm:w-64">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="search"
@@ -1294,6 +1351,24 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
                   </div>
                 </div>
               </div>
+
+              {showPagesRestorePanel && (
+                <WikiPagesJsonBackupTool
+                  currentUser={currentUser}
+                  isBureaucrat={isBureaucrat}
+                  siteTitle={siteTitle}
+                  existingPages={snapshot?.pages ?? []}
+                  variant="restore-panel"
+                  inputId="pages-tab-wiki-pages-json-input"
+                  onClose={() => setShowPagesRestorePanel(false)}
+                  onAfterRestore={async () => {
+                    await loadData();
+                    onRefreshGlobalPages?.();
+                  }}
+                  onFeedback={handlePanelFeedback}
+                  onError={handlePanelError}
+                />
+              )}
 
               {filteredPages.length === 0 ? (
                 <div className="py-12 text-center border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/40 dark:bg-[#0b0f17]">
@@ -1484,6 +1559,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
               currentUser={currentUser}
               isBureaucrat={isBureaucrat}
               siteTitle={siteTitle}
+              existingPages={snapshot?.pages ?? []}
               onAfterRestore={async () => {
                 await loadData();
                 onRefreshGlobalPages?.();

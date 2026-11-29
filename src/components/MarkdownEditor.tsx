@@ -2,6 +2,7 @@ import React from 'react';
 import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
+  ArrowUpDown,
   Blocks,
   Bold,
   BookMarked,
@@ -10,6 +11,7 @@ import {
   ChevronUp,
   Code,
   Code2,
+  Columns2,
   ExternalLink,
   Eye,
   FileText,
@@ -25,6 +27,7 @@ import {
   ListOrdered,
   Loader2,
   Lock,
+  Maximize2,
   PanelRight,
   Plus,
   Quote,
@@ -145,7 +148,7 @@ interface MarkdownEditorProps {
   onDirtyChange?: (isDirty: boolean) => void;
 }
 
-type EditorPaneMode = 'formatted' | 'code' | 'split' | 'preview';
+type EditorPaneMode = 'formatted' | 'code' | 'split' | 'split-preview' | 'preview';
 
 export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   mode,
@@ -206,8 +209,13 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   const [summary, setSummary] = React.useState('');
   const [sendAdminNotice, setSendAdminNotice] = React.useState(false);
   const [adminNoticeReason, setAdminNoticeReason] = React.useState('');
-  const [paneMode, setPaneMode] = React.useState<EditorPaneMode>('split');
+  const [paneMode, setPaneMode] = React.useState<EditorPaneMode>('split-preview');
   const [focusedPane, setFocusedPane] = React.useState<'code' | 'formatted'>('code');
+  const [splitPercent, setSplitPercent] = React.useState<number>(50);
+  const [syncScrollEnabled, setSyncScrollEnabled] = React.useState<boolean>(true);
+  const [isDesktopSplit, setIsDesktopSplit] = React.useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [activeRichFormats, setActiveRichFormats] = React.useState<ActiveRichFormats>({
     bold: false,
     italic: false,
@@ -221,6 +229,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   const [templateModalInitialView, setTemplateModalInitialView] = React.useState<'picker' | 'all-list'>('picker');
   const [templateManagerOpen, setTemplateManagerOpen] = React.useState(false);
   const [citationModalOpen, setCitationModalOpen] = React.useState(false);
+  const deferredPreviewContent = React.useDeferredValue(content);
 
   const totalTemplatesCount = React.useMemo(
     () => WIKI_TEMPLATE_CATALOG.length + listCommunityTemplates(wikiPages).length,
@@ -283,6 +292,10 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
 
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
   const formattedPaneRef = React.useRef<FormattedEditorHandle | null>(null);
+  const splitPreviewContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const previewPaneScrollRef = React.useRef<HTMLDivElement | null>(null);
+  const scrollSyncSourceRef = React.useRef<'code' | 'preview' | null>(null);
+  const scrollSyncTimerRef = React.useRef<number | null>(null);
   const bannerFileInputRef = React.useRef<HTMLInputElement | null>(null);
   const findInputRef = React.useRef<HTMLInputElement | null>(null);
   const replaceInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -290,6 +303,82 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   const profanityCursorRef = React.useRef(0);
   const contentRef = React.useRef(content);
   contentRef.current = content;
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const update = () => setIsDesktopSplit(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      if (scrollSyncTimerRef.current !== null) {
+        window.clearTimeout(scrollSyncTimerRef.current);
+      }
+    };
+  }, []);
+
+  const syncScrollPosition = React.useCallback(
+    (origin: 'code' | 'preview') => {
+      if (!syncScrollEnabled || paneMode !== 'split-preview') return;
+      if (scrollSyncSourceRef.current && scrollSyncSourceRef.current !== origin) {
+        return;
+      }
+      const sourceEl = textareaRef.current;
+      const previewEl = previewPaneScrollRef.current;
+      if (!sourceEl || !previewEl) return;
+
+      const fromEl = origin === 'code' ? sourceEl : previewEl;
+      const toEl = origin === 'code' ? previewEl : sourceEl;
+      const fromMax = fromEl.scrollHeight - fromEl.clientHeight;
+      const toMax = toEl.scrollHeight - toEl.clientHeight;
+      if (fromMax <= 0 || toMax <= 0) return;
+
+      scrollSyncSourceRef.current = origin;
+      toEl.scrollTop = (fromEl.scrollTop / fromMax) * toMax;
+
+      if (scrollSyncTimerRef.current !== null) {
+        window.clearTimeout(scrollSyncTimerRef.current);
+      }
+      scrollSyncTimerRef.current = window.setTimeout(() => {
+        scrollSyncSourceRef.current = null;
+        scrollSyncTimerRef.current = null;
+      }, 60);
+    },
+    [syncScrollEnabled, paneMode]
+  );
+
+  const handleSplitDividerPointerDown = React.useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isDesktopSplit) return;
+      const container = splitPreviewContainerRef.current;
+      if (!container) return;
+      e.preventDefault();
+
+      const updateWidthFromClientX = (clientX: number) => {
+        const rect = container.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const pct = ((clientX - rect.left) / rect.width) * 100;
+        setSplitPercent(Math.max(30, Math.min(70, Math.round(pct))));
+      };
+
+      const onPointerMove = (moveEvent: PointerEvent) => {
+        updateWidthFromClientX(moveEvent.clientX);
+      };
+
+      const onPointerUp = () => {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+      };
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+    },
+    [isDesktopSplit]
+  );
 
   const profanityCheck = React.useMemo(
     () =>
@@ -535,7 +624,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       const nextIdx = (activeMatchIndex + delta + findMatches.length) % findMatches.length;
       setActiveMatchIndex(nextIdx);
       setReplaceStatus(null);
-      if (paneMode === 'code' || paneMode === 'split') {
+      if (paneMode === 'code' || paneMode === 'split' || paneMode === 'split-preview') {
         highlightMatchInTextarea(findMatches[nextIdx]);
       }
     },
@@ -671,7 +760,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     if (nextMode === 'formatted') {
       setFocusedPane('formatted');
       requestAnimationFrame(() => formattedPaneRef.current?.focus());
-    } else if (nextMode === 'code') {
+    } else if (nextMode === 'code' || nextMode === 'split-preview') {
       setFocusedPane('code');
       requestAnimationFrame(() => textareaRef.current?.focus());
     }
@@ -917,7 +1006,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
 
     if (isMod && e.shiftKey && keyLower === 'p') {
       e.preventDefault();
-      const order: EditorPaneMode[] = ['formatted', 'code', 'split', 'preview'];
+      const order: EditorPaneMode[] = ['formatted', 'code', 'split', 'split-preview', 'preview'];
       const next = order[(order.indexOf(paneMode) + 1) % order.length];
       switchPaneMode(next);
       return;
@@ -1614,7 +1703,21 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
             }`}
           >
             <SplitSquareHorizontal className="w-3.5 h-3.5" />
-            <span>Split View</span>
+            <span>Split Edit</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={paneMode === 'split-preview'}
+            onClick={() => switchPaneMode('split-preview')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              paneMode === 'split-preview'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            <Columns2 className="w-3.5 h-3.5" />
+            <span>Split Preview</span>
           </button>
           <button
             type="button"
@@ -1655,7 +1758,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
         />
       )}
 
-      {/* Editor Area: Visual Toolbar + Formatted / Code / Side-by-Side / Preview */}
+      {/* Editor Area: Visual Toolbar + Formatted / Code / Split Edit / Split Preview / Full Preview */}
       {paneMode !== 'preview' ? (
         <div className="flex flex-col">
           {enableVisualToolbar && (
@@ -1663,7 +1766,9 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
               role="toolbar"
               aria-label="Editing toolbar"
               className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 border border-slate-300 dark:border-slate-700 bg-slate-50/90 dark:bg-[#0f1623] ${
-                paneMode === 'split' ? 'rounded-xl mb-3' : 'rounded-t-xl border-b-0'
+                paneMode === 'split' || paneMode === 'split-preview'
+                  ? 'rounded-xl mb-3'
+                  : 'rounded-t-xl border-b-0'
               }`}
             >
               <div className="flex flex-wrap items-center gap-1">
@@ -1960,6 +2065,34 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                   Target: {focusedPane === 'formatted' ? 'Formatted' : 'Code'}
                 </span>
               )}
+              {paneMode === 'split-preview' && (
+                <div className="flex items-center gap-2 px-1">
+                  <button
+                    type="button"
+                    aria-pressed={syncScrollEnabled}
+                    onClick={() => setSyncScrollEnabled((v) => !v)}
+                    title="Synchronize scroll position between source text and live preview"
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      syncScrollEnabled
+                        ? 'border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200'
+                        : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <ArrowUpDown className="w-3 h-3" />
+                    <span>Sync scroll</span>
+                  </button>
+                  {isDesktopSplit && splitPercent !== 50 && (
+                    <button
+                      type="button"
+                      onClick={() => setSplitPercent(50)}
+                      title="Reset split panes to 50 / 50"
+                      className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 underline cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      50/50
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -2098,66 +2231,228 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
             </div>
           )}
 
-          <div
-            className={`grid gap-4 ${
-              paneMode === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'
-            }`}
-          >
-            {(paneMode === 'code' || paneMode === 'split') && (
+          {paneMode === 'split-preview' ? (
+            <div
+              ref={splitPreviewContainerRef}
+              className="grid grid-cols-1 gap-4 lg:gap-0 items-stretch"
+              style={
+                isDesktopSplit
+                  ? { gridTemplateColumns: `calc(${splitPercent}% - 6px) 12px minmax(0, 1fr)` }
+                  : undefined
+              }
+            >
+              {/* Left Pane: Markdown / Wikitext Source */}
               <div className="flex flex-col min-w-0">
-                {paneMode === 'split' && (
-                  <div className="flex items-center justify-between px-3 py-1.5 rounded-t-xl border border-b-0 border-slate-300 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-900/70 text-xs font-medium text-slate-600 dark:text-slate-300">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Code2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                      Code (Markdown)
-                    </span>
-                    <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
-                      raw wikitext
-                    </span>
-                  </div>
-                )}
+                <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-t-xl border border-b-0 border-slate-300 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-900/70 text-xs font-medium text-slate-700 dark:text-slate-200">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <Code2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                    <span>Source (Markdown)</span>
+                  </span>
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    {(content ? content.split('\n').length : 0).toLocaleString('en-US')} lines ·{' '}
+                    {(content.trim() ? content.trim().split(/\s+/).length : 0).toLocaleString('en-US')}{' '}
+                    words
+                  </span>
+                </div>
                 <textarea
                   ref={textareaRef}
                   value={content}
                   maxLength={VALIDATION_LIMITS.CONTENT_MAX_LENGTH}
                   onFocus={() => setFocusedPane('code')}
+                  onScroll={() => syncScrollPosition('code')}
                   onChange={(e) => commitContentChange(e.target.value, false)}
                   placeholder="Write in Markdown... Use [[slug]] for links, {{Notice|...}} or {{Aviso|...}} for MediaWiki templates, or :::infobox for infoboxes. Press Ctrl+Enter to save."
-                  className={`w-full min-h-[420px] p-4 text-sm font-mono leading-relaxed ${
-                    paneMode === 'split' || enableVisualToolbar ? 'rounded-b-xl' : 'rounded-xl'
-                  } border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 resize-y`}
+                  className="w-full h-[380px] lg:h-[600px] p-4 text-sm font-mono leading-relaxed rounded-b-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 resize-y lg:resize-none"
                 />
               </div>
-            )}
 
-            {(paneMode === 'formatted' || paneMode === 'split') && (
+              {/* Resizable Splitter Handle (Desktop) */}
               <div
-                className="flex flex-col min-w-0"
-                onFocusCapture={() => setFocusedPane('formatted')}
-              >
-                {paneMode === 'split' && (
-                  <div className="flex items-center justify-between px-3 py-1.5 rounded-t-xl border border-b-0 border-slate-300 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-900/70 text-xs font-medium text-slate-600 dark:text-slate-300">
-                    <span className="inline-flex items-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-                      Formatted Editor
-                    </span>
-                    <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
-                      interactive visual
-                    </span>
-                  </div>
-                )}
-                <FormattedMarkdownPane
-                  ref={formattedPaneRef}
-                  value={content}
-                  onChange={(nextMarkdown) => commitContentChange(nextMarkdown, false)}
-                  onActiveFormatsChange={setActiveRichFormats}
-                  roundedClassName={
-                    paneMode === 'split' || enableVisualToolbar ? 'rounded-b-xl' : 'rounded-xl'
+                role="separator"
+                tabIndex={0}
+                aria-orientation="vertical"
+                aria-label="Resize source and live preview panes"
+                aria-valuemin={30}
+                aria-valuemax={70}
+                aria-valuenow={splitPercent}
+                title="Drag to resize panes (double-click to reset 50/50)"
+                onPointerDown={handleSplitDividerPointerDown}
+                onDoubleClick={() => setSplitPercent(50)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    setSplitPercent((p) => Math.max(30, p - 5));
+                  } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    setSplitPercent((p) => Math.min(70, p + 5));
+                  } else if (e.key === 'Home') {
+                    e.preventDefault();
+                    setSplitPercent(50);
                   }
-                />
+                }}
+                className="hidden lg:flex items-center justify-center cursor-col-resize select-none group focus:outline-none"
+              >
+                <span className="w-1 h-12 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-blue-600 dark:group-hover:bg-blue-500 group-focus-visible:bg-blue-600 transition-colors" />
               </div>
-            )}
-          </div>
+
+              {/* Right Pane: Live Rendered Article */}
+              <div className="flex flex-col min-w-0">
+                <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-t-xl border border-b-0 border-slate-300 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-900/70 text-xs font-medium text-slate-700 dark:text-slate-200">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <Eye className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                    <span>Live Preview</span>
+                  </span>
+                  <div className="flex items-center gap-2.5">
+                    {!enableVisualToolbar && (
+                      <button
+                        type="button"
+                        aria-pressed={syncScrollEnabled}
+                        onClick={() => setSyncScrollEnabled((v) => !v)}
+                        title="Synchronize scroll position"
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          syncScrollEnabled
+                            ? 'text-blue-700 dark:text-blue-300 bg-blue-100/70 dark:bg-blue-950/50'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        <ArrowUpDown className="w-3 h-3" />
+                        <span>Sync</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => switchPaneMode('preview')}
+                      title="Expand full-width preview"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Maximize2 className="w-3 h-3" />
+                      <span>Expand</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={previewPaneScrollRef}
+                  onScroll={() => syncScrollPosition('preview')}
+                  className="h-[380px] lg:h-[600px] overflow-y-auto p-5 rounded-b-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] space-y-4"
+                >
+                  {enableHeaderBanner && sanitizeHeaderImageUrl(headerImageUrl) && !bannerPreviewFailed && (
+                    <figure className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+                      <img
+                        src={sanitizeHeaderImageUrl(headerImageUrl)}
+                        alt={`${title || 'Page'} banner preview`}
+                        className="w-full h-32 sm:h-36 object-cover object-center block"
+                      />
+                    </figure>
+                  )}
+
+                  {title.trim() && (
+                    <header className="pb-3 border-b border-slate-200 dark:border-slate-800">
+                      <h1 className="text-2xl font-serif font-semibold tracking-tight text-slate-900 dark:text-slate-100 text-balance">
+                        {title.trim()}
+                      </h1>
+                    </header>
+                  )}
+
+                  {deferredPreviewContent.trim() ? (
+                    <ArticleViewer
+                      content={deferredPreviewContent}
+                      existingSlugs={existingSlugs}
+                      wikiPages={wikiPages}
+                      currentSlug={currentSlug || effectiveSlug}
+                      currentTitle={title}
+                      onNavigateSlug={onNavigateSlug}
+                      onSelectCategory={onSelectCategory}
+                      onOpenAllCategories={onOpenAllCategories}
+                      showToc={showTocPreview}
+                      tocDefaultExpanded={tocDefaultExpanded}
+                      tocMinHeadings={tocMinHeadings}
+                      enableReferences={enableReferencesPreview}
+                      referencesTitle={referencesTitle}
+                      enableInfoboxes={enableInfoboxPreview}
+                      enableTemplates={enableTemplatesPreview}
+                      showReferencesFooter={enableReferencesPreview}
+                      showCategoriesFooter={!isCategoryPage}
+                      primaryCategory={category}
+                      pageTags={tagsText
+                        .split(',')
+                        .map((t) => t.trim())
+                        .filter(Boolean)}
+                      externalLinkPrefix={externalLinkPrefix}
+                      encodeExternalLinkTarget={encodeExternalLinkTarget}
+                    />
+                  ) : (
+                    <div className="h-full min-h-[260px] flex items-center justify-center text-center px-6">
+                      <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm">
+                        Start writing Markdown or wikitext in the source pane to see a live-rendered preview of your article here.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              className={`grid gap-4 ${
+                paneMode === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'
+              }`}
+            >
+              {(paneMode === 'code' || paneMode === 'split') && (
+                <div className="flex flex-col min-w-0">
+                  {paneMode === 'split' && (
+                    <div className="flex items-center justify-between px-3 py-1.5 rounded-t-xl border border-b-0 border-slate-300 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-900/70 text-xs font-medium text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Code2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                        Code (Markdown)
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                        raw wikitext
+                      </span>
+                    </div>
+                  )}
+                  <textarea
+                    ref={textareaRef}
+                    value={content}
+                    maxLength={VALIDATION_LIMITS.CONTENT_MAX_LENGTH}
+                    onFocus={() => setFocusedPane('code')}
+                    onChange={(e) => commitContentChange(e.target.value, false)}
+                    placeholder="Write in Markdown... Use [[slug]] for links, {{Notice|...}} or {{Aviso|...}} for MediaWiki templates, or :::infobox for infoboxes. Press Ctrl+Enter to save."
+                    className={`w-full min-h-[420px] p-4 text-sm font-mono leading-relaxed ${
+                      paneMode === 'split' || enableVisualToolbar ? 'rounded-b-xl' : 'rounded-xl'
+                    } border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 resize-y`}
+                  />
+                </div>
+              )}
+
+              {(paneMode === 'formatted' || paneMode === 'split') && (
+                <div
+                  className="flex flex-col min-w-0"
+                  onFocusCapture={() => setFocusedPane('formatted')}
+                >
+                  {paneMode === 'split' && (
+                    <div className="flex items-center justify-between px-3 py-1.5 rounded-t-xl border border-b-0 border-slate-300 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-900/70 text-xs font-medium text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                        Formatted Editor
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                        interactive visual
+                      </span>
+                    </div>
+                  )}
+                  <FormattedMarkdownPane
+                    ref={formattedPaneRef}
+                    value={content}
+                    onChange={(nextMarkdown) => commitContentChange(nextMarkdown, false)}
+                    onActiveFormatsChange={setActiveRichFormats}
+                    roundedClassName={
+                      paneMode === 'split' || enableVisualToolbar ? 'rounded-b-xl' : 'rounded-xl'
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 mt-1.5 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
             <span>

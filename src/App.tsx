@@ -4084,6 +4084,14 @@ function WikiWorkspace() {
                   canEdit={canEditActivePage}
                   restoringVersion={restoringVersion}
                   existingSlugs={existingSlugs}
+                  wikiPages={allPages}
+                  currentSlug={activePage.slug}
+                  enableInfoboxes={infoboxExt.enabled}
+                  enableReferences={refsExt.enabled}
+                  enableTemplates={templatesExt.enabled}
+                  referencesTitle={referencesSectionTitle}
+                  externalLinkPrefix={externalLinkConfig.prefix}
+                  encodeExternalLinkTarget={externalLinkConfig.encodeTargetUrl}
                   onRestore={handleRestoreRevision}
                   onNavigateSlug={navigateToPage}
                 />

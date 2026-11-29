@@ -30,11 +30,14 @@ import {
   type RestoreProgressState,
 } from '../lib/databaseBackupService';
 import { formatAbsoluteTime } from '../lib/markdownUtils';
+import type { WikiPage } from '../types/wiki';
+import { WikiPagesJsonBackupTool } from './WikiPagesJsonBackupTool';
 
 interface DatabaseBackupPanelProps {
   currentUser: User;
   isBureaucrat: boolean;
   siteTitle?: string;
+  existingPages?: WikiPage[];
   onAfterRestore: () => Promise<void> | void;
   onFeedback: (message: string) => void;
   onError: (message: string) => void;
@@ -57,6 +60,7 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
   currentUser,
   isBureaucrat,
   siteTitle,
+  existingPages = [],
   onAfterRestore,
   onFeedback,
   onError,
@@ -273,6 +277,22 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Individual Wiki Pages ZIP (.json per page) Export & Bulk Restore */}
+      <WikiPagesJsonBackupTool
+        currentUser={currentUser}
+        isBureaucrat={isBureaucrat}
+        siteTitle={siteTitle}
+        existingPages={existingPages}
+        variant="full"
+        inputId="db-tab-wiki-pages-json-input"
+        onAfterRestore={async () => {
+          await scanInventory();
+          await onAfterRestore();
+        }}
+        onFeedback={onFeedback}
+        onError={onError}
+      />
+
       {/* Export Header & Actions */}
       <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-5 bg-slate-50/40 dark:bg-[#0b0f17] space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">

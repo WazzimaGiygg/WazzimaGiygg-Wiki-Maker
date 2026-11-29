@@ -306,7 +306,7 @@ export interface BackupRestoreReport {
 const TIMESTAMP_MARKER = '__firestoreTimestamp';
 const TIMESTAMP_FIELD_NAMES = new Set(['createdAt', 'updatedAt', 'lastActivityAt']);
 
-function isValidFirestoreId(value: unknown): value is string {
+export function isValidFirestoreId(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     value.length >= 1 &&
@@ -315,11 +315,11 @@ function isValidFirestoreId(value: unknown): value is string {
   );
 }
 
-function sanitizeBaseFileName(siteTitle?: string): string {
+export function sanitizeBaseFileName(siteTitle?: string): string {
   return toWikiSlug(siteTitle || 'wazzimagiygg-wiki') || 'wazzimagiygg-wiki';
 }
 
-function triggerBlobDownload(blob: Blob, fileName: string): void {
+export function triggerBlobDownload(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -333,7 +333,7 @@ function triggerBlobDownload(blob: Blob, fileName: string): void {
   }, 1500);
 }
 
-function serializeFirestoreValue(value: unknown): unknown {
+export function serializeFirestoreValue(value: unknown): unknown {
   if (value === null || value === undefined) return value;
 
   if (
@@ -377,7 +377,7 @@ function serializeFirestoreValue(value: unknown): unknown {
   return value;
 }
 
-function reviveFirestoreValue(value: unknown, fieldName?: string): unknown {
+export function reviveFirestoreValue(value: unknown, fieldName?: string): unknown {
   if (value === null || value === undefined) {
     if (fieldName && TIMESTAMP_FIELD_NAMES.has(fieldName)) {
       return Timestamp.now();
@@ -1264,6 +1264,7 @@ export async function parseBackupUploadFiles(files: File[]): Promise<ParsedBacku
     // Case 2: Manifest file inside ZIP archive
     if (
       obj.format === 'wazzimagiygg-firestore-backup-manifest-v1' ||
+      obj.format === 'wazzimagiygg-pages-json-backup-v1' ||
       entry.name.toLowerCase().endsWith('manifest.json') ||
       entry.name.toLowerCase().endsWith('archive-manifest.json')
     ) {
@@ -1311,6 +1312,37 @@ export async function parseBackupUploadFiles(files: File[]): Promise<ParsedBacku
     ) {
       if (typeof obj.exportedAt === 'string' && !exportedAt) exportedAt = obj.exportedAt;
       ingestCollectionArray(rawKey as BackupCollectionKey, obj.records, entry.name);
+      continue;
+    }
+
+    // Case 5: Individual wiki page JSON file (wrapped wazzimagiygg-wiki-page-v1 or plain WikiPage object)
+    if (
+      obj.format === 'wazzimagiygg-wiki-page-v1' ||
+      (obj.data &&
+        typeof obj.data === 'object' &&
+        !Array.isArray(obj.data) &&
+        typeof (obj.data as Record<string, unknown>).title === 'string' &&
+        typeof (obj.data as Record<string, unknown>).content === 'string')
+    ) {
+      if (typeof obj.exportedAt === 'string' && !exportedAt) exportedAt = obj.exportedAt;
+      ingestCollectionArray('pages', [obj], entry.name);
+      continue;
+    }
+
+    if (
+      typeof obj.title === 'string' &&
+      typeof obj.content === 'string' &&
+      (typeof obj.slug === 'string' || typeof obj.id === 'string')
+    ) {
+      const slug =
+        (typeof obj.slug === 'string' && obj.slug.trim()) ||
+        (typeof obj.id === 'string' && obj.id.trim()) ||
+        '';
+      ingestCollectionArray(
+        'pages',
+        [{ id: slug, path: `pages/${slug}`, data: { ...obj, slug } }],
+        entry.name
+      );
       continue;
     }
 

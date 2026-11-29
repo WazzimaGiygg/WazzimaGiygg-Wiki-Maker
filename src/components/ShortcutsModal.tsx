@@ -34,7 +34,7 @@ const SHORTCUT_GROUPS: {
       { keys: ['Ctrl', 'Shift', 'R'], description: 'Open MediaWiki Citation (<ref>) builder' },
       { keys: ['Ctrl', 'Shift', 'I'], description: 'Open Insert Infobox builder' },
       { keys: ['Ctrl', 'Shift', 'T'], description: 'Open MediaWiki Templates picker' },
-      { keys: ['Ctrl', 'Shift', 'P'], description: 'Toggle Formatted / Code / Split / Preview view' },
+      { keys: ['Ctrl', 'Shift', 'P'], description: 'Cycle Formatted / Code / Split Edit / Split Preview / Preview view' },
     ],
   },
 ];
