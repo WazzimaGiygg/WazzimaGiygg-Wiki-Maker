@@ -1,5 +1,13 @@
 import type { Timestamp } from 'firebase/firestore';
 import { VALIDATION_LIMITS } from '../types/wiki';
+import {
+  buildEditDiffHash,
+  buildPageDiffHash,
+  buildPageHistoryHash,
+  buildPageInspectHash,
+  type DiffOldIdTarget,
+  type DiffTargetVersion,
+} from './diffLinks';
 import type { TemplateBlockVariant } from './templateEngine';
 
 export interface TocItem {
@@ -259,12 +267,151 @@ export function isValidWikiSlug(slug: string): boolean {
 }
 
 /**
- * Transforms Wikidot-style internal links [[slug]] or [[slug|Label]] and
- * MediaWiki inline category links [[:Category:Name]] / [[:Category:Name|Label]]
+ * Transforms Wikidot-style internal links [[slug]] or [[slug|Label]],
+ * MediaWiki inline category links [[:Category:Name]] / [[:Category:Name|Label]],
+ * and MediaWiki diff/permalink links [[Special:Diff/...]] / [[Special:Permalink/...]]
  * into markdown links outside fenced/inline code blocks.
  */
-export function preprocessWikiLinks(markdown: string): string {
+export function preprocessWikiLinks(markdown: string, currentSlug?: string): string {
   const parts = markdown.split(CODE_AND_COMMENT_SPLIT_REGEX);
+  const fallbackSlug = currentSlug ? toWikiSlug(currentSlug) || 'start' : 'start';
+
+  const parseSpecialDiffTarget = (rawRest: string): { href: string; defaultLabel: string } => {
+    const segs = rawRest
+      .split('/')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const parseVer = (token: string): number | null => {
+      const cleaned = token.replace(/^v/i, '');
+      if (!/^\d+$/.test(cleaned)) return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
+    };
+
+    if (segs.length === 1) {
+      const v = parseVer(segs[0]);
+      if (v !== null) {
+        return {
+          href: buildEditDiffHash(fallbackSlug, v),
+          defaultLabel: `diff v${v}`,
+        };
+      }
+      const slug = toWikiSlug(segs[0]) || fallbackSlug;
+      return {
+        href: buildPageHistoryHash(slug),
+        defaultLabel: `Special:Diff/${slug}`,
+      };
+    }
+
+    if (segs.length === 2) {
+      const firstVer = parseVer(segs[0]);
+      const secondVer = parseVer(segs[1]);
+      const secondNorm = segs[1].toLowerCase();
+
+      if (firstVer !== null && secondVer !== null) {
+        const oldV = Math.min(firstVer, secondVer);
+        const newV = Math.max(firstVer, secondVer);
+        return {
+          href:
+            oldV === newV
+              ? buildEditDiffHash(fallbackSlug, newV)
+              : buildPageDiffHash(fallbackSlug, oldV, newV),
+          defaultLabel: oldV === newV ? `diff v${newV}` : `v${oldV} → v${newV}`,
+        };
+      }
+
+      if (firstVer !== null && (secondNorm === 'prev' || secondNorm === 'cur')) {
+        return {
+          href: buildPageDiffHash(fallbackSlug, firstVer, secondNorm as 'prev' | 'cur'),
+          defaultLabel: `diff v${firstVer} (${secondNorm})`,
+        };
+      }
+
+      const slug = toWikiSlug(segs[0]) || fallbackSlug;
+      if (secondVer !== null) {
+        return {
+          href: buildEditDiffHash(slug, secondVer),
+          defaultLabel: `:${slug} (diff v${secondVer})`,
+        };
+      }
+      return {
+        href: buildPageHistoryHash(slug),
+        defaultLabel: `:${slug} history`,
+      };
+    }
+
+    const slug = toWikiSlug(segs[0]) || fallbackSlug;
+    const rawOld = segs[1].toLowerCase();
+    const rawNew = segs[2].toLowerCase();
+    const oldNum = parseVer(segs[1]);
+    const newNum = parseVer(segs[2]);
+
+    if (oldNum !== null && newNum !== null) {
+      const oldV = Math.min(oldNum, newNum);
+      const newV = Math.max(oldNum, newNum);
+      return {
+        href:
+          oldV === newV
+            ? buildEditDiffHash(slug, newV)
+            : buildPageDiffHash(slug, oldV, newV),
+        defaultLabel: oldV === newV ? `:${slug} (diff v${newV})` : `:${slug} (v${oldV} → v${newV})`,
+      };
+    }
+
+    const oldTarget: DiffOldIdTarget = oldNum ?? (rawOld === 'prev' ? 'prev' : 'prev');
+    const newTarget: DiffTargetVersion =
+      newNum ?? (rawNew === 'cur' ? 'cur' : rawNew === 'prev' ? 'prev' : 'cur');
+
+    return {
+      href: buildPageDiffHash(slug, oldTarget, newTarget),
+      defaultLabel: `Special:Diff/${slug}/${segs[1]}/${segs[2]}`,
+    };
+  };
+
+  const parseSpecialPermalinkTarget = (
+    rawRest: string
+  ): { href: string; defaultLabel: string } => {
+    const segs = rawRest
+      .split('/')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const parseVer = (token: string): number | null => {
+      const cleaned = token.replace(/^v/i, '');
+      if (!/^\d+$/.test(cleaned)) return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
+    };
+
+    if (segs.length === 1) {
+      const v = parseVer(segs[0]);
+      if (v !== null) {
+        return {
+          href: buildPageInspectHash(fallbackSlug, v),
+          defaultLabel: `v${v}`,
+        };
+      }
+      const slug = toWikiSlug(segs[0]) || fallbackSlug;
+      return {
+        href: buildPageHistoryHash(slug),
+        defaultLabel: `:${slug}`,
+      };
+    }
+
+    const slug = toWikiSlug(segs[0]) || fallbackSlug;
+    const v = parseVer(segs[1]);
+    if (v !== null) {
+      return {
+        href: buildPageInspectHash(slug, v),
+        defaultLabel: `:${slug} (v${v})`,
+      };
+    }
+    return {
+      href: buildPageHistoryHash(slug),
+      defaultLabel: `:${slug}`,
+    };
+  };
+
   return parts
     .map((segment, index) => {
       // Odd segments are code blocks, inline code, or HTML comments — leave untouched
@@ -279,6 +426,23 @@ export function preprocessWikiLinks(markdown: string): string {
           const catSlug = normalizeCategorySlug(catName);
           const label = (rawLabel ?? `Category:${catName}`).trim();
           return `[${label}](https://wiki.category/${catSlug})`;
+        }
+
+        const diffMatch = /^:?\s*(?:Special|Especial)\s*:\s*Diff\s*\/(.+)$/i.exec(trimmedTarget);
+        if (diffMatch) {
+          const resolved = parseSpecialDiffTarget(diffMatch[1]);
+          const label = (rawLabel ?? resolved.defaultLabel).trim();
+          return `[${label}](${resolved.href})`;
+        }
+
+        const permalinkMatch =
+          /^:?\s*(?:Special|Especial)\s*:\s*(?:Permalink|Ligac[aã]o\s+permanente)\s*\/(.+)$/i.exec(
+            trimmedTarget
+          );
+        if (permalinkMatch) {
+          const resolved = parseSpecialPermalinkTarget(permalinkMatch[1]);
+          const label = (rawLabel ?? resolved.defaultLabel).trim();
+          return `[${label}](${resolved.href})`;
         }
 
         const slug = toWikiSlug(trimmedTarget.replace(/^:/, '')) || 'start';

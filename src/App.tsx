@@ -186,6 +186,14 @@ import {
   resolveEffectiveDarkMode,
   writeStoredThemePreference,
 } from './lib/themePreference';
+import {
+  buildEditDiffHash,
+  buildPageHash,
+  buildPageHistoryHash,
+  parseHistoryRouteParams,
+  type PageHashOptions,
+  type PageHistoryRouteState,
+} from './lib/diffLinks';
 
 const EMPTY_TAGS: string[] = [];
 const TEMPLATE_PRESET_TAGS: string[] = ['predefinicao', 'template'];
@@ -193,12 +201,18 @@ const TEMPLATE_PRESET_TAGS: string[] = ['predefinicao', 'template'];
 function parseHashRoute(): {
   view: WorkspaceView;
   slug: string;
+  tab?: PageTab;
+  historyState?: PageHistoryRouteState;
   legalSection?: LegalSectionTab;
   ecosystemSubpage?: EcosystemSubpage;
   categorySlug?: string | null;
   specialTab?: SpecialPagesTab;
 } {
-  const rawHash = window.location.hash.replace(/^#\/?/, '');
+  const rawHashWithQuery = window.location.hash.replace(/^#\/?/, '');
+  const qIdx = rawHashWithQuery.indexOf('?');
+  const rawHash = qIdx >= 0 ? rawHashWithQuery.slice(0, qIdx) : rawHashWithQuery;
+  const queryString = qIdx >= 0 ? rawHashWithQuery.slice(qIdx + 1) : '';
+  const queryParams = new URLSearchParams(queryString);
   const hash = rawHash.toLowerCase();
   if (hash === 'privacy' || hash === 'lgpd') {
     return { view: 'legal', slug: 'start', legalSection: 'privacy' };
@@ -248,6 +262,41 @@ function parseHashRoute(): {
     else if (subSegment === 'recent') specialTab = 'recent';
     return { view: 'special', slug: 'start', specialTab };
   }
+  if (hash.startsWith('special:diff/') || hash.startsWith('especial:diff/')) {
+    const rest = rawHash.slice(rawHash.indexOf('/') + 1);
+    const segs = rest
+      .split('/')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const slug = segs[0] ? toWikiSlug(segs[0]) || 'start' : 'start';
+    const second = segs[1] ?? null;
+    const third = segs[2] ?? null;
+    if (second && third) {
+      const parsed = parseHistoryRouteParams('history', third, second);
+      return { view: 'page', slug, tab: parsed.tab, historyState: parsed.historyState };
+    }
+    if (second) {
+      const parsed = parseHistoryRouteParams('history', second, 'prev');
+      return { view: 'page', slug, tab: parsed.tab, historyState: parsed.historyState };
+    }
+    return {
+      view: 'page',
+      slug,
+      tab: 'history',
+      historyState: { view: 'list' },
+    };
+  }
+  if (hash.startsWith('special:permalink/') || hash.startsWith('especial:permalink/')) {
+    const rest = rawHash.slice(rawHash.indexOf('/') + 1);
+    const segs = rest
+      .split('/')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const slug = segs[0] ? toWikiSlug(segs[0]) || 'start' : 'start';
+    const ver = segs[1] ?? null;
+    const parsed = parseHistoryRouteParams('history', null, ver);
+    return { view: 'page', slug, tab: parsed.tab, historyState: parsed.historyState };
+  }
   if (
     hash === 'appearance' ||
     hash === 'aparencia' ||
@@ -281,13 +330,23 @@ function parseHashRoute(): {
   }
   if (hash.startsWith('page/')) {
     const slug = toWikiSlug(hash.slice('page/'.length)) || 'start';
-    return { view: 'page', slug };
+    const parsed = parseHistoryRouteParams(
+      queryParams.get('tab'),
+      queryParams.get('diff'),
+      queryParams.get('oldid')
+    );
+    return { view: 'page', slug, tab: parsed.tab, historyState: parsed.historyState };
   }
   if (hash.startsWith('pagina/')) {
     const slug = toWikiSlug(hash.slice('pagina/'.length)) || 'start';
-    return { view: 'page', slug };
+    const parsed = parseHistoryRouteParams(
+      queryParams.get('tab'),
+      queryParams.get('diff'),
+      queryParams.get('oldid')
+    );
+    return { view: 'page', slug, tab: parsed.tab, historyState: parsed.historyState };
   }
-  return { view: 'page', slug: 'start' };
+  return { view: 'page', slug: 'start', tab: 'read', historyState: { view: 'list' } };
 }
 
 function WikiWorkspace() {
@@ -329,7 +388,10 @@ function WikiWorkspace() {
   const [createPresetSlug, setCreatePresetSlug] = React.useState<string>(
     initialRoute.view === 'create' ? initialRoute.slug : ''
   );
-  const [activeTab, setActiveTab] = React.useState<PageTab>('read');
+  const [activeTab, setActiveTab] = React.useState<PageTab>(initialRoute.tab ?? 'read');
+  const [historyRouteState, setHistoryRouteState] = React.useState<PageHistoryRouteState>(
+    initialRoute.historyState ?? { view: 'list' }
+  );
 
   const [revisions, setRevisions] = React.useState<PageRevision[]>([]);
   const [revisionsLoading, setRevisionsLoading] = React.useState(false);
@@ -447,13 +509,27 @@ function WikiWorkspace() {
 
   const requestTabChange = React.useCallback(
     (nextTab: PageTab) => {
+      const applyTab = () => {
+        setActiveTab(nextTab);
+        if (view === 'page') {
+          const nextHistoryState: PageHistoryRouteState =
+            nextTab === 'history' ? { view: 'list' } : { view: 'list' };
+          setHistoryRouteState(nextHistoryState);
+          const nextHash = buildPageHash(activeSlug, { tab: nextTab });
+          if (window.location.hash !== nextHash) {
+            currentRouteHashRef.current = nextHash;
+            window.location.hash = nextHash;
+          }
+        }
+      };
+
       if (activeTab === 'edit' && nextTab !== 'edit') {
-        guardUnsavedLeave(() => setActiveTab(nextTab));
+        guardUnsavedLeave(applyTab);
         return;
       }
-      setActiveTab(nextTab);
+      applyTab();
     },
-    [activeTab, guardUnsavedLeave]
+    [activeTab, activeSlug, guardUnsavedLeave, view]
   );
 
   const { theme: activeTheme, colorScheme: themeColorScheme } = React.useMemo(
@@ -696,7 +772,8 @@ function WikiWorkspace() {
       } else if (next.slug) {
         setActiveSlug(next.slug);
       }
-      setActiveTab('read');
+      setActiveTab(next.tab ?? 'read');
+      setHistoryRouteState(next.historyState ?? { view: 'list' });
       setSaveError(null);
       setQuickEditOpen(false);
       setQuickEditError(null);
@@ -711,14 +788,20 @@ function WikiWorkspace() {
   }, [autoExitPrintOnNavigate]);
 
   const navigateToPage = React.useCallback(
-    (slug: string) => {
+    (slug: string, options?: PageHashOptions) => {
       guardUnsavedLeave(() => {
         const normalized = toWikiSlug(slug) || 'start';
-        const nextHash = `#/page/${normalized}`;
+        const parsed = parseHistoryRouteParams(
+          options?.tab ?? null,
+          options?.diff !== undefined && options?.diff !== null ? String(options.diff) : null,
+          options?.oldid !== undefined && options?.oldid !== null ? String(options.oldid) : null
+        );
+        const nextHash = buildPageHash(normalized, options);
         currentRouteHashRef.current = nextHash;
         setActiveSlug(normalized);
         setView('page');
-        setActiveTab('read');
+        setActiveTab(parsed.tab);
+        setHistoryRouteState(parsed.historyState);
         setSaveError(null);
         setQuickEditOpen(false);
         setQuickEditError(null);
@@ -727,7 +810,9 @@ function WikiWorkspace() {
           setIsPrintView(false);
         }
         setCopiedPageLink(false);
-        window.location.hash = nextHash;
+        if (window.location.hash !== nextHash) {
+          window.location.hash = nextHash;
+        }
       });
     },
     [autoExitPrintOnNavigate, guardUnsavedLeave]
@@ -1118,9 +1203,14 @@ function WikiWorkspace() {
         meta: `v${activePage.version} · :${activePage.slug}`,
         ...(historyExt.enabled
           ? {
-              actionLabel: 'View history',
+              actionLabel: activePage.version > 1 ? 'View diff' : 'View history',
               onAction: () => {
-                setActiveTab('history');
+                navigateToPage(
+                  activePage.slug,
+                  activePage.version > 1
+                    ? { tab: 'history', diff: activePage.version, oldid: 'prev' }
+                    : { tab: 'history' }
+                );
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               },
             }
@@ -3234,10 +3324,61 @@ function WikiWorkspace() {
                       <span>:{activePage.slug}</span>
                     </div>
                     {pageMetadataExt.enabled && (
-                      <div className="font-mono tabular-nums">
-                        v{activePage.version} ·{' '}
-                        {activePage.visibility === 'private' ? 'Private' : 'Public'}
-                        {activePage.isLocked ? ' · Locked' : ''}
+                      <div className="font-mono tabular-nums flex items-center gap-1.5">
+                        <span>
+                          v{activePage.version} ·{' '}
+                          {activePage.visibility === 'private' ? 'Private' : 'Public'}
+                          {activePage.isLocked ? ' · Locked' : ''}
+                        </span>
+                        {historyExt.enabled && activePage.version > 1 && (
+                          <span className="print:hidden text-[11px]">
+                            <span className="text-slate-300 dark:text-slate-700">(</span>
+                            <a
+                              href={buildEditDiffHash(activePage.slug, activePage.version)}
+                              onClick={(e) => {
+                                if (
+                                  e.metaKey ||
+                                  e.ctrlKey ||
+                                  e.shiftKey ||
+                                  e.altKey ||
+                                  e.button !== 0
+                                )
+                                  return;
+                                e.preventDefault();
+                                navigateToPage(activePage.slug, {
+                                  tab: 'history',
+                                  diff: activePage.version,
+                                  oldid: 'prev',
+                                });
+                              }}
+                              title={`View diff of latest edit (v${activePage.version})`}
+                              className="text-blue-700 dark:text-blue-400 hover:underline"
+                            >
+                              diff
+                            </a>
+                            <span className="text-slate-300 dark:text-slate-700 mx-0.5">|</span>
+                            <a
+                              href={buildPageHistoryHash(activePage.slug)}
+                              onClick={(e) => {
+                                if (
+                                  e.metaKey ||
+                                  e.ctrlKey ||
+                                  e.shiftKey ||
+                                  e.altKey ||
+                                  e.button !== 0
+                                )
+                                  return;
+                                e.preventDefault();
+                                navigateToPage(activePage.slug, { tab: 'history' });
+                              }}
+                              title="View full revision history"
+                              className="text-blue-700 dark:text-blue-400 hover:underline"
+                            >
+                              hist
+                            </a>
+                            <span className="text-slate-300 dark:text-slate-700">)</span>
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
@@ -3932,8 +4073,63 @@ function WikiWorkspace() {
                           )}
                           .
                         </div>
-                        <div className="font-mono tabular-nums text-[10px]">
-                          Revision #{activePage.version} (:{activePage.slug})
+                        <div className="font-mono tabular-nums text-[10px] flex items-center gap-1.5">
+                          <span>
+                            Revision #{activePage.version} (:{activePage.slug})
+                          </span>
+                          {historyExt.enabled && (
+                            <span className="print:hidden">
+                              <span className="text-slate-300 dark:text-slate-700">(</span>
+                              {activePage.version > 1 ? (
+                                <>
+                                  <a
+                                    href={buildEditDiffHash(activePage.slug, activePage.version)}
+                                    onClick={(e) => {
+                                      if (
+                                        e.metaKey ||
+                                        e.ctrlKey ||
+                                        e.shiftKey ||
+                                        e.altKey ||
+                                        e.button !== 0
+                                      )
+                                        return;
+                                      e.preventDefault();
+                                      navigateToPage(activePage.slug, {
+                                        tab: 'history',
+                                        diff: activePage.version,
+                                        oldid: 'prev',
+                                      });
+                                    }}
+                                    title={`View diff of latest edit (v${activePage.version})`}
+                                    className="text-blue-700 dark:text-blue-400 hover:underline"
+                                  >
+                                    diff
+                                  </a>
+                                  <span className="text-slate-300 dark:text-slate-700 mx-0.5">|</span>
+                                </>
+                              ) : null}
+                              <a
+                                href={buildPageHistoryHash(activePage.slug)}
+                                onClick={(e) => {
+                                  if (
+                                    e.metaKey ||
+                                    e.ctrlKey ||
+                                    e.shiftKey ||
+                                    e.altKey ||
+                                    e.button !== 0
+                                  )
+                                    return;
+                                  e.preventDefault();
+                                  navigateToPage(activePage.slug, { tab: 'history' });
+                                }}
+                                title="View revision history"
+                                className="text-blue-700 dark:text-blue-400 hover:underline"
+                              >
+                                hist
+                              </a>
+                              <span className="text-slate-300 dark:text-slate-700">)</span>
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div>
@@ -4086,6 +4282,7 @@ function WikiWorkspace() {
                   existingSlugs={existingSlugs}
                   wikiPages={allPages}
                   currentSlug={activePage.slug}
+                  routeState={historyRouteState}
                   enableInfoboxes={infoboxExt.enabled}
                   enableReferences={refsExt.enabled}
                   enableTemplates={templatesExt.enabled}
@@ -4094,6 +4291,18 @@ function WikiWorkspace() {
                   encodeExternalLinkTarget={externalLinkConfig.encodeTargetUrl}
                   onRestore={handleRestoreRevision}
                   onNavigateSlug={navigateToPage}
+                  onRouteStateChange={(nextState) => {
+                    setHistoryRouteState(nextState);
+                    const nextHash = buildPageHash(activePage.slug, {
+                      tab: 'history',
+                      diff: nextState.view === 'diff' ? nextState.diff ?? null : null,
+                      oldid: nextState.view !== 'list' ? nextState.oldid ?? null : null,
+                    });
+                    if (window.location.hash !== nextHash) {
+                      currentRouteHashRef.current = nextHash;
+                      window.location.hash = nextHash;
+                    }
+                  }}
                 />
               )}
 

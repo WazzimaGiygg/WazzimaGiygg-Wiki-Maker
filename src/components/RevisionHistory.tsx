@@ -7,10 +7,19 @@ import {
   Eye,
   FileText,
   GitCompareArrows,
+  Link2,
   RotateCcw,
   Search,
 } from 'lucide-react';
 import { formatByteDelta, getUtf8ByteLength } from '../lib/diffUtils';
+import {
+  buildFullShareUrl,
+  buildPageDiffHash,
+  buildPageHistoryHash,
+  buildPageInspectHash,
+  copyTextToClipboard,
+  type PageHistoryRouteState,
+} from '../lib/diffLinks';
 import { formatAbsoluteTime, formatRelativeTime } from '../lib/markdownUtils';
 import { buildPersonalSlugs } from '../lib/wikiService';
 import type { PageRevision, WikiPage } from '../types/wiki';
@@ -25,6 +34,7 @@ interface RevisionHistoryProps {
   existingSlugs: Set<string>;
   wikiPages?: WikiPage[];
   currentSlug?: string;
+  routeState?: PageHistoryRouteState;
   enableInfoboxes?: boolean;
   enableReferences?: boolean;
   enableTemplates?: boolean;
@@ -33,9 +43,28 @@ interface RevisionHistoryProps {
   encodeExternalLinkTarget?: boolean;
   onRestore: (revision: PageRevision) => Promise<void>;
   onNavigateSlug: (slug: string) => void;
+  onRouteStateChange?: (next: PageHistoryRouteState) => void;
 }
 
 type HistoryWorkspaceView = 'list' | 'diff' | 'inspect';
+
+function findClosestRevisionIndexByVersion(
+  revisions: PageRevision[],
+  targetVersion: number
+): number {
+  const exact = revisions.findIndex((r) => r.version === targetVersion);
+  if (exact !== -1) return exact;
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < revisions.length; i++) {
+    const dist = Math.abs(revisions[i].version - targetVersion);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
 
 function canLinkEditorProfile(editorId: string): boolean {
   return Boolean(
@@ -51,6 +80,7 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
   existingSlugs,
   wikiPages,
   currentSlug,
+  routeState,
   enableInfoboxes = true,
   enableReferences = true,
   enableTemplates = true,
@@ -59,13 +89,18 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
   encodeExternalLinkTarget,
   onRestore,
   onNavigateSlug,
+  onRouteStateChange,
 }) => {
-  const [workspaceView, setWorkspaceView] = React.useState<HistoryWorkspaceView>('list');
+  const [workspaceView, setWorkspaceView] = React.useState<HistoryWorkspaceView>(
+    routeState?.view ?? 'list'
+  );
   const [oldId, setOldId] = React.useState<string | null>(null);
   const [newId, setNewId] = React.useState<string | null>(null);
   const [inspectId, setInspectId] = React.useState<string | null>(null);
   const [inspectFormat, setInspectFormat] = React.useState<'rendered' | 'source'>('rendered');
   const [copiedInspectSource, setCopiedInspectSource] = React.useState(false);
+  const [copiedInspectLink, setCopiedInspectLink] = React.useState(false);
+  const [copiedRowId, setCopiedRowId] = React.useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = React.useState('');
   const [editorFilter, setEditorFilter] = React.useState<string>('all');
@@ -107,11 +142,101 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
     if (validOld !== oldId) setOldId(validOld);
   }, [revisions, oldId, newId]);
 
+  // Apply URL/routeState navigation (e.g. direct diff link, permalink, or browser Back/Forward)
+  React.useEffect(() => {
+    if (!routeState || revisions.length === 0) return;
+
+    if (routeState.view === 'list') {
+      setWorkspaceView('list');
+      return;
+    }
+
+    if (routeState.view === 'inspect') {
+      const targetVer = typeof routeState.oldid === 'number' ? routeState.oldid : revisions[0].version;
+      const idx = findClosestRevisionIndexByVersion(revisions, targetVer);
+      setInspectId(revisions[idx].id);
+      setWorkspaceView('inspect');
+      return;
+    }
+
+    if (routeState.view === 'diff') {
+      if (revisions.length < 2) {
+        setInspectId(revisions[0].id);
+        setWorkspaceView('inspect');
+        return;
+      }
+
+      let resolvedOld = revisions[1];
+      let resolvedNew = revisions[0];
+
+      if (routeState.diff === 'cur' && typeof routeState.oldid === 'number') {
+        resolvedNew = revisions[0];
+        const oldIdx = findClosestRevisionIndexByVersion(revisions, routeState.oldid);
+        resolvedOld = revisions[oldIdx === 0 ? 1 : oldIdx];
+      } else if (routeState.diff === 'prev' && typeof routeState.oldid === 'number') {
+        const targetIdx = findClosestRevisionIndexByVersion(revisions, routeState.oldid);
+        if (targetIdx >= revisions.length - 1) {
+          setInspectId(revisions[targetIdx].id);
+          setWorkspaceView('inspect');
+          return;
+        }
+        resolvedNew = revisions[targetIdx];
+        resolvedOld = revisions[targetIdx + 1];
+      } else if (
+        typeof routeState.diff === 'number' &&
+        (routeState.oldid === 'prev' || routeState.oldid == null)
+      ) {
+        const targetIdx = findClosestRevisionIndexByVersion(revisions, routeState.diff);
+        if (targetIdx >= revisions.length - 1) {
+          setInspectId(revisions[targetIdx].id);
+          setWorkspaceView('inspect');
+          return;
+        }
+        resolvedNew = revisions[targetIdx];
+        resolvedOld = revisions[targetIdx + 1];
+      } else if (typeof routeState.diff === 'number' && typeof routeState.oldid === 'number') {
+        const aIdx = findClosestRevisionIndexByVersion(revisions, routeState.oldid);
+        const bIdx = findClosestRevisionIndexByVersion(revisions, routeState.diff);
+        const revA = revisions[aIdx];
+        const revB = revisions[bIdx];
+        if (revA.id === revB.id) {
+          if (bIdx < revisions.length - 1) {
+            resolvedNew = revB;
+            resolvedOld = revisions[bIdx + 1];
+          } else {
+            setInspectId(revB.id);
+            setWorkspaceView('inspect');
+            return;
+          }
+        } else if (revA.version > revB.version) {
+          resolvedOld = revB;
+          resolvedNew = revA;
+        } else {
+          resolvedOld = revA;
+          resolvedNew = revB;
+        }
+      }
+
+      setOldId(resolvedOld.id);
+      setNewId(resolvedNew.id);
+      setWorkspaceView('diff');
+    }
+  }, [
+    routeState?.view,
+    routeState?.diff,
+    routeState?.oldid,
+    revisions,
+  ]);
+
   // Reset filters when navigating between pages
   React.useEffect(() => {
-    setWorkspaceView('list');
     setSearchQuery('');
     setEditorFilter('all');
+    setCopiedRowId(null);
+    setCopiedInspectLink(false);
+    if (!routeState || routeState.view === 'list') {
+      setWorkspaceView('list');
+    }
   }, [currentSlug]);
 
   const revisionMetaById = React.useMemo(() => {
@@ -206,15 +331,31 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
     }
   };
 
+  const openHistoryList = () => {
+    setWorkspaceView('list');
+    onRouteStateChange?.({ view: 'list' });
+  };
+
   const openDiffForPair = (nextOldId: string, nextNewId: string) => {
-    setOldId(nextOldId);
-    setNewId(nextNewId);
+    const resolvedOld = revisions.find((r) => r.id === nextOldId) ?? oldRevision;
+    const resolvedNew = revisions.find((r) => r.id === nextNewId) ?? newRevision;
+    setOldId(resolvedOld.id);
+    setNewId(resolvedNew.id);
     setWorkspaceView('diff');
+    onRouteStateChange?.({
+      view: 'diff',
+      oldid: resolvedOld.version,
+      diff: resolvedNew.version,
+    });
   };
 
   const openInspect = (rev: PageRevision) => {
     setInspectId(rev.id);
     setWorkspaceView('inspect');
+    onRouteStateChange?.({
+      view: 'inspect',
+      oldid: rev.version,
+    });
   };
 
   const handleCopyInspectSource = async () => {
@@ -224,6 +365,29 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
       window.setTimeout(() => setCopiedInspectSource(false), 1800);
     } catch {
       setCopiedInspectSource(false);
+    }
+  };
+
+  const handleCopyInspectPermalink = async () => {
+    if (!currentSlug) return;
+    const ok = await copyTextToClipboard(
+      buildFullShareUrl(buildPageInspectHash(currentSlug, inspectRevision.version))
+    );
+    if (ok) {
+      setCopiedInspectLink(true);
+      window.setTimeout(() => setCopiedInspectLink(false), 1800);
+    }
+  };
+
+  const handleCopyRevisionLink = async (rev: PageRevision, olderNeighbor: PageRevision | null) => {
+    if (!currentSlug) return;
+    const hash = olderNeighbor
+      ? buildPageDiffHash(currentSlug, olderNeighbor.version, rev.version)
+      : buildPageInspectHash(currentSlug, rev.version);
+    const ok = await copyTextToClipboard(buildFullShareUrl(hash));
+    if (ok) {
+      setCopiedRowId(rev.id);
+      window.setTimeout(() => setCopiedRowId((prev) => (prev === rev.id ? null : prev)), 1800);
     }
   };
 
@@ -261,7 +425,7 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
         <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg">
           <button
             type="button"
-            onClick={() => setWorkspaceView('list')}
+            onClick={openHistoryList}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               workspaceView === 'list'
                 ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
@@ -274,7 +438,7 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
           <button
             type="button"
             disabled={!canCompare}
-            onClick={() => setWorkspaceView('diff')}
+            onClick={() => openDiffForPair(oldRevision.id, newRevision.id)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
               workspaceView === 'diff'
                 ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
@@ -291,7 +455,7 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
 
           <button
             type="button"
-            onClick={() => setWorkspaceView('inspect')}
+            onClick={() => openInspect(inspectRevision)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               workspaceView === 'inspect'
                 ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
@@ -330,19 +494,40 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
           {/* Action + Filter Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={!canCompare}
-                onClick={() => setWorkspaceView('diff')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-              >
-                <GitCompareArrows className="w-3.5 h-3.5" />
-                <span className="tabular-nums">
-                  {canCompare
-                    ? `Compare selected (v${oldRevision.version} → v${newRevision.version})`
-                    : 'Compare selected revisions'}
-                </span>
-              </button>
+              {canCompare && currentSlug ? (
+                <a
+                  href={buildPageDiffHash(
+                    currentSlug,
+                    oldRevision.version,
+                    newRevision.version
+                  )}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    openDiffForPair(oldRevision.id, newRevision.id);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <GitCompareArrows className="w-3.5 h-3.5" />
+                  <span className="tabular-nums">
+                    Compare selected (v{oldRevision.version} → v{newRevision.version})
+                  </span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!canCompare}
+                  onClick={() => openDiffForPair(oldRevision.id, newRevision.id)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <GitCompareArrows className="w-3.5 h-3.5" />
+                  <span className="tabular-nums">
+                    {canCompare
+                      ? `Compare selected (v${oldRevision.version} → v${newRevision.version})`
+                      : 'Compare selected revisions'}
+                  </span>
+                </button>
+              )}
 
               {!canCompare && (
                 <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -444,27 +629,79 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
                           <td className="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">
                             <span className="text-slate-300 dark:text-slate-700">(</span>
                             {!isCurrent ? (
-                              <button
-                                type="button"
-                                onClick={() => openDiffForPair(rev.id, latestRevision.id)}
-                                title={`Compare v${rev.version} with current v${latestRevision.version}`}
-                                className="text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
-                              >
-                                cur
-                              </button>
+                              currentSlug ? (
+                                <a
+                                  href={buildPageDiffHash(
+                                    currentSlug,
+                                    rev.version,
+                                    latestRevision.version
+                                  )}
+                                  onClick={(e) => {
+                                    if (
+                                      e.metaKey ||
+                                      e.ctrlKey ||
+                                      e.shiftKey ||
+                                      e.altKey ||
+                                      e.button !== 0
+                                    )
+                                      return;
+                                    e.preventDefault();
+                                    openDiffForPair(rev.id, latestRevision.id);
+                                  }}
+                                  title={`Compare v${rev.version} with current v${latestRevision.version}`}
+                                  className="text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                                >
+                                  cur
+                                </a>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => openDiffForPair(rev.id, latestRevision.id)}
+                                  title={`Compare v${rev.version} with current v${latestRevision.version}`}
+                                  className="text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                                >
+                                  cur
+                                </button>
+                              )
                             ) : (
                               <span className="text-slate-400 dark:text-slate-600">cur</span>
                             )}
                             <span className="text-slate-300 dark:text-slate-700 mx-1">|</span>
                             {olderNeighbor ? (
-                              <button
-                                type="button"
-                                onClick={() => openDiffForPair(olderNeighbor.id, rev.id)}
-                                title={`Compare v${olderNeighbor.version} with v${rev.version}`}
-                                className="text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
-                              >
-                                prev
-                              </button>
+                              currentSlug ? (
+                                <a
+                                  href={buildPageDiffHash(
+                                    currentSlug,
+                                    olderNeighbor.version,
+                                    rev.version
+                                  )}
+                                  onClick={(e) => {
+                                    if (
+                                      e.metaKey ||
+                                      e.ctrlKey ||
+                                      e.shiftKey ||
+                                      e.altKey ||
+                                      e.button !== 0
+                                    )
+                                      return;
+                                    e.preventDefault();
+                                    openDiffForPair(olderNeighbor.id, rev.id);
+                                  }}
+                                  title={`Compare v${olderNeighbor.version} with v${rev.version}`}
+                                  className="text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                                >
+                                  prev
+                                </a>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => openDiffForPair(olderNeighbor.id, rev.id)}
+                                  title={`Compare v${olderNeighbor.version} with v${rev.version}`}
+                                  className="text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                                >
+                                  prev
+                                </button>
+                              )
                             ) : (
                               <span className="text-slate-400 dark:text-slate-600">prev</span>
                             )}
@@ -518,20 +755,63 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
                           {/* Revision Version + Timestamp Permalink */}
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => openInspect(rev)}
-                                className="font-mono font-semibold tabular-nums text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
-                              >
-                                v{rev.version}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openInspect(rev)}
-                                className="text-slate-800 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-400 hover:underline tabular-nums cursor-pointer"
-                              >
-                                {formatAbsoluteTime(rev.createdAt)}
-                              </button>
+                              {currentSlug ? (
+                                <>
+                                  <a
+                                    href={buildPageInspectHash(currentSlug, rev.version)}
+                                    onClick={(e) => {
+                                      if (
+                                        e.metaKey ||
+                                        e.ctrlKey ||
+                                        e.shiftKey ||
+                                        e.altKey ||
+                                        e.button !== 0
+                                      )
+                                        return;
+                                      e.preventDefault();
+                                      openInspect(rev);
+                                    }}
+                                    className="font-mono font-semibold tabular-nums text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                                  >
+                                    v{rev.version}
+                                  </a>
+                                  <a
+                                    href={buildPageInspectHash(currentSlug, rev.version)}
+                                    onClick={(e) => {
+                                      if (
+                                        e.metaKey ||
+                                        e.ctrlKey ||
+                                        e.shiftKey ||
+                                        e.altKey ||
+                                        e.button !== 0
+                                      )
+                                        return;
+                                      e.preventDefault();
+                                      openInspect(rev);
+                                    }}
+                                    className="text-slate-800 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-400 hover:underline tabular-nums cursor-pointer"
+                                  >
+                                    {formatAbsoluteTime(rev.createdAt)}
+                                  </a>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => openInspect(rev)}
+                                    className="font-mono font-semibold tabular-nums text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                                  >
+                                    v{rev.version}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openInspect(rev)}
+                                    className="text-slate-800 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-400 hover:underline tabular-nums cursor-pointer"
+                                  >
+                                    {formatAbsoluteTime(rev.createdAt)}
+                                  </button>
+                                </>
+                              )}
                             </div>
                             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5">
                               <span className="tabular-nums">
@@ -599,14 +879,62 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
                           {/* Row Actions */}
                           <td className="py-2.5 px-3 text-right whitespace-nowrap">
                             <div className="inline-flex items-center justify-end gap-2.5">
-                              <button
-                                type="button"
-                                onClick={() => openInspect(rev)}
-                                className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                                <span>View</span>
-                              </button>
+                              {currentSlug ? (
+                                <a
+                                  href={buildPageInspectHash(currentSlug, rev.version)}
+                                  onClick={(e) => {
+                                    if (
+                                      e.metaKey ||
+                                      e.ctrlKey ||
+                                      e.shiftKey ||
+                                      e.altKey ||
+                                      e.button !== 0
+                                    )
+                                      return;
+                                    e.preventDefault();
+                                    openInspect(rev);
+                                  }}
+                                  className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>View</span>
+                                </a>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => openInspect(rev)}
+                                  className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>View</span>
+                                </button>
+                              )}
+
+                              {currentSlug && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyRevisionLink(rev, olderNeighbor)}
+                                  title={
+                                    olderNeighbor
+                                      ? `Copy link to diff v${olderNeighbor.version} → v${rev.version}`
+                                      : `Copy permalink to v${rev.version}`
+                                  }
+                                  className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
+                                >
+                                  {copiedRowId === rev.id ? (
+                                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                  ) : (
+                                    <Link2 className="w-3.5 h-3.5" />
+                                  )}
+                                  <span>
+                                    {copiedRowId === rev.id
+                                      ? 'Copied'
+                                      : olderNeighbor
+                                      ? 'Diff link'
+                                      : 'Link'}
+                                  </span>
+                                </button>
+                              )}
 
                               {canEdit && !isCurrent && (
                                 <button
@@ -637,16 +965,37 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
           {/* Bottom Compare Button for Long Histories (MediaWiki convention) */}
           {canCompare && filteredRevisions.length > 5 && (
             <div className="flex items-center justify-between pt-1">
-              <button
-                type="button"
-                onClick={() => setWorkspaceView('diff')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <GitCompareArrows className="w-3.5 h-3.5" />
-                <span className="tabular-nums">
-                  Compare selected (v{oldRevision.version} → v{newRevision.version})
-                </span>
-              </button>
+              {currentSlug ? (
+                <a
+                  href={buildPageDiffHash(
+                    currentSlug,
+                    oldRevision.version,
+                    newRevision.version
+                  )}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    openDiffForPair(oldRevision.id, newRevision.id);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <GitCompareArrows className="w-3.5 h-3.5" />
+                  <span className="tabular-nums">
+                    Compare selected (v{oldRevision.version} → v{newRevision.version})
+                  </span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openDiffForPair(oldRevision.id, newRevision.id)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <GitCompareArrows className="w-3.5 h-3.5" />
+                  <span className="tabular-nums">
+                    Compare selected (v{oldRevision.version} → v{newRevision.version})
+                  </span>
+                </button>
+              )}
               <span className="text-xs text-slate-500 dark:text-slate-400">
                 Showing {filteredRevisions.length} of {revisions.length} revisions
               </span>
@@ -673,13 +1022,12 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
           externalLinkPrefix={externalLinkPrefix}
           encodeExternalLinkTarget={encodeExternalLinkTarget}
           onSelectPair={(nextOldId, nextNewId) => {
-            setOldId(nextOldId);
-            setNewId(nextNewId);
+            openDiffForPair(nextOldId, nextNewId);
           }}
           onInspectRevision={openInspect}
           onRestore={onRestore}
           onNavigateSlug={onNavigateSlug}
-          onBackToHistory={() => setWorkspaceView('list')}
+          onBackToHistory={openHistoryList}
         />
       )}
 
@@ -689,19 +1037,37 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
           {/* Snapshot Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setWorkspaceView('list')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to history</span>
-              </button>
+              {currentSlug ? (
+                <a
+                  href={buildPageHistoryHash(currentSlug)}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    openHistoryList();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to history</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openHistoryList}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to history</span>
+                </button>
+              )}
 
               <select
                 aria-label="Select revision snapshot to inspect"
                 value={inspectRevision.id}
-                onChange={(e) => setInspectId(e.target.value)}
+                onChange={(e) => {
+                  const chosen = revisions.find((r) => r.id === e.target.value);
+                  if (chosen) openInspect(chosen);
+                }}
                 className="px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-700"
               >
                 {revisions.map((rev, idx) => (
@@ -712,25 +1078,79 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
                 ))}
               </select>
 
-              {inspectOlderNeighbor && (
-                <button
-                  type="button"
-                  onClick={() => openDiffForPair(inspectOlderNeighbor.id, inspectRevision.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <GitCompareArrows className="w-3.5 h-3.5" />
-                  <span>Diff vs prev (v{inspectOlderNeighbor.version})</span>
-                </button>
-              )}
+              {inspectOlderNeighbor &&
+                (currentSlug ? (
+                  <a
+                    href={buildPageDiffHash(
+                      currentSlug,
+                      inspectOlderNeighbor.version,
+                      inspectRevision.version
+                    )}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+                        return;
+                      e.preventDefault();
+                      openDiffForPair(inspectOlderNeighbor.id, inspectRevision.id);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <GitCompareArrows className="w-3.5 h-3.5" />
+                    <span>Diff vs prev (v{inspectOlderNeighbor.version})</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openDiffForPair(inspectOlderNeighbor.id, inspectRevision.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <GitCompareArrows className="w-3.5 h-3.5" />
+                    <span>Diff vs prev (v{inspectOlderNeighbor.version})</span>
+                  </button>
+                ))}
 
-              {inspectRevision.id !== latestRevision.id && (
+              {inspectRevision.id !== latestRevision.id &&
+                (currentSlug ? (
+                  <a
+                    href={buildPageDiffHash(
+                      currentSlug,
+                      inspectRevision.version,
+                      latestRevision.version
+                    )}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+                        return;
+                      e.preventDefault();
+                      openDiffForPair(inspectRevision.id, latestRevision.id);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <GitCompareArrows className="w-3.5 h-3.5" />
+                    <span>Diff vs current (v{latestRevision.version})</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openDiffForPair(inspectRevision.id, latestRevision.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <GitCompareArrows className="w-3.5 h-3.5" />
+                    <span>Diff vs current (v{latestRevision.version})</span>
+                  </button>
+                ))}
+
+              {currentSlug && (
                 <button
                   type="button"
-                  onClick={() => openDiffForPair(inspectRevision.id, latestRevision.id)}
+                  onClick={() => void handleCopyInspectPermalink()}
+                  title={`Copy permalink to revision v${inspectRevision.version}`}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <GitCompareArrows className="w-3.5 h-3.5" />
-                  <span>Diff vs current (v{latestRevision.version})</span>
+                  {copiedInspectLink ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <Link2 className="w-3.5 h-3.5" />
+                  )}
+                  <span>{copiedInspectLink ? 'Copied link' : 'Permalink'}</span>
                 </button>
               )}
             </div>

@@ -1,15 +1,24 @@
 import React from 'react';
 import {
   ArrowLeft,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Columns2,
   Eye,
   FileText,
+  Link2,
   List,
   RotateCcw,
 } from 'lucide-react';
+import {
+  buildFullShareUrl,
+  buildPageDiffHash,
+  buildPageHistoryHash,
+  buildPageInspectHash,
+  copyTextToClipboard,
+} from '../lib/diffLinks';
 import {
   buildSideBySideRowsAndSummary,
   buildUnifiedRows,
@@ -113,10 +122,12 @@ export const RevisionDiffViewer: React.FC<RevisionDiffViewerProps> = ({
   const [showFullDocument, setShowFullDocument] = React.useState(false);
   const [expandedHunkIds, setExpandedHunkIds] = React.useState<Set<string>>(new Set());
   const [renderedFocus, setRenderedFocus] = React.useState<'split' | 'old' | 'new'>('split');
+  const [copiedDiffLink, setCopiedDiffLink] = React.useState(false);
 
   // Reset per-hunk expansions whenever the compared revisions change
   React.useEffect(() => {
     setExpandedHunkIds(new Set());
+    setCopiedDiffLink(false);
   }, [oldRevision.id, newRevision.id]);
 
   const latestRevision = revisions[0];
@@ -136,14 +147,34 @@ export const RevisionDiffViewer: React.FC<RevisionDiffViewerProps> = ({
   const canStepOlder = oldIndex !== -1 && oldIndex < revisions.length - 1;
   const canStepNewer = newIndex > 0;
 
+  const olderPair = canStepOlder
+    ? { oldRev: revisions[oldIndex + 1], newRev: revisions[oldIndex] }
+    : null;
+  const newerPair = canStepNewer
+    ? { oldRev: revisions[newIndex], newRev: revisions[newIndex - 1] }
+    : null;
+
+  const currentDiffHash = currentSlug
+    ? buildPageDiffHash(currentSlug, oldRevision.version, newRevision.version)
+    : '';
+
+  const handleCopyDiffLink = async () => {
+    if (!currentDiffHash) return;
+    const ok = await copyTextToClipboard(buildFullShareUrl(currentDiffHash));
+    if (ok) {
+      setCopiedDiffLink(true);
+      window.setTimeout(() => setCopiedDiffLink(false), 2000);
+    }
+  };
+
   const handleStepOlder = () => {
-    if (!canStepOlder) return;
-    onSelectPair(revisions[oldIndex + 1].id, revisions[oldIndex].id);
+    if (!olderPair) return;
+    onSelectPair(olderPair.oldRev.id, olderPair.newRev.id);
   };
 
   const handleStepNewer = () => {
-    if (!canStepNewer) return;
-    onSelectPair(revisions[newIndex].id, revisions[newIndex - 1].id);
+    if (!newerPair) return;
+    onSelectPair(newerPair.oldRev.id, newerPair.newRev.id);
   };
 
   const handleFromSelectChange = (nextOldId: string) => {
@@ -247,14 +278,29 @@ export const RevisionDiffViewer: React.FC<RevisionDiffViewerProps> = ({
       {/* Top Action & Selector Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onBackToHistory}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to history</span>
-          </button>
+          {currentSlug ? (
+            <a
+              href={buildPageHistoryHash(currentSlug)}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onBackToHistory();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to history</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={onBackToHistory}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to history</span>
+            </button>
+          )}
 
           {/* Direct Revision Dropdown Selectors */}
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -297,46 +343,64 @@ export const RevisionDiffViewer: React.FC<RevisionDiffViewerProps> = ({
           </div>
         </div>
 
-        {/* Display Mode Segmented Control */}
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg">
-          <button
-            type="button"
-            onClick={() => setDisplayMode('side-by-side')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              displayMode === 'side-by-side'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            <Columns2 className="w-3.5 h-3.5" />
-            <span>Side-by-side</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {currentDiffHash && (
+            <button
+              type="button"
+              onClick={() => void handleCopyDiffLink()}
+              title={`Copy direct URL to this diff (${currentDiffHash})`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {copiedDiffLink ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <Link2 className="w-3.5 h-3.5" />
+              )}
+              <span>{copiedDiffLink ? 'Copied diff link' : 'Copy diff link'}</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() => setDisplayMode('unified')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              displayMode === 'unified'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            <List className="w-3.5 h-3.5" />
-            <span>Unified</span>
-          </button>
+          {/* Display Mode Segmented Control */}
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg">
+            <button
+              type="button"
+              onClick={() => setDisplayMode('side-by-side')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                displayMode === 'side-by-side'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <Columns2 className="w-3.5 h-3.5" />
+              <span>Side-by-side</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setDisplayMode('rendered')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              displayMode === 'rendered'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Rendered</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setDisplayMode('unified')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                displayMode === 'unified'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+              <span>Unified</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDisplayMode('rendered')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                displayMode === 'rendered'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Rendered</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -360,15 +424,34 @@ export const RevisionDiffViewer: React.FC<RevisionDiffViewerProps> = ({
               </span>
             </div>
 
-            <button
-              type="button"
-              disabled={!canStepOlder}
-              onClick={handleStepOlder}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40 disabled:no-underline whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Older edit</span>
-            </button>
+            {olderPair && currentSlug ? (
+              <a
+                href={buildPageDiffHash(
+                  currentSlug,
+                  olderPair.oldRev.version,
+                  olderPair.newRev.version
+                )}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  handleStepOlder();
+                }}
+                className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Older edit</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled={!canStepOlder}
+                onClick={handleStepOlder}
+                className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40 disabled:no-underline whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Older edit</span>
+              </button>
+            )}
           </div>
 
           <div className="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -388,14 +471,29 @@ export const RevisionDiffViewer: React.FC<RevisionDiffViewerProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
-            <button
-              type="button"
-              onClick={() => onInspectRevision(oldRevision)}
-              className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>View v{oldRevision.version}</span>
-            </button>
+            {currentSlug ? (
+              <a
+                href={buildPageInspectHash(currentSlug, oldRevision.version)}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onInspectRevision(oldRevision);
+                }}
+                className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>View v{oldRevision.version}</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onInspectRevision(oldRevision)}
+                className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>View v{oldRevision.version}</span>
+              </button>
+            )}
             {canEdit && (
               <button
                 type="button"
@@ -442,15 +540,34 @@ export const RevisionDiffViewer: React.FC<RevisionDiffViewerProps> = ({
               </span>
             </div>
 
-            <button
-              type="button"
-              disabled={!canStepNewer}
-              onClick={handleStepNewer}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40 disabled:no-underline whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default"
-            >
-              <span>Newer edit</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+            {newerPair && currentSlug ? (
+              <a
+                href={buildPageDiffHash(
+                  currentSlug,
+                  newerPair.oldRev.version,
+                  newerPair.newRev.version
+                )}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  handleStepNewer();
+                }}
+                className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>Newer edit</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled={!canStepNewer}
+                onClick={handleStepNewer}
+                className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40 disabled:no-underline whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default"
+              >
+                <span>Newer edit</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -482,14 +599,29 @@ export const RevisionDiffViewer: React.FC<RevisionDiffViewerProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
-            <button
-              type="button"
-              onClick={() => onInspectRevision(newRevision)}
-              className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>View v{newRevision.version}</span>
-            </button>
+            {currentSlug ? (
+              <a
+                href={buildPageInspectHash(currentSlug, newRevision.version)}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onInspectRevision(newRevision);
+                }}
+                className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>View v{newRevision.version}</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onInspectRevision(newRevision)}
+                className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>View v{newRevision.version}</span>
+              </button>
+            )}
             {canEdit && newRevision.id !== latestRevision.id && (
               <button
                 type="button"
@@ -505,15 +637,32 @@ export const RevisionDiffViewer: React.FC<RevisionDiffViewerProps> = ({
                 </span>
               </button>
             )}
-            {newRevision.id !== latestRevision.id && (
-              <button
-                type="button"
-                onClick={() => onSelectPair(oldRevision.id, latestRevision.id)}
-                className="text-slate-600 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 hover:underline cursor-pointer"
-              >
-                Compare to current (v{latestRevision.version})
-              </button>
-            )}
+            {newRevision.id !== latestRevision.id &&
+              (currentSlug ? (
+                <a
+                  href={buildPageDiffHash(
+                    currentSlug,
+                    oldRevision.version,
+                    latestRevision.version
+                  )}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onSelectPair(oldRevision.id, latestRevision.id);
+                  }}
+                  className="text-slate-600 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 hover:underline cursor-pointer"
+                >
+                  Compare to current (v{latestRevision.version})
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSelectPair(oldRevision.id, latestRevision.id)}
+                  className="text-slate-600 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 hover:underline cursor-pointer"
+                >
+                  Compare to current (v{latestRevision.version})
+                </button>
+              ))}
           </div>
         </div>
       </div>

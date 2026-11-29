@@ -23,6 +23,7 @@ import {
   isCategoryDescriptionSlug,
 } from '../lib/categoryUtils';
 import { formatAbsoluteTime, formatRelativeTime } from '../lib/markdownUtils';
+import { buildEditDiffHash, buildPageHistoryHash, type PageHashOptions } from '../lib/diffLinks';
 import { buildTagDirectory } from '../lib/tagUtils';
 import { AppearanceSettingsView } from './AppearanceSettingsView';
 import { CategoryExplorer } from './CategoryExplorer';
@@ -51,7 +52,7 @@ interface SpecialPagesHubProps {
   colorSchemePolicy?: WikiColorSchemePolicy;
   onChangeThemePreference?: (next: ThemePreference) => void;
   onTabChange?: (tab: SpecialPagesTab) => void;
-  onSelectPage: (slug: string) => void;
+  onSelectPage: (slug: string, options?: PageHashOptions) => void;
   onOpenCategoryPage: (categorySlug?: string) => void;
   onOpenPageIndex: (mode: 'index' | 'recent') => void;
   onRandomPage?: () => void;
@@ -532,10 +533,68 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
                             >
                               {page.title}
                             </button>
-                            <div className="text-xs font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <div className="text-xs font-mono text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
                               <span>:{page.slug}</span>
                               <span>·</span>
                               <span className="tabular-nums">v{page.version}</span>
+                              <span>
+                                (
+                                {page.version > 1 ? (
+                                  <a
+                                    href={buildEditDiffHash(page.slug, page.version)}
+                                    onClick={(e) => {
+                                      if (
+                                        e.metaKey ||
+                                        e.ctrlKey ||
+                                        e.shiftKey ||
+                                        e.altKey ||
+                                        e.button !== 0
+                                      ) {
+                                        return;
+                                      }
+                                      e.preventDefault();
+                                      onSelectPage(page.slug, {
+                                        tab: 'history',
+                                        diff: page.version,
+                                        oldid: 'prev',
+                                      });
+                                    }}
+                                    title={`View diff for v${page.version}`}
+                                    className="text-blue-700 dark:text-blue-400 hover:underline"
+                                  >
+                                    diff
+                                  </a>
+                                ) : (
+                                  <span
+                                    className="text-slate-400 dark:text-slate-600"
+                                    title="Initial version has no previous revision to diff"
+                                  >
+                                    diff
+                                  </span>
+                                )}
+                                {' | '}
+                                <a
+                                  href={buildPageHistoryHash(page.slug)}
+                                  onClick={(e) => {
+                                    if (
+                                      e.metaKey ||
+                                      e.ctrlKey ||
+                                      e.shiftKey ||
+                                      e.altKey ||
+                                      e.button !== 0
+                                    ) {
+                                      return;
+                                    }
+                                    e.preventDefault();
+                                    onSelectPage(page.slug, { tab: 'history' });
+                                  }}
+                                  title="View revision history"
+                                  className="text-blue-700 dark:text-blue-400 hover:underline"
+                                >
+                                  hist
+                                </a>
+                                )
+                              </span>
                               {(page.isLocked || page.visibility === 'private') && (
                                 <Lock className="w-3 h-3 inline ml-0.5" />
                               )}
@@ -625,8 +684,68 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
                               >
                                 {page.title}
                               </button>
-                              <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                                :{page.slug} · v{page.version}
+                              <div className="text-xs font-mono text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+                                <span>:{page.slug}</span>
+                                <span>·</span>
+                                <span className="tabular-nums">v{page.version}</span>
+                                <span>
+                                  (
+                                  {page.version > 1 ? (
+                                    <a
+                                      href={buildEditDiffHash(page.slug, page.version)}
+                                      onClick={(e) => {
+                                        if (
+                                          e.metaKey ||
+                                          e.ctrlKey ||
+                                          e.shiftKey ||
+                                          e.altKey ||
+                                          e.button !== 0
+                                        ) {
+                                          return;
+                                        }
+                                        e.preventDefault();
+                                        onSelectPage(page.slug, {
+                                          tab: 'history',
+                                          diff: page.version,
+                                          oldid: 'prev',
+                                        });
+                                      }}
+                                      title={`View diff for v${page.version}`}
+                                      className="text-blue-700 dark:text-blue-400 hover:underline"
+                                    >
+                                      diff
+                                    </a>
+                                  ) : (
+                                    <span
+                                      className="text-slate-400 dark:text-slate-600"
+                                      title="Initial version has no previous revision to diff"
+                                    >
+                                      diff
+                                    </span>
+                                  )}
+                                  {' | '}
+                                  <a
+                                    href={buildPageHistoryHash(page.slug)}
+                                    onClick={(e) => {
+                                      if (
+                                        e.metaKey ||
+                                        e.ctrlKey ||
+                                        e.shiftKey ||
+                                        e.altKey ||
+                                        e.button !== 0
+                                      ) {
+                                        return;
+                                      }
+                                      e.preventDefault();
+                                      onSelectPage(page.slug, { tab: 'history' });
+                                    }}
+                                    title="View revision history"
+                                    className="text-blue-700 dark:text-blue-400 hover:underline"
+                                  >
+                                    hist
+                                  </a>
+                                  )
+                                </span>
                               </div>
                             </div>
                           </div>

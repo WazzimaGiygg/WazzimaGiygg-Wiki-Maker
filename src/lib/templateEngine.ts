@@ -1,4 +1,10 @@
 import type { WikiPage } from '../types/wiki';
+import {
+  buildEditDiffHash,
+  buildPageDiffHash,
+  buildPageHistoryHash,
+  buildPageInspectHash,
+} from './diffLinks';
 import { serializeInfoboxBlock, toWikiSlug, type InfoboxField, type InfoboxType } from './markdownUtils';
 
 export type TemplateBlockVariant =
@@ -8649,6 +8655,35 @@ export const WIKI_TEMPLATE_CATALOG: WikiTemplateCatalogItem[] = [
       { key: 'steward', label: 'Acting steward', placeholder: 'Steward Team', defaultValue: 'Steward' },
     ],
   },
+  {
+    id: 'diff',
+    name: 'Diff Link (Article Edit Comparison)',
+    aliases: ['diff', 'diferenca', 'comparacao'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Creates an inline direct link comparing two revisions (or an edit against its previous version) on any wiki article.',
+    exampleSnippet: '{{Diff|page=start|old=1|new=2|label=See revision diff (v1 → v2)}}',
+    params: [
+      { key: 'page', label: 'Article slug', placeholder: 'start', defaultValue: '' },
+      { key: 'old', label: 'Older version (or prev)', placeholder: '1', defaultValue: 'prev' },
+      { key: 'new', label: 'Newer version (or cur)', placeholder: '2', defaultValue: '2', required: true },
+      { key: 'label', label: 'Link label', placeholder: 'See diff', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'permalink',
+    name: 'Permalink (Revision Snapshot Link)',
+    aliases: ['permalink', 'oldid', 'ligacao permanente'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Creates an inline permanent link to a specific revision snapshot of a wiki article.',
+    exampleSnippet: '{{Permalink|page=start|version=1|label=Initial revision (v1)}}',
+    params: [
+      { key: 'page', label: 'Article slug', placeholder: 'start', defaultValue: '' },
+      { key: 'version', label: 'Revision version', placeholder: '1', defaultValue: '1', required: true },
+      { key: 'label', label: 'Link label', placeholder: 'v1 snapshot', defaultValue: '' },
+    ],
+  },
 ];
 
 function normalizeTemplateKey(raw: string): string {
@@ -14820,6 +14855,56 @@ function resolveBuiltinTemplate(
       body: 'This IP or range is globally blocked across all connected wiki projects due to cross-wiki abuse or open proxy usage.',
       meta: `Steward: ${steward}`,
     });
+  }
+
+  if (key === 'diff' || key === 'diferenca' || key === 'comparacao') {
+    const rawPage = pickParam(call, ['page', 'pagina', 'artigo', 'slug', '1'], options?.currentSlug || 'start');
+    const rawNew = pickParam(call, ['new', 'diff', 'nova', '2'], '');
+    const rawOld = pickParam(call, ['old', 'oldid', 'anterior', '3'], 'prev');
+    const rawLabel = pickParam(call, ['label', 'texto', 'text', 'rotulo', '4'], '');
+    const parseVer = (val: string): number | null => {
+      const cleaned = val.trim().replace(/^v/i, '');
+      if (!/^\d+$/.test(cleaned)) return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
+    };
+
+    const slug = toWikiSlug(rawPage) || options?.currentSlug || 'start';
+    const newVer = parseVer(rawNew);
+    const oldVer = parseVer(rawOld);
+    const newNorm = rawNew.trim().toLowerCase();
+
+    let href: string;
+    let defaultLabel: string;
+    if (newVer !== null && oldVer !== null) {
+      const minV = Math.min(oldVer, newVer);
+      const maxV = Math.max(oldVer, newVer);
+      href = minV === maxV ? buildEditDiffHash(slug, maxV) : buildPageDiffHash(slug, minV, maxV);
+      defaultLabel = minV === maxV ? `diff v${maxV}` : `v${minV} → v${maxV}`;
+    } else if (newVer !== null) {
+      href = buildEditDiffHash(slug, newVer);
+      defaultLabel = `diff v${newVer}`;
+    } else if (oldVer !== null && (newNorm === 'cur' || newNorm === 'prev')) {
+      href = buildPageDiffHash(slug, oldVer, newNorm);
+      defaultLabel = `diff v${oldVer} (${newNorm})`;
+    } else {
+      href = buildPageHistoryHash(slug);
+      defaultLabel = `:${slug} history`;
+    }
+
+    const label = rawLabel || defaultLabel;
+    return `[${label}](${href})`;
+  }
+
+  if (key === 'permalink' || key === 'oldid' || key === 'ligacao permanente') {
+    const rawPage = pickParam(call, ['page', 'pagina', 'artigo', 'slug', '1'], options?.currentSlug || 'start');
+    const rawVer = pickParam(call, ['version', 'versao', 'oldid', 'rev', '2'], '1');
+    const rawLabel = pickParam(call, ['label', 'texto', 'text', 'rotulo', '3'], '');
+    const slug = toWikiSlug(rawPage) || options?.currentSlug || 'start';
+    const cleaned = rawVer.trim().replace(/^v/i, '');
+    const ver = /^\d+$/.test(cleaned) ? Math.max(1, Math.floor(Number(cleaned))) : 1;
+    const label = rawLabel || `v${ver}`;
+    return `[${label}](${buildPageInspectHash(slug, ver)})`;
   }
 
   // 11. {{Info}} / {{Info/...}} / {{Infobox}} / {{Infobox ...}} / {{Ficha}} / {{Taxobox}} / {{Chembox}}

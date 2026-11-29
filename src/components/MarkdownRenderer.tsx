@@ -275,7 +275,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           );
         }
 
-        const processed = preprocessWikiLinks(segment.content);
+        const processed = preprocessWikiLinks(segment.content, currentSlug);
         return (
           <React.Fragment key={`md-${index}`}>
             {leadingToc}

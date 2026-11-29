@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bookmark, BookmarkX, FileText, Lock } from 'lucide-react';
 import { formatRelativeTime } from '../lib/markdownUtils';
+import { buildEditDiffHash, buildPageHistoryHash, type PageHashOptions } from '../lib/diffLinks';
 import { WIKI_CATEGORIES, type WatchlistItem, type WikiPage } from '../types/wiki';
 
 interface WatchlistProfilePanelProps {
@@ -8,7 +9,7 @@ interface WatchlistProfilePanelProps {
   watchlistItems: WatchlistItem[];
   allPages: WikiPage[];
   isBlocked: boolean;
-  onSelectPage: (slug: string) => void;
+  onSelectPage: (slug: string, options?: PageHashOptions) => void;
   onRemoveFromWatchlist: (slug: string) => Promise<void>;
 }
 
@@ -114,6 +115,69 @@ export const WatchlistProfilePanel: React.FC<WatchlistProfilePanelProps> = ({
                           ? `Updated ${formatRelativeTime(livePage.updatedAt)}`
                           : `Watched ${formatRelativeTime(item.createdAt)}`}
                       </span>
+                      {!isRemoved && livePage && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums whitespace-nowrap">
+                            v{livePage.version} (
+                            {livePage.version > 1 ? (
+                              <a
+                                href={buildEditDiffHash(item.pageSlug, livePage.version)}
+                                onClick={(e) => {
+                                  if (
+                                    e.metaKey ||
+                                    e.ctrlKey ||
+                                    e.shiftKey ||
+                                    e.altKey ||
+                                    e.button !== 0
+                                  ) {
+                                    return;
+                                  }
+                                  e.preventDefault();
+                                  onSelectPage(item.pageSlug, {
+                                    tab: 'history',
+                                    diff: livePage.version,
+                                    oldid: 'prev',
+                                  });
+                                }}
+                                title={`View diff for v${livePage.version}`}
+                                className="text-blue-700 dark:text-blue-400 hover:underline"
+                              >
+                                diff
+                              </a>
+                            ) : (
+                              <span
+                                className="text-slate-400 dark:text-slate-600"
+                                title="Initial version has no previous revision to diff"
+                              >
+                                diff
+                              </span>
+                            )}
+                            {' | '}
+                            <a
+                              href={buildPageHistoryHash(item.pageSlug)}
+                              onClick={(e) => {
+                                if (
+                                  e.metaKey ||
+                                  e.ctrlKey ||
+                                  e.shiftKey ||
+                                  e.altKey ||
+                                  e.button !== 0
+                                ) {
+                                  return;
+                                }
+                                e.preventDefault();
+                                onSelectPage(item.pageSlug, { tab: 'history' });
+                              }}
+                              title="View revision history"
+                              className="text-blue-700 dark:text-blue-400 hover:underline"
+                            >
+                              hist
+                            </a>
+                            )
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
 
