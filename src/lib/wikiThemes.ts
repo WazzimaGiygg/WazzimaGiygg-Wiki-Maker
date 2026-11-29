@@ -5,6 +5,7 @@ export type WikiThemeId =
   | 'cobalt-monograph'
   | 'windows-1'
   | 'windows-95'
+  | 'windows-me'
   | 'windows-xp'
   | 'windows-10'
   | 'android-alpha'
@@ -333,6 +334,52 @@ export const WIKI_THEMES: WikiThemeDefinition[] = [
         muted: [148, 163, 184],
         border: [71, 85, 105],
         accent: [96, 165, 250],
+        missingLink: [251, 191, 36],
+      },
+    },
+  },
+  {
+    id: 'windows-me',
+    name: 'Windows Millennium (Me)',
+    tagline:
+      'Windows Me (2000) steel-blue desktop (#3a6ea5), gradient navy-to-ice titlebars (#0a246a to #a6caf0), and refined 3D-beveled #d4d0c8 chrome.',
+    typographyLabel: 'Public Sans + IBM Plex Mono',
+    editionLabel: 'Millennium 2000 Collection',
+    lightSwatches: ['bg-[#3a6ea5]', 'bg-[#d4d0c8]', 'bg-[#0a246a]'],
+    darkSwatches: ['bg-[#0b1626]', 'bg-[#141e2e]', 'bg-[#5fa8f5]'],
+    metaThemeColor: {
+      light: '#0a246a',
+      dark: '#141e2e',
+    },
+    pdf: {
+      light: {
+        pageBg: [255, 255, 255],
+        surfaceBg: [235, 232, 224],
+        chipBg: [217, 231, 247],
+        blockquoteBg: [243, 245, 249],
+        codeBlockBg: [15, 23, 42],
+        codeBlockText: [241, 245, 249],
+        codeBlockBorder: [128, 128, 128],
+        heading: [10, 20, 40],
+        body: [22, 30, 46],
+        muted: [75, 85, 99],
+        border: [128, 128, 128],
+        accent: [10, 36, 106],
+        missingLink: [168, 0, 0],
+      },
+      dark: {
+        pageBg: [20, 30, 46],
+        surfaceBg: [11, 22, 38],
+        chipBg: [27, 45, 76],
+        blockquoteBg: [18, 29, 48],
+        codeBlockBg: [8, 13, 23],
+        codeBlockText: [226, 234, 245],
+        codeBlockBorder: [61, 79, 107],
+        heading: [243, 247, 252],
+        body: [211, 222, 237],
+        muted: [147, 165, 191],
+        border: [61, 79, 107],
+        accent: [95, 168, 245],
         missingLink: [251, 191, 36],
       },
     },
