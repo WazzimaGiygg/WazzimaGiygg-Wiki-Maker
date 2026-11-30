@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
 import { BookMarked, ExternalLink, FilePlus2 } from 'lucide-react';
 import {
   preprocessWikiLinks,
@@ -186,7 +188,8 @@ export const ReferencesFooter: React.FC<ReferencesFooterProps> = ({
 
               <div className="min-w-0 flex-1 break-words">
                 <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
+                  remarkPlugins={[remarkGfm, remarkMath]}
+                  rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
                   components={{
                     p: ({ children }) => <span className="inline">{children}</span>,
                     strong: ({ children }) => (

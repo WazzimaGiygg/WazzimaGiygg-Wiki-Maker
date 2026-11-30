@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
 import {
   AlertTriangle,
   ArrowRightCircle,
@@ -114,7 +116,8 @@ export const WikiTemplateBlock: React.FC<WikiTemplateBlockProps> = ({
 
   const renderInlineMarkdown = (raw: string) => (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
+      remarkPlugins={[remarkGfm, remarkMath]}
+      rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
       components={{
         p: ({ children }) => <>{children}</>,
         a: ({ href, children }) => {

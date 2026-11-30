@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
 import { ArrowDown, BookMarked, ExternalLink, FilePlus2 } from 'lucide-react';
 import {
   preprocessWikiLinks,
@@ -132,7 +134,8 @@ export const WikiCitationBadge: React.FC<WikiCitationBadgeProps> = ({
 
           <span className="block text-xs text-slate-700 dark:text-slate-200 break-words">
             <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
+              remarkPlugins={[remarkGfm, remarkMath]}
+              rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
               components={{
                 p: ({ children }) => <span className="inline">{children}</span>,
                 strong: ({ children }) => (

@@ -43,6 +43,7 @@ import { ChatbotBlockedScreen } from './components/ChatbotBlockedScreen';
 import { EcosystemProductsView } from './components/EcosystemProductsView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FooterBadges } from './components/FooterBadges';
+import { HomeRecentArticles } from './components/HomeRecentArticles';
 import { LegalComplianceView, type LegalSectionTab } from './components/LegalComplianceView';
 import { MarkdownEditor } from './components/MarkdownEditor';
 import { PageComments } from './components/PageComments';
@@ -3230,6 +3231,20 @@ function WikiWorkspace() {
                   </button>
                 )}
               </div>
+
+              {activeSlug === 'start' && allPages.length > 0 && (
+                <HomeRecentArticles
+                  pages={allPages}
+                  enableDiffLinks={historyExt.enabled}
+                  onSelectPage={navigateToPage}
+                  onOpenRecentChanges={
+                    pageIndexExt.enabled ? () => navigateToIndex('recent') : undefined
+                  }
+                  onCreateArticle={
+                    user && !isBlocked ? () => navigateToCreate('') : undefined
+                  }
+                />
+              )}
             </div>
           ) : (
             <>
@@ -3946,6 +3961,20 @@ function WikiWorkspace() {
                         onNavigateSlug={navigateToPage}
                         externalLinkPrefix={externalLinkConfig.prefix}
                         encodeExternalLinkTarget={externalLinkConfig.encodeTargetUrl}
+                      />
+                    )}
+
+                    {activePage.slug === 'start' && !isPrintView && (
+                      <HomeRecentArticles
+                        pages={allPages}
+                        enableDiffLinks={historyExt.enabled}
+                        onSelectPage={navigateToPage}
+                        onOpenRecentChanges={
+                          pageIndexExt.enabled ? () => navigateToIndex('recent') : undefined
+                        }
+                        onCreateArticle={
+                          user && !isBlocked ? () => navigateToCreate('') : undefined
+                        }
                       />
                     )}
 

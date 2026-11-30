@@ -11,7 +11,12 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react';
-import { formatByteDelta, getUtf8ByteLength } from '../lib/diffUtils';
+import {
+  buildSideBySideRowsAndSummary,
+  computeLineDiff,
+  formatByteDelta,
+  getUtf8ByteLength,
+} from '../lib/diffUtils';
 import {
   buildFullShareUrl,
   buildPageDiffHash,
@@ -24,7 +29,7 @@ import { formatAbsoluteTime, formatRelativeTime } from '../lib/markdownUtils';
 import { buildPersonalSlugs } from '../lib/wikiService';
 import type { PageRevision, WikiPage } from '../types/wiki';
 import { MarkdownRenderer } from './MarkdownRenderer';
-import { RevisionDiffViewer } from './RevisionDiffViewer';
+import { type DiffDisplayMode, RevisionDiffViewer } from './RevisionDiffViewer';
 
 interface RevisionHistoryProps {
   revisions: PageRevision[];
@@ -72,6 +77,67 @@ function canLinkEditorProfile(editorId: string): boolean {
   );
 }
 
+const SelectedPairDiffSummaryBar: React.FC<{
+  oldRevision: PageRevision;
+  newRevision: PageRevision;
+}> = ({ oldRevision, newRevision }) => {
+  const { summary, byteDelta, hasChanges } = React.useMemo(() => {
+    const computed = buildSideBySideRowsAndSummary(
+      computeLineDiff(oldRevision.content, newRevision.content)
+    ).summary;
+    const delta =
+      getUtf8ByteLength(newRevision.content) - getUtf8ByteLength(oldRevision.content);
+    const changed =
+      oldRevision.title !== newRevision.title ||
+      computed.addedLines > 0 ||
+      computed.removedLines > 0 ||
+      computed.changedLines > 0;
+    return { summary: computed, byteDelta: delta, hasChanges: changed };
+  }, [oldRevision.content, oldRevision.title, newRevision.content, newRevision.title]);
+
+  return (
+    <div className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-[#0f1623] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-600 dark:text-slate-300">
+        <span className="font-mono font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
+          v{oldRevision.version}
+        </span>
+        <span className="text-slate-500 dark:text-slate-400">
+          ({oldRevision.editorName})
+        </span>
+        <span className="text-slate-400" aria-hidden="true">
+          →
+        </span>
+        <span className="font-mono font-semibold text-blue-700 dark:text-blue-400 tabular-nums">
+          v{newRevision.version}
+        </span>
+        <span className="text-slate-500 dark:text-slate-400">
+          ({newRevision.editorName})
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums">
+        {hasChanges ? (
+          <>
+            <span className="text-emerald-700 dark:text-emerald-400">
+              +{summary.addedWords} words
+            </span>
+            <span className="text-red-700 dark:text-red-400">
+              −{summary.removedWords} words
+            </span>
+            <span className="text-slate-500 dark:text-slate-400">
+              ({formatByteDelta(byteDelta)} B)
+            </span>
+          </>
+        ) : (
+          <span className="text-slate-500 dark:text-slate-400 font-sans">
+            Identical text ({formatByteDelta(byteDelta)} B)
+          </span>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
   revisions,
   loading,
@@ -104,6 +170,8 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
 
   const [searchQuery, setSearchQuery] = React.useState('');
   const [editorFilter, setEditorFilter] = React.useState<string>('all');
+  const [preferredDiffMode, setPreferredDiffMode] = React.useState<DiffDisplayMode>('rendered');
+  const [diffModeRequestNonce, setDiffModeRequestNonce] = React.useState(0);
 
   // Keep selected revision IDs valid when revisions load or update (e.g. after a restore)
   React.useEffect(() => {
@@ -336,11 +404,19 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
     onRouteStateChange?.({ view: 'list' });
   };
 
-  const openDiffForPair = (nextOldId: string, nextNewId: string) => {
+  const openDiffForPair = (
+    nextOldId: string,
+    nextNewId: string,
+    requestedMode?: DiffDisplayMode
+  ) => {
     const resolvedOld = revisions.find((r) => r.id === nextOldId) ?? oldRevision;
     const resolvedNew = revisions.find((r) => r.id === nextNewId) ?? newRevision;
     setOldId(resolvedOld.id);
     setNewId(resolvedNew.id);
+    if (requestedMode) {
+      setPreferredDiffMode(requestedMode);
+      setDiffModeRequestNonce((n) => n + 1);
+    }
     setWorkspaceView('diff');
     onRouteStateChange?.({
       view: 'diff',
@@ -504,34 +580,45 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
                   onClick={(e) => {
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                     e.preventDefault();
-                    openDiffForPair(oldRevision.id, newRevision.id);
+                    openDiffForPair(oldRevision.id, newRevision.id, 'rendered');
                   }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <GitCompareArrows className="w-3.5 h-3.5" />
                   <span className="tabular-nums">
-                    Compare selected (v{oldRevision.version} → v{newRevision.version})
+                    Visual diff (v{oldRevision.version} → v{newRevision.version})
                   </span>
                 </a>
               ) : (
                 <button
                   type="button"
                   disabled={!canCompare}
-                  onClick={() => openDiffForPair(oldRevision.id, newRevision.id)}
+                  onClick={() => openDiffForPair(oldRevision.id, newRevision.id, 'rendered')}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <GitCompareArrows className="w-3.5 h-3.5" />
                   <span className="tabular-nums">
                     {canCompare
-                      ? `Compare selected (v${oldRevision.version} → v${newRevision.version})`
+                      ? `Visual diff (v${oldRevision.version} → v${newRevision.version})`
                       : 'Compare selected revisions'}
                   </span>
                 </button>
               )}
 
+              {canCompare && (
+                <button
+                  type="button"
+                  onClick={() => openDiffForPair(oldRevision.id, newRevision.id, 'side-by-side')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                  <span>Source diff</span>
+                </button>
+              )}
+
               {!canCompare && (
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Make another edit to compare revisions side-by-side.
+                  Make another edit to compare revisions visually and side-by-side.
                 </span>
               )}
             </div>
@@ -565,6 +652,13 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
               </div>
             </div>
           </div>
+
+          {canCompare && (
+            <SelectedPairDiffSummaryBar
+              oldRevision={oldRevision}
+              newRevision={newRevision}
+            />
+          )}
 
           {filteredRevisions.length === 0 ? (
             <div className="py-10 text-center border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/40 dark:bg-[#0b0f17]">
@@ -1021,6 +1115,8 @@ export const RevisionHistory: React.FC<RevisionHistoryProps> = ({
           referencesTitle={referencesTitle}
           externalLinkPrefix={externalLinkPrefix}
           encodeExternalLinkTarget={encodeExternalLinkTarget}
+          preferredMode={preferredDiffMode}
+          modeRequestNonce={diffModeRequestNonce}
           onSelectPair={(nextOldId, nextNewId) => {
             openDiffForPair(nextOldId, nextNewId);
           }}

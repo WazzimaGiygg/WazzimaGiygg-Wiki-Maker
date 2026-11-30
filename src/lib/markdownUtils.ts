@@ -273,7 +273,9 @@ export function isValidWikiSlug(slug: string): boolean {
  * into markdown links outside fenced/inline code blocks.
  */
 export function preprocessWikiLinks(markdown: string, currentSlug?: string): string {
-  const parts = markdown.split(CODE_AND_COMMENT_SPLIT_REGEX);
+  const parts = markdown.split(
+    /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|<!--[\s\S]*?-->|\$\$[\s\S]*?\$\$)/g
+  );
   const fallbackSlug = currentSlug ? toWikiSlug(currentSlug) || 'start' : 'start';
 
   const parseSpecialDiffTarget = (rawRest: string): { href: string; defaultLabel: string } => {

@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
 import {
   Building2,
   ExternalLink,
@@ -192,7 +194,8 @@ export const WikiInfobox: React.FC<WikiInfoboxProps> = ({
               </dt>
               <dd className="col-span-7 text-slate-800 dark:text-slate-200 tabular-nums break-words">
                 <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
+                  remarkPlugins={[remarkGfm, remarkMath]}
+                  rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
                   components={{
                     p: ({ children }) => <>{children}</>,
                     a: ({ href, children }) => {

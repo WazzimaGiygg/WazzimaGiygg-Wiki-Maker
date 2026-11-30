@@ -1309,6 +1309,32 @@
   border-top: 1px solid var(--wiki-border);
 }
 
+/* LaTeX / KaTeX mathematical typesetting */
+.wiki-prose .katex {
+  font-size: 1.04em;
+  color: inherit;
+}
+
+.wiki-prose .katex-display,
+.katex-display {
+  margin: 1.15rem 0;
+  padding: 0.25rem 0.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center !important;
+  max-width: 100%;
+}
+
+.wiki-prose p .katex-display {
+  text-align: center !important;
+}
+
+.wiki-prose .katex-display > .katex {
+  display: inline-block;
+  text-align: initial;
+  white-space: nowrap;
+}
+
 @media print {
   @page {
     size: auto;

@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
 import { ExternalLink, FilePlus2 } from 'lucide-react';
 import {
   createHeadingIdAllocator,
@@ -281,7 +283,8 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             {leadingToc}
             <div className="wiki-prose">
               <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
+                remarkPlugins={[remarkGfm, remarkMath]}
+                rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
                 components={{
                   h1: ({ children }) => renderHeading('h1', children),
                   h2: ({ children }) => renderHeading('h2', children),
