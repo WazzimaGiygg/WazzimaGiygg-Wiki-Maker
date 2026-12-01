@@ -1,8 +1,11 @@
 import React from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
+  BadgeCheck,
   Bookmark,
   Check,
+  CheckCircle2,
   ChevronDown,
   Clock,
   Compass,
@@ -21,6 +24,7 @@ import {
   Plus,
   Search,
   Shield,
+  ShieldCheck,
   Shuffle,
   Sun,
   Tag,
@@ -35,6 +39,7 @@ import {
   type WatchlistItem,
   type WikiPage,
 } from '../types/wiki';
+import type { AccountTrustProfile } from '../lib/verificationService';
 import { formatRelativeTime, toWikiSlug } from '../lib/markdownUtils';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -48,6 +53,7 @@ interface SidebarProps {
   personalPageSlug?: string | null;
   discussionPageSlug?: string | null;
   governanceRole?: GovernanceRole;
+  trustProfile?: AccountTrustProfile | null;
   isAdminViewActive?: boolean;
   isEcosystemViewActive?: boolean;
   isCategoriesViewActive?: boolean;
@@ -142,6 +148,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   personalPageSlug,
   discussionPageSlug,
   governanceRole = 'member',
+  trustProfile = null,
   isAdminViewActive = false,
   isEcosystemViewActive = false,
   isCategoriesViewActive = false,
@@ -1233,11 +1240,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
-                    {user.displayName || 'Collaborator'}
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
+                      {user.displayName || 'Collaborator'}
+                    </span>
+                    {trustProfile && (
+                      <span
+                        title={trustProfile.label}
+                        aria-label={trustProfile.label}
+                        className="shrink-0 inline-flex items-center"
+                      >
+                        {trustProfile.effectiveLevel === 'verified-official' ? (
+                          <BadgeCheck className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                        ) : trustProfile.effectiveLevel === 'staff' ? (
+                          <ShieldCheck className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
+                        ) : trustProfile.effectiveLevel === 'verified-trusted' ? (
+                          <BadgeCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                        ) : trustProfile.effectiveLevel === 'autoconfirmed' ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                        ) : trustProfile.effectiveLevel === 'unverified-email' ? (
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                        ) : null}
+                      </span>
+                    )}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                    {user.email}
+                    {!user.emailVerified ? 'Email unverified' : user.email}
                   </div>
                 </div>
               </div>

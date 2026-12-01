@@ -33,7 +33,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { AdminConsoleView } from './components/AdminConsoleView';
+import { AdminConsoleView, type AdminTab } from './components/AdminConsoleView';
 import { AppearanceSettingsView } from './components/AppearanceSettingsView';
 import { ArticleViewer } from './components/ArticleViewer';
 import { CategoriesFooter } from './components/CategoriesFooter';
@@ -46,6 +46,7 @@ import { FooterBadges } from './components/FooterBadges';
 import { HomeRecentArticles } from './components/HomeRecentArticles';
 import { LegalComplianceView, type LegalSectionTab } from './components/LegalComplianceView';
 import { MarkdownEditor } from './components/MarkdownEditor';
+import { NotificationCenterMenu } from './components/NotificationCenterMenu';
 import { PageComments } from './components/PageComments';
 import { PageIndexView } from './components/PageIndexView';
 import { PageRatingPanel } from './components/PageRatingPanel';
@@ -58,7 +59,9 @@ import { ShortcutsModal } from './components/ShortcutsModal';
 import { Sidebar } from './components/Sidebar';
 import { SpecialPagesHub, type SpecialPagesTab } from './components/SpecialPagesHub';
 import { ToastContainer, type ToastNotification } from './components/ToastContainer';
+import { AccountVerificationPanel } from './components/AccountVerificationPanel';
 import { UserEditsPanel } from './components/UserEditsPanel';
+import { VerificationBadge } from './components/VerificationBadge';
 import { WatchlistProfilePanel } from './components/WatchlistProfilePanel';
 import { WikiInfobox } from './components/WikiInfobox';
 import {
@@ -164,6 +167,20 @@ import {
   upsertPageRating,
 } from './lib/wikiService';
 import {
+  buildDeterministicNotificationId,
+  createUserNotification,
+  isExcludedBureaucratTarget,
+  markUserNotificationRead,
+} from './lib/notificationService';
+import {
+  computeAccountTrustProfile,
+  fetchAccountVerification,
+  refreshUserVerificationStatus,
+  resendUserVerificationEmail,
+} from './lib/verificationService';
+import {
+  type AccountVerification,
+  type AdminNotification,
   type BlockedUser,
   type CollaboratorProfile,
   type GovernanceRole,
@@ -175,6 +192,7 @@ import {
   type RecentEditorEntry,
   type ThemePreference,
   type UserEdit,
+  type UserNotification,
   type WatchlistItem,
   WIKI_CATEGORIES,
   type WikiPage,
@@ -402,11 +420,23 @@ function WikiWorkspace() {
   const [comments, setComments] = React.useState<PageComment[]>([]);
   const [ratings, setRatings] = React.useState<PageRating[]>([]);
   const [personalAuthorProfile, setPersonalAuthorProfile] = React.useState<CollaboratorProfile | null>(null);
+  const [personalAuthorVerification, setPersonalAuthorVerification] = React.useState<AccountVerification | null>(null);
   const [personalUserEdits, setPersonalUserEdits] = React.useState<UserEdit[]>([]);
   const [personalEditsLoading, setPersonalEditsLoading] = React.useState(false);
+  const [currentAccountVerification, setCurrentAccountVerification] = React.useState<AccountVerification | null>(null);
+  const [emailVerifiedTick, setEmailVerifiedTick] = React.useState(0);
+  const [verificationBannerDismissed, setVerificationBannerDismissed] = React.useState(false);
+  const [verificationBannerBusy, setVerificationBannerBusy] = React.useState<'send' | 'refresh' | null>(null);
   const [watchlistItems, setWatchlistItems] = React.useState<WatchlistItem[]>([]);
   const [watchlistLoading, setWatchlistLoading] = React.useState(false);
   const [watchlistBusySlug, setWatchlistBusySlug] = React.useState<string | null>(null);
+  const [userNotifications, setUserNotifications] = React.useState<UserNotification[]>([]);
+  const [userNotificationsLoaded, setUserNotificationsLoaded] = React.useState(false);
+  const [adminNotifications, setAdminNotifications] = React.useState<AdminNotification[]>([]);
+  const [requestedAdminTab, setRequestedAdminTab] = React.useState<{
+    tab: AdminTab;
+    nonce: number;
+  } | null>(null);
 
   const [isSaving, setIsSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
@@ -826,21 +856,28 @@ function WikiWorkspace() {
       setAuthReady(true);
       if (currentUser) {
         setGovernanceReady(false);
+        setVerificationBannerDismissed(false);
         void (async () => {
           try {
-            const gov = await fetchCurrentUserGovernance(currentUser);
+            const [gov, verification] = await Promise.all([
+              fetchCurrentUserGovernance(currentUser),
+              fetchAccountVerification(currentUser.uid).catch(() => null),
+            ]);
             setGovernanceRole(gov.role);
             setBlockedRecord(gov.blocked);
+            setCurrentAccountVerification(verification);
           } catch (error) {
             console.error('Failed to resolve user governance role:', error);
             setGovernanceRole('member');
             setBlockedRecord(null);
+            setCurrentAccountVerification(null);
           } finally {
             setGovernanceReady(true);
           }
         })();
       } else {
         setCurrentCollaborator(null);
+        setCurrentAccountVerification(null);
         setGovernanceRole('member');
         setBlockedRecord(null);
         setGovernanceReady(true);
@@ -875,8 +912,9 @@ function WikiWorkspace() {
       return;
     }
     if (!isWikiBootReady || blockedRecord) return;
-    if (syncedUserRef.current === user.uid) return;
-    syncedUserRef.current = user.uid;
+    const syncKey = `${user.uid}:${user.emailVerified ? 'verified' : 'unverified'}`;
+    if (syncedUserRef.current === syncKey) return;
+    syncedUserRef.current = syncKey;
 
     void (async () => {
       try {
@@ -899,7 +937,7 @@ function WikiWorkspace() {
         console.error('Failed to sync collaborator documents:', error);
       }
     })();
-  }, [user, isWikiBootReady, blockedRecord, governanceRole, navigateToPage]);
+  }, [user, emailVerifiedTick, isWikiBootReady, blockedRecord, governanceRole, navigateToPage]);
 
   // Subscribe to public pages only after boot extensions loaded (or Bureaucrat bypass)
   React.useEffect(() => {
@@ -1319,6 +1357,177 @@ function WikiWorkspace() {
     return unsub;
   }, [authReady, isWikiBootReady, user?.uid, watchlistExt.enabled]);
 
+  // Subscribe to persistent personal notifications (watchlist, talk page, verification, LGPD, SPI suspect notices)
+  const seenUserNotifIdsRef = React.useRef<Set<string>>(new Set());
+  const userNotifBootstrappedUidRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!authReady || !isWikiBootReady || !user) {
+      setUserNotifications([]);
+      setUserNotificationsLoaded(false);
+      seenUserNotifIdsRef.current.clear();
+      userNotifBootstrappedUidRef.current = null;
+      return;
+    }
+
+    const notifPath = `collaborators/${user.uid}/notifications`;
+    const q = query(
+      collection(db, 'collaborators', user.uid, 'notifications'),
+      where('recipientUid', '==', user.uid)
+    );
+
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<UserNotification, 'id'>),
+          }))
+          .filter((item) => !(item.kind === 'sockpuppet-suspect' && isBureaucrat));
+        list.sort((a, b) => (b.createdAt?.toMillis() ?? Date.now()) - (a.createdAt?.toMillis() ?? Date.now()));
+
+        const isInitialLoad = userNotifBootstrappedUidRef.current !== user.uid;
+        if (isInitialLoad) {
+          userNotifBootstrappedUidRef.current = user.uid;
+          seenUserNotifIdsRef.current = new Set(list.map((n) => n.id));
+        } else {
+          for (const item of list) {
+            if (seenUserNotifIdsRef.current.has(item.id)) continue;
+            seenUserNotifIdsRef.current.add(item.id);
+            if (!item.isRead) {
+              pushToast({
+                tone:
+                  item.severity === 'critical' || item.severity === 'warning'
+                    ? 'warning'
+                    : item.severity === 'success'
+                    ? 'success'
+                    : 'info',
+                title: item.title,
+                description: item.message,
+                meta: item.pageSlug ? `:${item.pageSlug}` : item.actorName,
+                ...(item.pageSlug
+                  ? {
+                      actionLabel:
+                        item.kind === 'watchlist' && item.targetVersion > 1
+                          ? 'View diff'
+                          : 'Open',
+                      onAction: () => {
+                        void markUserNotificationRead(user.uid, item.id, true).catch(() => {});
+                        navigateToPage(
+                          item.pageSlug,
+                          item.kind === 'watchlist' && item.targetVersion > 1
+                            ? { tab: 'history', diff: item.targetVersion, oldid: 'prev' }
+                            : item.kind === 'discussion-comment'
+                            ? { tab: 'comments' }
+                            : { tab: 'read' }
+                        );
+                      },
+                    }
+                  : {}),
+                durationMs: item.kind === 'sockpuppet-suspect' ? 11000 : 7500,
+              });
+            }
+          }
+        }
+
+        setUserNotifications(list);
+        setUserNotificationsLoaded(true);
+      },
+      (error) => {
+        setUserNotificationsLoaded(true);
+        handleFirestoreError(error, OperationType.LIST, notifPath);
+      }
+    );
+    return unsub;
+  }, [authReady, isWikiBootReady, user, isBureaucrat, pushToast, navigateToPage]);
+
+  // Monitor watched pages for edits (live & since last visit) and create persistent watchlist notifications
+  const dispatchedWatchKeysRef = React.useRef<Set<string>>(new Set());
+  React.useEffect(() => {
+    if (
+      !authReady ||
+      !isWikiBootReady ||
+      !user ||
+      !user.emailVerified ||
+      Boolean(blockedRecord) ||
+      !watchlistExt.enabled ||
+      !pagesLoaded ||
+      !userNotificationsLoaded ||
+      !currentCollaborator ||
+      watchlistItems.length === 0
+    ) {
+      return;
+    }
+
+    const pagesBySlug = new Map<string, WikiPage>();
+    for (const p of allPages) pagesBySlug.set(p.slug, p);
+
+    const existingWatchIds = new Set<string>();
+    for (const n of userNotifications) {
+      existingWatchIds.add(n.id);
+      if (n.dedupeKey) existingWatchIds.add(n.dedupeKey);
+    }
+
+    for (const watchItem of watchlistItems) {
+      const livePage = pagesBySlug.get(watchItem.pageSlug);
+      if (!livePage) continue;
+      if (
+        !livePage.lastEditorId ||
+        livePage.lastEditorId === user.uid ||
+        livePage.lastEditorId === 'builtin-editorial' ||
+        livePage.lastEditorId === 'lgpd-anonymized'
+      ) {
+        continue;
+      }
+
+      const watchCreatedMs = watchItem.createdAt?.toMillis() ?? 0;
+      const pageUpdatedMs = livePage.updatedAt?.toMillis() ?? 0;
+      if (watchCreatedMs <= 0 || pageUpdatedMs <= watchCreatedMs) {
+        continue;
+      }
+
+      const docId = buildDeterministicNotificationId(`watch_${livePage.slug}_v${livePage.version}`);
+      const dedupeKey = `watch:${livePage.slug}:v${livePage.version}`;
+      if (
+        existingWatchIds.has(docId) ||
+        existingWatchIds.has(dedupeKey) ||
+        dispatchedWatchKeysRef.current.has(docId)
+      ) {
+        continue;
+      }
+
+      dispatchedWatchKeysRef.current.add(docId);
+      const editorDisplay = livePage.lastEditorName || 'Collaborator';
+      void createUserNotification({
+        docId,
+        recipientUid: user.uid,
+        kind: 'watchlist',
+        title: `Watched page updated: ${livePage.title}`,
+        message: `${editorDisplay} published revision v${livePage.version} on :${livePage.slug}.`,
+        actorUid: user.uid,
+        actorName: editorDisplay,
+        pageSlug: livePage.slug,
+        pageTitle: livePage.title,
+        targetVersion: livePage.version,
+        severity: 'info',
+        dedupeKey,
+        silentFail: true,
+      });
+    }
+  }, [
+    authReady,
+    isWikiBootReady,
+    user,
+    blockedRecord,
+    watchlistExt.enabled,
+    pagesLoaded,
+    userNotificationsLoaded,
+    currentCollaborator,
+    watchlistItems,
+    allPages,
+    userNotifications,
+  ]);
+
   // Fetch revisions whenever user switches to History tab
   React.useEffect(() => {
     if (!historyExt.enabled || view !== 'page' || activeTab !== 'history' || !activePage) return;
@@ -1348,7 +1557,7 @@ function WikiWorkspace() {
       (activePage.slug.endsWith('-discussion') || activePage.tags.includes('discussion'))
   );
 
-  // Load personal collaborator profile & edit log when viewing a personal or personal-discussion page
+  // Load personal collaborator profile, verification status & edit log when viewing a personal or personal-discussion page
   React.useEffect(() => {
     if (
       !authReady ||
@@ -1358,6 +1567,7 @@ function WikiWorkspace() {
       (!isPersonalProfilePage && !isPersonalDiscussionPage)
     ) {
       setPersonalAuthorProfile(null);
+      setPersonalAuthorVerification(null);
       setPersonalUserEdits([]);
       return;
     }
@@ -1366,14 +1576,16 @@ function WikiWorkspace() {
     setPersonalEditsLoading(isPersonalProfilePage);
 
     const profilePromise = fetchCollaboratorProfile(activePage.authorId);
+    const verificationPromise = fetchAccountVerification(activePage.authorId).catch(() => null);
     const editsPromise = isPersonalProfilePage
       ? fetchUserEdits(activePage.authorId, user?.uid ?? null)
       : Promise.resolve<UserEdit[]>([]);
 
-    Promise.all([profilePromise, editsPromise])
-      .then(([profile, edits]) => {
+    Promise.all([profilePromise, verificationPromise, editsPromise])
+      .then(([profile, verification, edits]) => {
         if (!cancelled) {
           setPersonalAuthorProfile(profile);
+          setPersonalAuthorVerification(verification);
           setPersonalUserEdits(edits);
         }
       })
@@ -1397,6 +1609,52 @@ function WikiWorkspace() {
     isPersonalDiscussionPage,
     user?.uid,
     allPages.length,
+  ]);
+
+  const currentUserTrustProfile = React.useMemo(() => {
+    if (!user) return null;
+    return computeAccountTrustProfile({
+      emailVerified: user.emailVerified,
+      role: governanceRole,
+      isBootstrappedOwner: Boolean(user.email && user.email === ADMIN_EMAIL && user.emailVerified),
+      createdAt: currentCollaborator?.createdAt,
+      accountCreatedAt: user.metadata?.creationTime ?? null,
+      verification: currentAccountVerification,
+    });
+  }, [
+    user,
+    emailVerifiedTick,
+    governanceRole,
+    currentCollaborator?.createdAt,
+    currentAccountVerification,
+  ]);
+
+  const personalAuthorTrustProfile = React.useMemo(() => {
+    if (!activePage || (!isPersonalProfilePage && !isPersonalDiscussionPage)) return null;
+    const isSelfPage = Boolean(user && activePage.authorId === user.uid);
+    return computeAccountTrustProfile({
+      emailVerified: isSelfPage ? user!.emailVerified : true,
+      role: isSelfPage ? governanceRole : 'member',
+      isBootstrappedOwner:
+        isSelfPage && Boolean(user?.email && user.email === ADMIN_EMAIL && user.emailVerified),
+      editCount: personalUserEdits.length,
+      createdAt: personalAuthorProfile?.createdAt ?? activePage.createdAt,
+      accountCreatedAt: isSelfPage ? user?.metadata?.creationTime ?? null : null,
+      verification: isSelfPage
+        ? currentAccountVerification ?? personalAuthorVerification
+        : personalAuthorVerification,
+    });
+  }, [
+    activePage,
+    isPersonalProfilePage,
+    isPersonalDiscussionPage,
+    user,
+    emailVerifiedTick,
+    governanceRole,
+    personalUserEdits.length,
+    personalAuthorProfile?.createdAt,
+    currentAccountVerification,
+    personalAuthorVerification,
   ]);
 
   const navigateToCreate = (presetSlug = '') => {
@@ -1430,7 +1688,7 @@ function WikiWorkspace() {
     });
   };
 
-  const navigateToAdmin = () => {
+  const navigateToAdmin = React.useCallback(() => {
     guardUnsavedLeave(() => {
       currentRouteHashRef.current = '#/admin';
       setView('admin');
@@ -1439,7 +1697,15 @@ function WikiWorkspace() {
       setIsPrintView(false);
       window.location.hash = '#/admin';
     });
-  };
+  }, [guardUnsavedLeave]);
+
+  const navigateToAdminTab = React.useCallback(
+    (targetTab: AdminTab) => {
+      setRequestedAdminTab({ tab: targetTab, nonce: Date.now() });
+      navigateToAdmin();
+    },
+    [navigateToAdmin]
+  );
 
   const navigateToLegal = (section: LegalSectionTab) => {
     guardUnsavedLeave(() => {
@@ -1586,6 +1852,64 @@ function WikiWorkspace() {
         governanceRole === 'bureaucrat')
   );
   const isBlocked = Boolean(blockedRecord);
+
+  // Subscribe to staff governance & immediate SPI notifications for verified Admins & Bureaucrats
+  const seenAdminNotifIdsRef = React.useRef<Set<string>>(new Set());
+  const adminNotifBootstrappedUidRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!authReady || !isWikiBootReady || !user || !isAdmin) {
+      setAdminNotifications([]);
+      seenAdminNotifIdsRef.current.clear();
+      adminNotifBootstrappedUidRef.current = null;
+      return;
+    }
+
+    const q = query(collection(db, 'admin_notifications'), where('scope', '==', 'admins'));
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<AdminNotification, 'id'>),
+        }));
+        list.sort((a, b) => (b.createdAt?.toMillis() ?? Date.now()) - (a.createdAt?.toMillis() ?? Date.now()));
+
+        const isInitialLoad = adminNotifBootstrappedUidRef.current !== user.uid;
+        if (isInitialLoad) {
+          adminNotifBootstrappedUidRef.current = user.uid;
+          seenAdminNotifIdsRef.current = new Set(list.map((a) => a.id));
+        } else {
+          for (const item of list) {
+            if (seenAdminNotifIdsRef.current.has(item.id)) continue;
+            seenAdminNotifIdsRef.current.add(item.id);
+            if (item.status === 'open') {
+              const targetTab: AdminTab =
+                item.kind === 'lgpd-request'
+                  ? 'lgpd'
+                  : item.kind === 'admin-discussion'
+                  ? 'discussions'
+                  : 'sockpuppets';
+              pushToast({
+                tone: item.severity === 'info' ? 'info' : 'warning',
+                title: item.title,
+                description: item.message,
+                meta: item.targetName || item.actorName,
+                actionLabel: 'Inspect',
+                onAction: () => navigateToAdminTab(targetTab),
+                durationMs: item.kind === 'sockpuppet-alert' ? 11000 : 7500,
+              });
+            }
+          }
+        }
+
+        setAdminNotifications(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'admin_notifications');
+      }
+    );
+    return unsub;
+  }, [authReady, isWikiBootReady, user, isAdmin, pushToast, navigateToAdminTab]);
   const isActiveUserOrDiscussionPage = Boolean(
     activePage && isUserOrDiscussionPage(activePage)
   );
@@ -2296,6 +2620,9 @@ function WikiWorkspace() {
                   }|Talk Page]]`,
                 },
                 { key: 'Role', value: 'Collaborator' },
+                ...(personalAuthorTrustProfile
+                  ? [{ key: 'Verification', value: personalAuthorTrustProfile.label }]
+                  : []),
                 ...(activePage.createdAt
                   ? [
                       {
@@ -2705,8 +3032,27 @@ function WikiWorkspace() {
             )}
           </nav>
 
-          {/* Zone 3: 1 Primary CTA */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: Notification Center & Primary CTA */}
+          <div className="flex items-center gap-2 shrink-0">
+            {user && (
+              <NotificationCenterMenu
+                user={user}
+                isAdmin={isAdmin}
+                isBureaucrat={isBureaucrat}
+                userNotifications={userNotifications}
+                adminNotifications={adminNotifications}
+                onOpenPage={navigateToPage}
+                onOpenAdminTab={navigateToAdminTab}
+                onOpenVerification={() => {
+                  if (currentCollaborator?.personalPageSlug) {
+                    navigateToPage(currentCollaborator.personalPageSlug);
+                  } else if (currentCollaborator?.discussionPageSlug) {
+                    navigateToPage(currentCollaborator.discussionPageSlug);
+                  }
+                }}
+                onFeedbackToast={(t) => pushToast({ ...t, durationMs: 4500 })}
+              />
+            )}
             {user ? (
               <button
                 type="button"
@@ -2743,6 +3089,7 @@ function WikiWorkspace() {
           personalPageSlug={currentCollaborator?.personalPageSlug}
           discussionPageSlug={currentCollaborator?.discussionPageSlug}
           governanceRole={governanceRole}
+          trustProfile={currentUserTrustProfile}
           isAdminViewActive={view === 'admin'}
           isEcosystemViewActive={view === 'ecosystem'}
           isCategoriesViewActive={view === 'categories'}
@@ -2868,6 +3215,158 @@ function WikiWorkspace() {
             </div>
           )}
 
+          {user &&
+            !isBureaucrat &&
+            !isExcludedBureaucratTarget({ role: governanceRole, email: user.email }) &&
+            !isPrintView &&
+            (() => {
+              const activeSpiNotices = userNotifications.filter(
+                (n) => !n.isRead && n.kind === 'sockpuppet-suspect'
+              );
+              if (activeSpiNotices.length === 0) return null;
+              const latestSpi = activeSpiNotices[0];
+              return (
+                <div
+                  data-wiki-chrome="floating"
+                  role="alert"
+                  className="max-w-5xl mb-6 p-4 rounded-xl border border-red-300 dark:border-red-800 bg-red-50/90 dark:bg-red-950/40 text-xs text-red-950 dark:text-red-100 flex flex-wrap items-center justify-between gap-3 print:hidden"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <ShieldAlert className="w-4 h-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                      <div className="font-semibold">{latestSpi.title}</div>
+                      <div className="text-red-900/90 dark:text-red-200/85">
+                        {latestSpi.message}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {currentCollaborator?.personalPageSlug && (
+                      <button
+                        type="button"
+                        onClick={() => navigateToPage(currentCollaborator.personalPageSlug)}
+                        className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-700 text-white hover:bg-red-800 whitespace-nowrap cursor-pointer"
+                      >
+                        Open Verification Panel
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        for (const item of activeSpiNotices) {
+                          void markUserNotificationRead(user.uid, item.id, true).catch(() => {});
+                        }
+                      }}
+                      className="px-3 py-1.5 text-xs font-medium rounded-lg border border-red-300 dark:border-red-700 bg-white dark:bg-[#0b0f17] text-red-900 dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-900/40 whitespace-nowrap cursor-pointer"
+                    >
+                      Acknowledge
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+          {user && !user.emailVerified && !verificationBannerDismissed && !isPrintView && (
+            <div
+              data-wiki-chrome="floating"
+              role="status"
+              className="max-w-5xl mb-6 p-4 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/35 text-xs text-amber-950 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3 print:hidden"
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <div className="font-semibold">
+                    Email confirmation required for wiki contributions
+                  </div>
+                  <div className="text-amber-900/90 dark:text-amber-200/80">
+                    Your account ({user.email || 'signed-in user'}) is currently read-only until
+                    your email address is verified.
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={verificationBannerBusy !== null}
+                  onClick={() => {
+                    if (!user) return;
+                    setVerificationBannerBusy('send');
+                    void resendUserVerificationEmail(user)
+                      .then(() => {
+                        pushToast({
+                          tone: 'info',
+                          title: 'Verification email sent',
+                          description: `Check ${user.email || 'your inbox'} and then click "Refresh status".`,
+                          durationMs: 6000,
+                        });
+                      })
+                      .catch((err) => {
+                        pushToast({
+                          tone: 'warning',
+                          title: 'Could not send email',
+                          description:
+                            err instanceof Error ? err.message : 'Please try again shortly.',
+                          durationMs: 6000,
+                        });
+                      })
+                      .finally(() => setVerificationBannerBusy(null));
+                  }}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-800 text-white hover:bg-amber-900 whitespace-nowrap cursor-pointer disabled:opacity-50"
+                >
+                  {verificationBannerBusy === 'send' ? 'Sending...' : 'Send verification email'}
+                </button>
+                <button
+                  type="button"
+                  disabled={verificationBannerBusy !== null}
+                  onClick={() => {
+                    if (!user) return;
+                    setVerificationBannerBusy('refresh');
+                    void refreshUserVerificationStatus(user)
+                      .then((res) => {
+                        setEmailVerifiedTick((n) => n + 1);
+                        pushToast({
+                          tone: res.emailVerified ? 'success' : 'warning',
+                          title: res.emailVerified
+                            ? 'Email verified'
+                            : 'Still awaiting email verification',
+                          description: res.emailVerified
+                            ? 'Your collaborator account is now confirmed for editing.'
+                            : 'Click the confirmation link in your email inbox and refresh again.',
+                          durationMs: 6000,
+                        });
+                      })
+                      .catch((err) => {
+                        pushToast({
+                          tone: 'warning',
+                          title: 'Refresh failed',
+                          description:
+                            err instanceof Error ? err.message : 'Please try again shortly.',
+                          durationMs: 6000,
+                        });
+                      })
+                      .finally(() => setVerificationBannerBusy(null));
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-[#0b0f17] text-amber-950 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 whitespace-nowrap cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${
+                      verificationBannerBusy === 'refresh' ? 'animate-spin' : ''
+                    }`}
+                  />
+                  <span>Refresh status</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVerificationBannerDismissed(true)}
+                  aria-label="Dismiss email verification notice"
+                  className="p-1.5 rounded-md text-amber-800 dark:text-amber-300 hover:bg-amber-200/60 dark:hover:bg-amber-900/40 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {!pagesLoaded ? (
             <div className="max-w-3xl space-y-4">
               <div className="h-4 w-40 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
@@ -2919,6 +3418,7 @@ function WikiWorkspace() {
                   extensionsState={extensionsState}
                   siteTitle={siteTitle}
                   allPublicPages={allPages}
+                  requestedTab={requestedAdminTab}
                   onSelectPage={navigateToPage}
                 />
               ) : (
@@ -3835,7 +4335,7 @@ function WikiWorkspace() {
                         data-wiki-chrome="personal-actions"
                         className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200 dark:border-slate-800 print:hidden"
                       >
-                        <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
                           {isPersonalDiscussionPage ? (
                             <MessageSquare className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
                           ) : (
@@ -3846,6 +4346,12 @@ function WikiWorkspace() {
                               ? `Personal Discussion Page for ${activePage.authorName}`
                               : `Personal Collaborator Page for ${activePage.authorName}`}
                           </span>
+                          {personalAuthorTrustProfile && (
+                            <VerificationBadge
+                              profile={personalAuthorTrustProfile}
+                              showUnverifiedEmail={Boolean(user && activePage.authorId === user.uid)}
+                            />
+                          )}
                         </div>
 
                         {isPersonalProfilePage && (
@@ -3910,6 +4416,14 @@ function WikiWorkspace() {
                                   }|Talk Page]]`,
                                 },
                                 { key: 'Role', value: 'Collaborator' },
+                                ...(personalAuthorTrustProfile
+                                  ? [
+                                      {
+                                        key: 'Verification',
+                                        value: personalAuthorTrustProfile.label,
+                                      },
+                                    ]
+                                  : []),
                                 ...(activePage.createdAt
                                   ? [
                                       {
@@ -4033,6 +4547,32 @@ function WikiWorkspace() {
                         onSelectPage={navigateToPage}
                       />
                     )}
+
+                    {userProfilesExt.enabled &&
+                      user &&
+                      isPersonalProfilePage &&
+                      activePage.authorId === user.uid &&
+                      currentUserTrustProfile && (
+                        <AccountVerificationPanel
+                          user={user}
+                          displayName={
+                            currentCollaborator?.displayName ||
+                            user.displayName ||
+                            activePage.authorName
+                          }
+                          trustProfile={currentUserTrustProfile}
+                          verification={currentAccountVerification}
+                          isBlocked={isBlocked}
+                          onVerificationUpdated={(updated) => {
+                            setCurrentAccountVerification(updated);
+                            setPersonalAuthorVerification(updated);
+                          }}
+                          onEmailStatusRefreshed={() => {
+                            setEmailVerifiedTick((n) => n + 1);
+                          }}
+                          onSelectPage={navigateToPage}
+                        />
+                      )}
 
                     {watchlistExt.enabled &&
                       user &&

@@ -12,6 +12,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  type AccountVerification,
   type AdminRecord,
   type BlockedUser,
   type CollaboratorProfile,
@@ -25,6 +26,7 @@ import {
   type WikiPage,
 } from '../types/wiki';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from './firebase';
+import { createUserNotification, makeNotificationId } from './notificationService';
 import {
   addPageComment,
   buildPersonalSlugs,
@@ -38,11 +40,16 @@ export interface AdminUserRow {
   displayName: string;
   photoURL: string;
   email: string | null;
+  emailVerified: boolean | null;
+  authProvider: string | null;
+  accountCreatedAt: string | null;
+  lastSignInAt: string | null;
   personalPageSlug: string | null;
   discussionPageSlug: string | null;
   role: GovernanceRole;
   isBootstrappedOwner: boolean;
   blocked: BlockedUser | null;
+  verification: AccountVerification | null;
   pageCount: number;
   editCount: number;
   createdAt: CollaboratorProfile['createdAt'];
@@ -91,7 +98,10 @@ export type DiscussionModerationNoticeKind =
   | 'page-locked'
   | 'page-unlocked'
   | 'page-deleted'
-  | 'comment-removed';
+  | 'comment-removed'
+  | 'account-verified'
+  | 'verification-rejected'
+  | 'verification-revoked';
 
 export type SanctionSeverity = 'warning' | 'edit-sanction' | 'block';
 
@@ -199,6 +209,24 @@ function getModerationNoticeMeta(
         noticeType: 'cuidado',
         heading: 'Comment removed by administration',
         categoryLabel: 'Discussion moderation',
+      };
+    case 'account-verified':
+      return {
+        noticeType: 'sucesso',
+        heading: sanctionLabel?.trim() || 'Account verification approved',
+        categoryLabel: 'Account Verification & Trust',
+      };
+    case 'verification-rejected':
+      return {
+        noticeType: 'nota',
+        heading: 'Account verification request declined',
+        categoryLabel: 'Account Verification & Trust',
+      };
+    case 'verification-revoked':
+      return {
+        noticeType: 'cuidado',
+        heading: 'Account verification status revoked',
+        categoryLabel: 'Account Verification & Trust',
       };
   }
 }
@@ -450,6 +478,37 @@ export async function notifyUserDiscussionPage(
     }
 
     await batch.commit();
+
+    const notifKind =
+      kind === 'account-verified' ||
+      kind === 'verification-rejected' ||
+      kind === 'verification-revoked'
+        ? 'verification'
+        : 'admin-notice';
+    const notifSeverity =
+      noticeType === 'critico'
+        ? 'critical'
+        : noticeType === 'cuidado'
+        ? 'warning'
+        : noticeType === 'sucesso'
+        ? 'success'
+        : 'info';
+
+    void createUserNotification({
+      docId: makeNotificationId('admusr'),
+      recipientUid: targetUid,
+      kind: notifKind,
+      title: cleanHeading,
+      message: templateBody,
+      actorUid: actor.uid,
+      actorName,
+      pageSlug: kind === 'page-deleted' ? discussionSlug : pageSlug || discussionSlug,
+      pageTitle: cleanPageTitle || `Discussion: ${resolvedName}`,
+      targetVersion: typeof version === 'number' ? version : 0,
+      severity: notifSeverity,
+      silentFail: true,
+    });
+
     return { notified: true, discussionPageSlug: discussionSlug, notificationMethod: 'page' };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `pages/${discussionSlug}`);
@@ -842,6 +901,20 @@ export async function notifyAuthorSpeedyDeletion(input: {
       .slice(0, VALIDATION_LIMITS.COMMENT_BODY_MAX_LENGTH);
 
     await addPageComment(discussionPage, commentBody, actor);
+    void createUserNotification({
+      docId: makeNotificationId('spdel'),
+      recipientUid: targetUid,
+      kind: 'discussion-comment',
+      title: `Speedy Deletion Alert: :${pageSlug}`,
+      message: commentBody,
+      actorUid: actor.uid,
+      actorName: getActorDisplayName(actor),
+      pageSlug: discussionPageSlug,
+      pageTitle: `Discussion: ${resolvedName}`,
+      targetVersion: typeof version === 'number' ? version : 0,
+      severity: 'critical',
+      silentFail: true,
+    });
     return { notified: true, discussionPageSlug, notificationMethod: 'comment' };
   } catch (error) {
     console.warn('Could not post speedy-deletion alert comment to author talk page:', error);
@@ -911,14 +984,16 @@ export async function fetchAdminDashboardData(): Promise<AdminDashboardSnapshot>
   let blockedUsers: BlockedUser[] = [];
   let pages: WikiPage[] = [];
   let lgpdLogs: LgpdErasureLog[] = [];
+  let verifications: AccountVerification[] = [];
 
   try {
-    const [collabSnap, adminsSnap, blockedSnap, pagesSnap, lgpdSnap] = await Promise.all([
+    const [collabSnap, adminsSnap, blockedSnap, pagesSnap, lgpdSnap, verifSnap] = await Promise.all([
       getDocs(collection(db, 'collaborators')),
       getDocs(collection(db, 'admins')),
       getDocs(collection(db, 'blocked_users')),
       getDocs(collection(db, 'pages')),
       getDocs(collection(db, 'lgpd_logs')),
+      getDocs(collection(db, 'account_verifications')),
     ]);
 
     collaborators = collabSnap.docs.map((d) => d.data() as CollaboratorProfile);
@@ -929,12 +1004,22 @@ export async function fetchAdminDashboardData(): Promise<AdminDashboardSnapshot>
       id: d.id,
       ...(d.data() as Omit<LgpdErasureLog, 'id'>),
     }));
+    verifications = verifSnap.docs.map((d) => d.data() as AccountVerification);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'admin-dashboard');
   }
 
   // Fetch private emails and all page revisions in parallel for complete moderation visibility
-  const emailByUid = new Map<string, string>();
+  const privateMetaByUid = new Map<
+    string,
+    {
+      email: string | null;
+      emailVerified: boolean | null;
+      authProvider: string | null;
+      accountCreatedAt: string | null;
+      lastSignInAt: string | null;
+    }
+  >();
   const allEdits: AdminEditEntry[] = [];
 
   try {
@@ -947,10 +1032,16 @@ export async function fetchAdminDashboardData(): Promise<AdminDashboardSnapshot>
 
     privateSnaps.forEach((snap, idx) => {
       if (snap.exists()) {
-        const email = snap.data().email;
-        if (typeof email === 'string') {
-          emailByUid.set(collaborators[idx].uid, email);
-        }
+        const d = snap.data() as Record<string, unknown>;
+        privateMetaByUid.set(collaborators[idx].uid, {
+          email: typeof d.email === 'string' ? d.email : null,
+          emailVerified: typeof d.emailVerified === 'boolean' ? d.emailVerified : null,
+          authProvider: typeof d.authProvider === 'string' && d.authProvider ? d.authProvider : null,
+          accountCreatedAt:
+            typeof d.accountCreatedAt === 'string' && d.accountCreatedAt ? d.accountCreatedAt : null,
+          lastSignInAt:
+            typeof d.lastSignInAt === 'string' && d.lastSignInAt ? d.lastSignInAt : null,
+        });
       }
     });
 
@@ -980,6 +1071,11 @@ export async function fetchAdminDashboardData(): Promise<AdminDashboardSnapshot>
     blockedByUid.set(blk.uid, blk);
   }
 
+  const verificationByUid = new Map<string, AccountVerification>();
+  for (const verif of verifications) {
+    verificationByUid.set(verif.uid, verif);
+  }
+
   const pageCountByUid = new Map<string, number>();
   for (const page of pages) {
     pageCountByUid.set(page.authorId, (pageCountByUid.get(page.authorId) ?? 0) + 1);
@@ -994,7 +1090,8 @@ export async function fetchAdminDashboardData(): Promise<AdminDashboardSnapshot>
   const userMap = new Map<string, AdminUserRow>();
 
   for (const collab of collaborators) {
-    const email = emailByUid.get(collab.uid) ?? null;
+    const priv = privateMetaByUid.get(collab.uid);
+    const email = priv?.email ?? null;
     const isBootstrappedOwner = email === ADMIN_EMAIL;
     const role: GovernanceRole = isBootstrappedOwner
       ? 'bureaucrat'
@@ -1005,11 +1102,16 @@ export async function fetchAdminDashboardData(): Promise<AdminDashboardSnapshot>
       displayName: collab.displayName,
       photoURL: collab.photoURL,
       email,
+      emailVerified: priv?.emailVerified ?? null,
+      authProvider: priv?.authProvider ?? null,
+      accountCreatedAt: priv?.accountCreatedAt ?? null,
+      lastSignInAt: priv?.lastSignInAt ?? null,
       personalPageSlug: collab.personalPageSlug || null,
       discussionPageSlug: collab.discussionPageSlug || null,
       role,
       isBootstrappedOwner,
       blocked: blockedByUid.get(collab.uid) ?? null,
+      verification: verificationByUid.get(collab.uid) ?? null,
       pageCount: pageCountByUid.get(collab.uid) ?? 0,
       editCount: editCountByUid.get(collab.uid) ?? 0,
       createdAt: collab.createdAt,
@@ -1018,16 +1120,22 @@ export async function fetchAdminDashboardData(): Promise<AdminDashboardSnapshot>
 
   for (const blk of blockedUsers) {
     if (!userMap.has(blk.uid)) {
+      const priv = privateMetaByUid.get(blk.uid);
       userMap.set(blk.uid, {
         uid: blk.uid,
         displayName: blk.displayName,
         photoURL: '',
-        email: emailByUid.get(blk.uid) ?? null,
+        email: priv?.email ?? null,
+        emailVerified: priv?.emailVerified ?? null,
+        authProvider: priv?.authProvider ?? null,
+        accountCreatedAt: priv?.accountCreatedAt ?? null,
+        lastSignInAt: priv?.lastSignInAt ?? null,
         personalPageSlug: null,
         discussionPageSlug: null,
         role: adminRoleByUid.get(blk.uid) ?? 'member',
         isBootstrappedOwner: false,
         blocked: blk,
+        verification: verificationByUid.get(blk.uid) ?? null,
         pageCount: pageCountByUid.get(blk.uid) ?? 0,
         editCount: editCountByUid.get(blk.uid) ?? 0,
         createdAt: blk.createdAt,
@@ -1480,16 +1588,20 @@ export async function executeLgpdUserRemoval(
       privSnap,
       blockedSnap,
       adminSnap,
+      verifSnap,
       userEditsSnap,
       userWatchlistSnap,
+      userNotificationsSnap,
       pagesSnap,
     ] = await Promise.all([
       getDoc(doc(db, 'collaborators', targetUid)),
       getDoc(doc(db, 'users', targetUid, 'private', 'info')),
       getDoc(doc(db, 'blocked_users', targetUid)),
       getDoc(doc(db, 'admins', targetUid)),
+      getDoc(doc(db, 'account_verifications', targetUid)),
       getDocs(collection(db, 'collaborators', targetUid, 'edits')),
       getDocs(collection(db, 'collaborators', targetUid, 'watchlist')),
+      getDocs(collection(db, 'collaborators', targetUid, 'notifications')),
       getDocs(collection(db, 'pages')),
     ]);
 
@@ -1509,6 +1621,10 @@ export async function executeLgpdUserRemoval(
       ops.push({ type: 'delete', ref: blockedSnap.ref });
     }
 
+    if (verifSnap.exists()) {
+      ops.push({ type: 'delete', ref: verifSnap.ref });
+    }
+
     if (actorIsBureaucrat && adminSnap.exists()) {
       ops.push({ type: 'delete', ref: adminSnap.ref });
     }
@@ -1519,6 +1635,10 @@ export async function executeLgpdUserRemoval(
     });
 
     userWatchlistSnap.forEach((d) => {
+      ops.push({ type: 'delete', ref: d.ref });
+    });
+
+    userNotificationsSnap.forEach((d) => {
       ops.push({ type: 'delete', ref: d.ref });
     });
 

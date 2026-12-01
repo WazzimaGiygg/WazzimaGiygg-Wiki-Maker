@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
   Archive,
+  BadgeCheck,
   Ban,
   ExternalLink,
   FileArchive,
@@ -19,6 +20,7 @@ import {
   UserX,
 } from 'lucide-react';
 import {
+  analyzeSockpuppetSignals,
   fetchAdminDiscussionThreads,
   fetchAllLgpdRequests,
   fetchSockpuppetCases,
@@ -61,6 +63,12 @@ import type {
   SockpuppetCase,
   WikiPage,
 } from '../types/wiki';
+import {
+  dispatchImmediateSockpuppetNotifications,
+  isExcludedBureaucratTarget,
+  isHighRiskSockpuppetPair,
+} from '../lib/notificationService';
+import { computeAccountTrustProfile } from '../lib/verificationService';
 import { AdminDiscussionPanel } from './AdminDiscussionPanel';
 import { AdminLgpdRequestsPanel } from './AdminLgpdRequestsPanel';
 import { AdminSockpuppetPanel } from './AdminSockpuppetPanel';
@@ -69,9 +77,10 @@ import { DatabaseBackupPanel } from './DatabaseBackupPanel';
 import { ExtensionsManagerPanel } from './ExtensionsManagerPanel';
 import { RepoUpdatesPanel } from './RepoUpdatesPanel';
 import { TagManagementPanel } from './TagManagementPanel';
+import { VerificationBadge } from './VerificationBadge';
 import { WikiPagesJsonBackupTool } from './WikiPagesJsonBackupTool';
 
-type AdminTab =
+export type AdminTab =
   | 'users'
   | 'sockpuppets'
   | 'edits'
@@ -90,6 +99,7 @@ interface AdminConsoleViewProps {
   extensionsState: SiteExtensionsState;
   siteTitle?: string;
   allPublicPages?: WikiPage[];
+  requestedTab?: { tab: AdminTab; nonce: number } | null;
   onSelectPage: (slug: string, options?: PageHashOptions) => void;
   onRefreshGlobalPages?: () => void;
 }
@@ -100,6 +110,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   extensionsState,
   siteTitle,
   allPublicPages,
+  requestedTab,
   onSelectPage,
   onRefreshGlobalPages,
 }) => {
@@ -110,7 +121,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
     [extensionsState]
   );
 
-  const [tab, setTab] = React.useState<AdminTab>('users');
+  const [tab, setTab] = React.useState<AdminTab>(requestedTab?.tab ?? 'users');
   const [snapshot, setSnapshot] = React.useState<AdminDashboardSnapshot | null>(null);
   const [sockpuppetCases, setSockpuppetCases] = React.useState<SockpuppetCase[]>([]);
   const [lgpdRequests, setLgpdRequests] = React.useState<LgpdRequest[]>([]);
@@ -124,6 +135,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   const [userFilter, setUserFilter] = React.useState<'all' | 'staff' | 'blocked'>('all');
   const [editSearch, setEditSearch] = React.useState('');
   const [pageSearch, setPageSearch] = React.useState('');
+  const [focusVerifyUid, setFocusVerifyUid] = React.useState<string | null>(null);
 
   // Action states
   const [busyKey, setBusyKey] = React.useState<string | null>(null);
@@ -200,6 +212,41 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   React.useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  React.useEffect(() => {
+    if (requestedTab) {
+      setTab(requestedTab.tab);
+    }
+  }, [requestedTab]);
+
+  const autoSpiSigRef = React.useRef<string>('');
+  React.useEffect(() => {
+    if (!snapshot) return;
+    const pairs = analyzeSockpuppetSignals(
+      snapshot.users,
+      snapshot.recentEdits,
+      sockpuppetCases
+    );
+    const highRiskKeys = pairs
+      .filter((p) => isHighRiskSockpuppetPair(p))
+      .filter((p) => !isExcludedBureaucratTarget(p.userA) && !isExcludedBureaucratTarget(p.userB))
+      .map((p) => p.pairKey);
+    const activeCaseKeys = sockpuppetCases
+      .filter((c) => c.status === 'open' || c.status === 'confirmed')
+      .map((c) => `${c.id}:${c.status}`);
+    if (highRiskKeys.length === 0 && activeCaseKeys.length === 0) return;
+
+    const sig = [...highRiskKeys, ...activeCaseKeys].sort().join('|');
+    if (autoSpiSigRef.current === sig) return;
+    autoSpiSigRef.current = sig;
+
+    void dispatchImmediateSockpuppetNotifications({
+      pairs,
+      cases: sockpuppetCases,
+      users: snapshot.users,
+      actor: currentUser,
+    });
+  }, [snapshot, sockpuppetCases, currentUser]);
 
   const pagesBySlug = React.useMemo(() => {
     const map = new Map<string, WikiPage>();
@@ -683,7 +730,9 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
             }`}
           >
             Account Verification (
-            {sockpuppetCases.filter((c) => c.status === 'open').length})
+            {(snapshot?.users ?? []).filter((u) => u.verification?.status === 'pending').length +
+              sockpuppetCases.filter((c) => c.status === 'open').length}
+            )
           </button>
           <button
             type="button"
@@ -874,6 +923,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
                           <th className="py-2.5 px-4">Collaborator</th>
                           <th className="py-2.5 px-4">Email (Private PII)</th>
                           <th className="py-2.5 px-4">Role</th>
+                          <th className="py-2.5 px-4">Verification</th>
                           <th className="py-2.5 px-4 text-right">Pages / Edits</th>
                           <th className="py-2.5 px-4">Status</th>
                           <th className="py-2.5 px-4 text-right">Moderation & LGPD</th>
@@ -979,6 +1029,48 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
                                     </span>
                                   </span>
                                 )}
+                              </td>
+
+                              <td className="py-3 px-4 text-xs">
+                                <div className="space-y-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <VerificationBadge
+                                      profile={computeAccountTrustProfile({
+                                        emailVerified: u.emailVerified,
+                                        role: u.role,
+                                        isBootstrappedOwner: u.isBootstrappedOwner,
+                                        editCount: u.editCount,
+                                        createdAt: u.createdAt,
+                                        accountCreatedAt: u.accountCreatedAt,
+                                        verification: u.verification,
+                                      })}
+                                      compact
+                                    />
+                                    {(isBureaucrat || (!isSelf && !u.isBootstrappedOwner)) && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setFocusVerifyUid(u.uid);
+                                          setTab('sockpuppets');
+                                        }}
+                                        title="Review or grant verification badge"
+                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                      >
+                                        <BadgeCheck className="w-3 h-3 text-blue-700 dark:text-blue-400" />
+                                        <span>
+                                          {u.verification?.status === 'pending' ? 'Review' : 'Verify'}
+                                        </span>
+                                      </button>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                                    {u.emailVerified === true
+                                      ? 'email confirmed'
+                                      : u.emailVerified === false
+                                      ? 'email unverified'
+                                      : 'legacy session'}
+                                  </div>
+                                </div>
                               </td>
 
                               <td className="py-3 px-4 text-right font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300">
@@ -1096,12 +1188,15 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
               users={snapshot?.users ?? []}
               recentEdits={snapshot?.recentEdits ?? []}
               cases={sockpuppetCases}
+              focusVerifyUid={focusVerifyUid}
+              onClearFocusVerifyUid={() => setFocusVerifyUid(null)}
               onSelectPage={onSelectPage}
               onBlockUser={(target) => {
                 setBlockModalUser(target);
                 setBlockReason('');
               }}
               onReloadCases={reloadCases}
+              onReloadDashboard={loadData}
               onFeedback={handlePanelFeedback}
               onError={handlePanelError}
             />

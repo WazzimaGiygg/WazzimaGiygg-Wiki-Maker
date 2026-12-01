@@ -60,6 +60,16 @@ export const VALIDATION_LIMITS = {
   MEDIA_ALT_TEXT_MAX_LENGTH: 200,
   MEDIA_STORAGE_PATH_MAX_LENGTH: 300,
   MEDIA_DOWNLOAD_URL_MAX_LENGTH: 1000,
+  VERIFICATION_BADGE_MAX_LENGTH: 48,
+  VERIFICATION_REQUEST_NOTE_MAX_LENGTH: 500,
+  VERIFICATION_EVIDENCE_REF_MAX_LENGTH: 240,
+  VERIFICATION_REVIEW_NOTE_MAX_LENGTH: 500,
+  VERIFICATION_CLEARED_UIDS_MAX_COUNT: 8,
+  NOTIFICATION_TITLE_MAX_LENGTH: 160,
+  NOTIFICATION_MESSAGE_MAX_LENGTH: 600,
+  NOTIFICATION_DEDUPE_KEY_MAX_LENGTH: 160,
+  NOTIFICATION_RELATED_ID_MAX_LENGTH: 128,
+  AUTH_META_MAX_LENGTH: 64,
 } as const;
 
 export type GovernanceRole = 'member' | 'admin' | 'bureaucrat';
@@ -322,6 +332,47 @@ export interface CollaboratorProfile {
   updatedAt: Timestamp | null;
 }
 
+export type AccountVerificationStatus =
+  | 'unverified'
+  | 'pending'
+  | 'verified'
+  | 'rejected'
+  | 'revoked';
+
+export type AccountVerificationTier =
+  | 'standard'
+  | 'autoconfirmed'
+  | 'trusted'
+  | 'official';
+
+export type AccountVerificationMethod =
+  | 'none'
+  | 'self-request'
+  | 'admin-review'
+  | 'institutional'
+  | 'email-domain';
+
+export type AccountSpiClearanceState = 'none' | 'cleared-alt' | 'flagged';
+
+export interface AccountVerification {
+  uid: string;
+  displayName: string;
+  status: AccountVerificationStatus;
+  tier: AccountVerificationTier;
+  badgeLabel: string;
+  verificationMethod: AccountVerificationMethod;
+  requestNote: string;
+  evidenceRef: string;
+  reviewNote: string;
+  clearanceState: AccountSpiClearanceState;
+  clearedWithUids: string[];
+  reviewedBy: string;
+  reviewedByName: string;
+  requestedAt: Timestamp | null;
+  verifiedAt?: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
 export interface UserEdit {
   id: string;
   editorId: string;
@@ -365,6 +416,63 @@ export interface WikiMediaAsset {
   uploadedBy: string;
   uploadedByName: string;
   createdAt: Timestamp | null;
+}
+
+export type UserNotificationKind =
+  | 'watchlist'
+  | 'discussion-edit'
+  | 'discussion-comment'
+  | 'admin-notice'
+  | 'verification'
+  | 'lgpd-update'
+  | 'sockpuppet-suspect';
+
+export type UserNotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
+
+export interface UserNotification {
+  id: string;
+  recipientUid: string;
+  kind: UserNotificationKind;
+  title: string;
+  message: string;
+  actorUid: string;
+  actorName: string;
+  pageSlug: string;
+  pageTitle: string;
+  targetVersion: number;
+  severity: UserNotificationSeverity;
+  dedupeKey: string;
+  isRead: boolean;
+  createdAt: Timestamp | null;
+  readAt?: Timestamp | null;
+}
+
+export type AdminNotificationKind =
+  | 'verification-request'
+  | 'lgpd-request'
+  | 'sockpuppet-alert'
+  | 'admin-discussion';
+
+export type AdminNotificationSeverity = 'info' | 'warning' | 'critical';
+export type AdminNotificationStatus = 'open' | 'acknowledged' | 'resolved';
+
+export interface AdminNotification {
+  id: string;
+  scope: 'admins';
+  kind: AdminNotificationKind;
+  title: string;
+  message: string;
+  actorUid: string;
+  actorName: string;
+  targetUid: string;
+  targetName: string;
+  relatedId: string;
+  severity: AdminNotificationSeverity;
+  status: AdminNotificationStatus;
+  acknowledgedBy: string;
+  acknowledgedByName: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
 }
 
 export type ThemePreference = 'light' | 'dark' | 'system';

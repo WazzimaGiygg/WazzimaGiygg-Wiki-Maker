@@ -50,6 +50,7 @@ import {
 import { db, handleFirestoreError, OperationType } from './firebase';
 import { sanitizeHeaderImageUrl } from './headerImageService';
 import { isValidWikiSlug, serializeInfoboxBlock, toWikiSlug } from './markdownUtils';
+import { createUserNotification } from './notificationService';
 import { checkArticleProfanity } from './profanityFilter';
 import {
   type BulkTagOperation,
@@ -344,6 +345,21 @@ export async function syncUserDocuments(user: User): Promise<SyncUserResult> {
       resolvedDiscussionSlug = existing.discussionPageSlug || fallbackSlugs.discussionPageSlug;
     }
 
+    if (!user.emailVerified) {
+      return {
+        isNewUser: false,
+        profile: {
+          uid: user.uid,
+          displayName,
+          photoURL,
+          personalPageSlug: resolvedPersonalSlug,
+          discussionPageSlug: resolvedDiscussionSlug,
+          createdAt: existingProfile?.createdAt ?? null,
+          updatedAt: existingProfile?.updatedAt ?? null,
+        },
+      };
+    }
+
     const needsPersonalSetup =
       !snap.exists() || !existingProfile?.personalPageSlug || !existingProfile?.discussionPageSlug;
     const needsProfileRefresh =
@@ -573,19 +589,50 @@ export async function syncUserDocuments(user: User): Promise<SyncUserResult> {
     const privatePath = `users/${user.uid}/private/info`;
     const privateRef = doc(db, 'users', user.uid, 'private', 'info');
     const safeEmail = sanitizeString(user.email, VALIDATION_LIMITS.EMAIL_MAX_LENGTH);
+    const safeProvider = sanitizeString(
+      user.providerData?.[0]?.providerId || 'firebase',
+      VALIDATION_LIMITS.AUTH_META_MAX_LENGTH
+    );
+    const safeAccountCreatedAt = sanitizeString(
+      user.metadata?.creationTime || '',
+      VALIDATION_LIMITS.AUTH_META_MAX_LENGTH
+    );
+    const safeLastSignInAt = sanitizeString(
+      user.metadata?.lastSignInTime || '',
+      VALIDATION_LIMITS.AUTH_META_MAX_LENGTH
+    );
+    const safeEmailVerified = Boolean(user.emailVerified);
+
     try {
       const privSnap = await getDoc(privateRef);
       if (!privSnap.exists()) {
         await setDoc(privateRef, {
           uid: user.uid,
           email: safeEmail,
+          emailVerified: safeEmailVerified,
+          authProvider: safeProvider,
+          accountCreatedAt: safeAccountCreatedAt,
+          lastSignInAt: safeLastSignInAt,
           updatedAt: serverTimestamp(),
         });
-      } else if (privSnap.data().email !== safeEmail) {
-        await updateDoc(privateRef, {
-          email: safeEmail,
-          updatedAt: serverTimestamp(),
-        });
+      } else {
+        const prev = privSnap.data() as Record<string, unknown>;
+        if (
+          prev.email !== safeEmail ||
+          prev.emailVerified !== safeEmailVerified ||
+          prev.authProvider !== safeProvider ||
+          prev.accountCreatedAt !== safeAccountCreatedAt ||
+          prev.lastSignInAt !== safeLastSignInAt
+        ) {
+          await updateDoc(privateRef, {
+            email: safeEmail,
+            emailVerified: safeEmailVerified,
+            authProvider: safeProvider,
+            accountCreatedAt: safeAccountCreatedAt,
+            lastSignInAt: safeLastSignInAt,
+            updatedAt: serverTimestamp(),
+          });
+        }
       }
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, privatePath);
@@ -870,6 +917,29 @@ export async function updateWikiPage(
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, pagePath);
   }
+
+  if (
+    existing.slug.endsWith('-discussion') &&
+    existing.authorId !== user.uid &&
+    existing.authorId !== 'builtin-editorial' &&
+    existing.authorId !== 'lgpd-anonymized'
+  ) {
+    void createUserNotification({
+      docId: `disc_edit_${existing.slug}_v${nextVersion}`,
+      recipientUid: existing.authorId,
+      kind: 'discussion-edit',
+      title: `Your discussion page was edited by ${editorName}`,
+      message: summary,
+      actorUid: user.uid,
+      actorName: editorName,
+      pageSlug: existing.slug,
+      pageTitle: title,
+      targetVersion: nextVersion,
+      severity: 'info',
+      dedupeKey: `disc_edit:${existing.slug}:v${nextVersion}`,
+      silentFail: true,
+    });
+  }
 }
 
 export async function restorePageRevision(
@@ -978,6 +1048,29 @@ export async function addPageComment(page: WikiPage, body: string, user: User): 
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, commentPath);
+  }
+
+  if (
+    page.slug.endsWith('-discussion') &&
+    page.authorId !== user.uid &&
+    page.authorId !== 'builtin-editorial' &&
+    page.authorId !== 'lgpd-anonymized'
+  ) {
+    void createUserNotification({
+      docId: `disc_cmt_${commentRef.id}`,
+      recipientUid: page.authorId,
+      kind: 'discussion-comment',
+      title: `New discussion message from ${authorName}`,
+      message: cleanedBody,
+      actorUid: user.uid,
+      actorName: authorName,
+      pageSlug: page.slug,
+      pageTitle: page.title,
+      targetVersion: 0,
+      severity: 'info',
+      dedupeKey: `disc_cmt:${commentRef.id}`,
+      silentFail: true,
+    });
   }
 }
 

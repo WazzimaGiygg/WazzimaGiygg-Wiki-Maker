@@ -23,15 +23,18 @@ export type BackupCollectionKey =
   | 'extensions'
   | 'pages'
   | 'sockpuppet_cases'
+  | 'account_verifications'
   | 'lgpd_requests'
   | 'lgpd_logs'
   | 'admin_discussions'
+  | 'admin_notifications'
   | 'wiki_media'
   | 'page_revisions'
   | 'page_comments'
   | 'page_ratings'
   | 'collaborator_edits'
   | 'collaborator_watchlist'
+  | 'collaborator_notifications'
   | 'admin_discussion_posts';
 
 export type BackupCollectionCategory = 'core' | 'subcollection' | 'governance' | 'media';
@@ -112,6 +115,15 @@ export const BACKUP_COLLECTIONS: BackupCollectionMeta[] = [
     description: 'Account verification and sockpuppet investigation dossiers.',
   },
   {
+    key: 'account_verifications',
+    label: 'Account Verifications & Badges',
+    fileName: 'account_verifications.json',
+    firestorePathPattern: '/account_verifications/{userId}',
+    category: 'governance',
+    restoreOrder: 8,
+    description: 'Verified badges, trust tiers, verification requests, and SPI clearance lists.',
+  },
+  {
     key: 'lgpd_requests',
     label: 'LGPD Requests',
     fileName: 'lgpd_requests.json',
@@ -140,12 +152,21 @@ export const BACKUP_COLLECTIONS: BackupCollectionMeta[] = [
     description: 'Staff-only governance discussion threads.',
   },
   {
+    key: 'admin_notifications',
+    label: 'Admin Notifications',
+    fileName: 'admin_notifications.json',
+    firestorePathPattern: '/admin_notifications/{notificationId}',
+    category: 'governance',
+    restoreOrder: 11,
+    description: 'Staff alerts for verifications, LGPD requests, discussions, and SPI.',
+  },
+  {
     key: 'wiki_media',
     label: 'Uploaded Media Metadata',
     fileName: 'wiki_media.json',
     firestorePathPattern: '/wiki_media/{mediaId}',
     category: 'media',
-    restoreOrder: 11,
+    restoreOrder: 12,
     description: 'Metadata and Storage URLs for uploaded wiki images.',
   },
   {
@@ -154,7 +175,7 @@ export const BACKUP_COLLECTIONS: BackupCollectionMeta[] = [
     fileName: 'page_revisions.json',
     firestorePathPattern: '/pages/{slug}/revisions/{revisionId}',
     category: 'subcollection',
-    restoreOrder: 12,
+    restoreOrder: 13,
     description: 'Versioned historical snapshots for every wiki page.',
   },
   {
@@ -163,7 +184,7 @@ export const BACKUP_COLLECTIONS: BackupCollectionMeta[] = [
     fileName: 'page_comments.json',
     firestorePathPattern: '/pages/{slug}/comments/{commentId}',
     category: 'subcollection',
-    restoreOrder: 13,
+    restoreOrder: 14,
     description: 'Reader comments and discussion replies on pages.',
   },
   {
@@ -172,7 +193,7 @@ export const BACKUP_COLLECTIONS: BackupCollectionMeta[] = [
     fileName: 'page_ratings.json',
     firestorePathPattern: '/pages/{slug}/ratings/{userId}',
     category: 'subcollection',
-    restoreOrder: 14,
+    restoreOrder: 15,
     description: '1–5 star article ratings per collaborator.',
   },
   {
@@ -181,7 +202,7 @@ export const BACKUP_COLLECTIONS: BackupCollectionMeta[] = [
     fileName: 'collaborator_edits.json',
     firestorePathPattern: '/collaborators/{userId}/edits/{editId}',
     category: 'subcollection',
-    restoreOrder: 15,
+    restoreOrder: 16,
     description: 'Per-user contribution logs.',
   },
   {
@@ -190,8 +211,17 @@ export const BACKUP_COLLECTIONS: BackupCollectionMeta[] = [
     fileName: 'collaborator_watchlist.json',
     firestorePathPattern: '/collaborators/{userId}/watchlist/{pageSlug}',
     category: 'subcollection',
-    restoreOrder: 16,
+    restoreOrder: 17,
     description: 'Monitored pages per collaborator.',
+  },
+  {
+    key: 'collaborator_notifications',
+    label: 'Collaborator Notifications',
+    fileName: 'collaborator_notifications.json',
+    firestorePathPattern: '/collaborators/{userId}/notifications/{notificationId}',
+    category: 'subcollection',
+    restoreOrder: 18,
+    description: 'Per-user watchlist, talk page, verification, LGPD, and SPI notifications.',
   },
   {
     key: 'admin_discussion_posts',
@@ -199,7 +229,7 @@ export const BACKUP_COLLECTIONS: BackupCollectionMeta[] = [
     fileName: 'admin_discussion_posts.json',
     firestorePathPattern: '/admin_discussions/{threadId}/posts/{postId}',
     category: 'subcollection',
-    restoreOrder: 17,
+    restoreOrder: 19,
     description: 'Replies inside staff governance threads.',
   },
 ];
@@ -304,7 +334,14 @@ export interface BackupRestoreReport {
 }
 
 const TIMESTAMP_MARKER = '__firestoreTimestamp';
-const TIMESTAMP_FIELD_NAMES = new Set(['createdAt', 'updatedAt', 'lastActivityAt']);
+const TIMESTAMP_FIELD_NAMES = new Set([
+  'createdAt',
+  'updatedAt',
+  'lastActivityAt',
+  'requestedAt',
+  'verifiedAt',
+  'readAt',
+]);
 
 export function isValidFirestoreId(value: unknown): value is string {
   return (
@@ -437,15 +474,18 @@ function createEmptyDatasetMap(): Record<BackupCollectionKey, SerializedBackupRe
     extensions: [],
     pages: [],
     sockpuppet_cases: [],
+    account_verifications: [],
     lgpd_requests: [],
     lgpd_logs: [],
     admin_discussions: [],
+    admin_notifications: [],
     wiki_media: [],
     page_revisions: [],
     page_comments: [],
     page_ratings: [],
     collaborator_edits: [],
     collaborator_watchlist: [],
+    collaborator_notifications: [],
     admin_discussion_posts: [],
   };
 }
@@ -459,15 +499,18 @@ function buildEmptyCounts(): Record<BackupCollectionKey, number> {
     extensions: 0,
     pages: 0,
     sockpuppet_cases: 0,
+    account_verifications: 0,
     lgpd_requests: 0,
     lgpd_logs: 0,
     admin_discussions: 0,
+    admin_notifications: 0,
     wiki_media: 0,
     page_revisions: 0,
     page_comments: 0,
     page_ratings: 0,
     collaborator_edits: 0,
     collaborator_watchlist: 0,
+    collaborator_notifications: 0,
     admin_discussion_posts: 0,
   };
 }
@@ -551,9 +594,11 @@ async function readCollaboratorSubcollections(
 ): Promise<{
   edits: SerializedBackupRecord[];
   watchlist: SerializedBackupRecord[];
+  notifications: SerializedBackupRecord[];
 }> {
   const edits: SerializedBackupRecord[] = [];
   const watchlist: SerializedBackupRecord[] = [];
+  const notifications: SerializedBackupRecord[] = [];
 
   const CONCURRENCY = 12;
   for (let i = 0; i < userIds.length; i += CONCURRENCY) {
@@ -561,9 +606,10 @@ async function readCollaboratorSubcollections(
     await Promise.all(
       chunk.map(async (userId) => {
         try {
-          const [editsSnap, watchSnap] = await Promise.all([
+          const [editsSnap, watchSnap, notifSnap] = await Promise.all([
             getDocs(collection(db, 'collaborators', userId, 'edits')),
             getDocs(collection(db, 'collaborators', userId, 'watchlist')),
+            getDocs(collection(db, 'collaborators', userId, 'notifications')),
           ]);
 
           editsSnap.docs.forEach((d) => {
@@ -583,6 +629,15 @@ async function readCollaboratorSubcollections(
               data: serializeFirestoreValue(d.data()) as Record<string, unknown>,
             });
           });
+
+          notifSnap.docs.forEach((d) => {
+            notifications.push({
+              id: d.id,
+              path: `collaborators/${userId}/notifications/${d.id}`,
+              parentIds: { userId },
+              data: serializeFirestoreValue(d.data()) as Record<string, unknown>,
+            });
+          });
         } catch (error) {
           handleFirestoreError(
             error,
@@ -594,7 +649,7 @@ async function readCollaboratorSubcollections(
     );
   }
 
-  return { edits, watchlist };
+  return { edits, watchlist, notifications };
 }
 
 async function readUserPrivateRecords(userIds: string[]): Promise<SerializedBackupRecord[]> {
@@ -679,6 +734,7 @@ function collectKnownUids(datasets: Record<BackupCollectionKey, SerializedBackup
   datasets.collaborators.forEach((r) => add(r.id));
   datasets.admins.forEach((r) => add(r.id));
   datasets.blocked_users.forEach((r) => add(r.id));
+  datasets.account_verifications.forEach((r) => add(r.id));
   datasets.pages.forEach((r) => {
     add(r.data.authorId);
     add(r.data.lastEditorId);
@@ -716,9 +772,11 @@ export async function fetchFullDatabaseBackup(
     extensions,
     pages,
     sockpuppetCases,
+    accountVerifications,
     lgpdRequests,
     lgpdLogs,
     adminDiscussions,
+    adminNotifications,
     wikiMedia,
   ] = await Promise.all([
     readTopLevelCollection('collaborators'),
@@ -727,9 +785,11 @@ export async function fetchFullDatabaseBackup(
     readTopLevelCollection('extensions'),
     readTopLevelCollection('pages'),
     readTopLevelCollection('sockpuppet_cases'),
+    readTopLevelCollection('account_verifications'),
     readTopLevelCollection('lgpd_requests'),
     readTopLevelCollection('lgpd_logs'),
     readTopLevelCollection('admin_discussions'),
+    readTopLevelCollection('admin_notifications'),
     readTopLevelCollection('wiki_media'),
   ]);
 
@@ -739,9 +799,11 @@ export async function fetchFullDatabaseBackup(
   datasets.extensions = extensions;
   datasets.pages = pages;
   datasets.sockpuppet_cases = sockpuppetCases;
+  datasets.account_verifications = accountVerifications;
   datasets.lgpd_requests = lgpdRequests;
   datasets.lgpd_logs = lgpdLogs;
   datasets.admin_discussions = adminDiscussions;
+  datasets.admin_notifications = adminNotifications;
   datasets.wiki_media = wikiMedia;
 
   const pageSlugs = pages.map((p) => p.id);
@@ -765,6 +827,7 @@ export async function fetchFullDatabaseBackup(
   datasets.page_ratings = pageSubs.ratings;
   datasets.collaborator_edits = collabSubs.edits;
   datasets.collaborator_watchlist = collabSubs.watchlist;
+  datasets.collaborator_notifications = collabSubs.notifications;
   datasets.user_private = userPrivate;
   datasets.admin_discussion_posts = discussionPosts;
 
@@ -920,9 +983,11 @@ export async function exportSingleCollectionJson(
     key === 'extensions' ||
     key === 'pages' ||
     key === 'sockpuppet_cases' ||
+    key === 'account_verifications' ||
     key === 'lgpd_requests' ||
     key === 'lgpd_logs' ||
     key === 'admin_discussions' ||
+    key === 'admin_notifications' ||
     key === 'wiki_media'
   ) {
     records = await readTopLevelCollection(key);
@@ -935,20 +1000,30 @@ export async function exportSingleCollectionJson(
         : key === 'page_comments'
         ? subs.comments
         : subs.ratings;
-  } else if (key === 'collaborator_edits' || key === 'collaborator_watchlist') {
+  } else if (
+    key === 'collaborator_edits' ||
+    key === 'collaborator_watchlist' ||
+    key === 'collaborator_notifications'
+  ) {
     const collaborators = await readTopLevelCollection('collaborators');
     const subs = await readCollaboratorSubcollections(collaborators.map((c) => c.id));
-    records = key === 'collaborator_edits' ? subs.edits : subs.watchlist;
+    records =
+      key === 'collaborator_edits'
+        ? subs.edits
+        : key === 'collaborator_watchlist'
+        ? subs.watchlist
+        : subs.notifications;
   } else if (key === 'admin_discussion_posts') {
     const threads = await readTopLevelCollection('admin_discussions');
     records = await readAdminDiscussionPosts(threads.map((t) => t.id));
   } else if (key === 'user_private') {
-    const [collaborators, admins, blocked, pages, cases, requests] = await Promise.all([
+    const [collaborators, admins, blocked, pages, cases, verifications, requests] = await Promise.all([
       readTopLevelCollection('collaborators'),
       readTopLevelCollection('admins'),
       readTopLevelCollection('blocked_users'),
       readTopLevelCollection('pages'),
       readTopLevelCollection('sockpuppet_cases'),
+      readTopLevelCollection('account_verifications'),
       readTopLevelCollection('lgpd_requests'),
     ]);
     const temp = createEmptyDatasetMap();
@@ -957,6 +1032,7 @@ export async function exportSingleCollectionJson(
     temp.blocked_users = blocked;
     temp.pages = pages;
     temp.sockpuppet_cases = cases;
+    temp.account_verifications = verifications;
     temp.lgpd_requests = requests;
     records = await readUserPrivateRecords(collectKnownUids(temp));
   }
@@ -1028,16 +1104,21 @@ function resolveRecordPathAndId(
     key === 'extensions' ||
     key === 'pages' ||
     key === 'sockpuppet_cases' ||
+    key === 'account_verifications' ||
     key === 'lgpd_requests' ||
     key === 'lgpd_logs' ||
     key === 'admin_discussions' ||
+    key === 'admin_notifications' ||
     key === 'wiki_media'
   ) {
     if (!id) {
       const fallback =
         key === 'pages'
           ? data.slug
-          : key === 'collaborators' || key === 'admins' || key === 'blocked_users'
+          : key === 'collaborators' ||
+            key === 'admins' ||
+            key === 'blocked_users' ||
+            key === 'account_verifications'
           ? data.uid
           : data.id;
       if (typeof fallback === 'string') id = fallback.trim();
@@ -1085,13 +1166,24 @@ function resolveRecordPathAndId(
     }
     normalizedParentIds = { slug };
     resolvedPath = `pages/${slug}/${subCol}/${id}`;
-  } else if (key === 'collaborator_edits' || key === 'collaborator_watchlist') {
-    const subCol = key === 'collaborator_edits' ? 'edits' : 'watchlist';
+  } else if (
+    key === 'collaborator_edits' ||
+    key === 'collaborator_watchlist' ||
+    key === 'collaborator_notifications'
+  ) {
+    const subCol =
+      key === 'collaborator_edits'
+        ? 'edits'
+        : key === 'collaborator_watchlist'
+        ? 'watchlist'
+        : 'notifications';
     const userId =
       parentIds.userId ||
       (pathSegments.length === 4 ? pathSegments[1] : '') ||
       (typeof data.editorId === 'string'
         ? data.editorId.trim()
+        : typeof data.recipientUid === 'string'
+        ? data.recipientUid.trim()
         : typeof data.userId === 'string'
         ? data.userId.trim()
         : '');
@@ -1402,9 +1494,11 @@ function getDocRefForBackupRecord(
     key === 'extensions' ||
     key === 'pages' ||
     key === 'sockpuppet_cases' ||
+    key === 'account_verifications' ||
     key === 'lgpd_requests' ||
     key === 'lgpd_logs' ||
     key === 'admin_discussions' ||
+    key === 'admin_notifications' ||
     key === 'wiki_media'
   ) {
     return doc(db, key, record.id);
@@ -1426,9 +1520,18 @@ function getDocRefForBackupRecord(
     return doc(db, 'pages', slug, subCol, record.id);
   }
 
-  if (key === 'collaborator_edits' || key === 'collaborator_watchlist') {
+  if (
+    key === 'collaborator_edits' ||
+    key === 'collaborator_watchlist' ||
+    key === 'collaborator_notifications'
+  ) {
     const userId = record.parentIds?.userId || record.path.split('/')[1];
-    const subCol = key === 'collaborator_edits' ? 'edits' : 'watchlist';
+    const subCol =
+      key === 'collaborator_edits'
+        ? 'edits'
+        : key === 'collaborator_watchlist'
+        ? 'watchlist'
+        : 'notifications';
     return doc(db, 'collaborators', userId, subCol, record.id);
   }
 

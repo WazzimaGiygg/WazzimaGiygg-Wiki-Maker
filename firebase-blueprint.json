@@ -407,6 +407,24 @@
           "minLength": 1,
           "maxLength": 200
         },
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "authProvider": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "accountCreatedAt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "lastSignInAt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
@@ -1024,6 +1042,310 @@
         "uploadedByName",
         "createdAt"
       ]
+    },
+    "AccountVerification": {
+      "title": "AccountVerification",
+      "description": "Publicly readable non-PII account verification status, trust tier, badge metadata, and SPI clearance dossier per collaborator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unverified", "pending", "verified", "rejected", "revoked"]
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["standard", "autoconfirmed", "trusted", "official"]
+        },
+        "badgeLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 48
+        },
+        "verificationMethod": {
+          "type": "string",
+          "enum": ["none", "self-request", "admin-review", "institutional", "email-domain"]
+        },
+        "requestNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "evidenceRef": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "reviewNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "clearanceState": {
+          "type": "string",
+          "enum": ["none", "cleared-alt", "flagged"]
+        },
+        "clearedWithUids": {
+          "type": "array",
+          "description": "Bounded list (max 8) of collaborator UIDs explicitly cleared by admins as legitimate colleagues or authorized alternate accounts."
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "reviewedByName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "status",
+        "tier",
+        "badgeLabel",
+        "verificationMethod",
+        "requestNote",
+        "evidenceRef",
+        "reviewNote",
+        "clearanceState",
+        "clearedWithUids",
+        "reviewedBy",
+        "reviewedByName",
+        "requestedAt",
+        "updatedAt"
+      ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Targeted user inbox notification for watchlist changes, personal discussion edits/comments, administrative/verification notices, LGPD updates, and immediate SPI sockpuppet suspect warnings (strictly excluding bureaucrats).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "watchlist",
+            "discussion-edit",
+            "discussion-comment",
+            "admin-notice",
+            "verification",
+            "lgpd-update",
+            "sockpuppet-suspect"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "pageSlug": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "pageTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "targetVersion": {
+          "type": "integer"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "success", "warning", "critical"]
+        },
+        "dedupeKey": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "isRead": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "readAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "recipientUid",
+        "kind",
+        "title",
+        "message",
+        "actorUid",
+        "actorName",
+        "pageSlug",
+        "pageTitle",
+        "targetVersion",
+        "severity",
+        "dedupeKey",
+        "isRead",
+        "createdAt"
+      ]
+    },
+    "AdminNotification": {
+      "title": "AdminNotification",
+      "description": "Shared governance notification inbox for verified Administrators and Bureaucrats covering verification requests, LGPD queue submissions, staff discussions, and immediate SPI sockpuppet detection alerts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["admins"]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "verification-request",
+            "lgpd-request",
+            "sockpuppet-alert",
+            "admin-discussion"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "targetName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "relatedId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "warning", "critical"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "acknowledged", "resolved"]
+        },
+        "acknowledgedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "acknowledgedByName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "kind",
+        "title",
+        "message",
+        "actorUid",
+        "actorName",
+        "targetUid",
+        "targetName",
+        "relatedId",
+        "severity",
+        "status",
+        "acknowledgedBy",
+        "acknowledgedByName",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1055,6 +1377,10 @@
       "schema": { "$ref": "#/entities/WatchlistItem" },
       "description": "Bookmarked wiki articles watched by the collaborator."
     },
+    "/collaborators/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Per-user persistent notifications for watchlist updates, personal discussion edits/comments, moderation notices, and SPI sockpuppet warnings (excluding bureaucrats)."
+    },
     "/users/{userId}/private/{docId}": {
       "schema": { "$ref": "#/entities/UserPrivateInfo" },
       "description": "Owner-only PII document."
@@ -1062,6 +1388,10 @@
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Governance role records for admins and bureaucrats."
+    },
+    "/admin_notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AdminNotification" },
+      "description": "Governance inbox alerts readable and acknowledged exclusively by verified non-blocked Administrators and Bureaucrats."
     },
     "/blocked_users/{userId}": {
       "schema": { "$ref": "#/entities/BlockedUser" },
@@ -1094,6 +1424,10 @@
     "/wiki_media/{mediaId}": {
       "schema": { "$ref": "#/entities/WikiMediaAsset" },
       "description": "Metadata registry of uploaded Wiki images stored in Firebase Storage (requires image-upload extension enabled and Blaze plan confirmed)."
+    },
+    "/account_verifications/{userId}": {
+      "schema": { "$ref": "#/entities/AccountVerification" },
+      "description": "Account verification status, trust tier badges, self-requests, and SPI clearance records managed under role-tiered security rules."
     }
   }
 }

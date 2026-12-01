@@ -40,6 +40,13 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(targetUid)/private/info).data.email == 'mafersao1100@gmail.com';
     }
 
+    function isTargetBureaucrat(targetUid) {
+      return isTargetBootstrappedBureaucrat(targetUid) || (
+        exists(/databases/$(database)/documents/admins/$(targetUid)) &&
+        get(/databases/$(database)/documents/admins/$(targetUid)).data.role == 'bureaucrat'
+      );
+    }
+
     function isNotBlocked() {
       return isBootstrappedBureaucrat() || (
         isSignedIn() &&
@@ -284,10 +291,17 @@ service cloud.firestore {
 
     function isValidUserPrivateInfo(data, userId) {
       return data.keys().hasAll(['uid', 'email', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'emailVerified', 'authProvider',
+          'accountCreatedAt', 'lastSignInAt', 'updatedAt'
+        ])
         && data.uid is string && data.uid == userId && isValidId(data.uid)
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
         && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && (!('emailVerified' in data) || data.emailVerified is bool)
+        && (!('authProvider' in data) || (data.authProvider is string && data.authProvider.size() <= 64))
+        && (!('accountCreatedAt' in data) || (data.accountCreatedAt is string && data.accountCreatedAt.size() <= 64))
+        && (!('lastSignInAt' in data) || (data.lastSignInAt is string && data.lastSignInAt.size() <= 64))
         && data.updatedAt is timestamp;
     }
 
@@ -531,6 +545,114 @@ service cloud.firestore {
         && data.uploadedBy is string && isValidId(data.uploadedBy)
         && data.uploadedByName is string && data.uploadedByName.size() >= 1 && data.uploadedByName.size() <= 80
         && data.createdAt is timestamp;
+    }
+
+    function isValidClearedUidList(uids) {
+      return uids is list
+        && uids.size() <= 8
+        && (uids.size() <= 0 || isValidId(uids[0]))
+        && (uids.size() <= 1 || isValidId(uids[1]))
+        && (uids.size() <= 2 || isValidId(uids[2]))
+        && (uids.size() <= 3 || isValidId(uids[3]))
+        && (uids.size() <= 4 || isValidId(uids[4]))
+        && (uids.size() <= 5 || isValidId(uids[5]))
+        && (uids.size() <= 6 || isValidId(uids[6]))
+        && (uids.size() <= 7 || isValidId(uids[7]));
+    }
+
+    function isValidAccountVerification(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'status', 'tier', 'badgeLabel',
+          'verificationMethod', 'requestNote', 'evidenceRef', 'reviewNote',
+          'clearanceState', 'clearedWithUids', 'reviewedBy', 'reviewedByName',
+          'requestedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'status', 'tier', 'badgeLabel',
+          'verificationMethod', 'requestNote', 'evidenceRef', 'reviewNote',
+          'clearanceState', 'clearedWithUids', 'reviewedBy', 'reviewedByName',
+          'requestedAt', 'verifiedAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.status in ['unverified', 'pending', 'verified', 'rejected', 'revoked']
+        && data.tier in ['standard', 'autoconfirmed', 'trusted', 'official']
+        && data.badgeLabel is string && data.badgeLabel.size() <= 48
+        && data.verificationMethod in ['none', 'self-request', 'admin-review', 'institutional', 'email-domain']
+        && data.requestNote is string && data.requestNote.size() <= 500
+        && data.evidenceRef is string && data.evidenceRef.size() <= 240 && (
+          data.evidenceRef == '' ||
+          data.evidenceRef.matches('^https?://.*$') ||
+          data.evidenceRef.matches('^:?[a-zA-Z0-9_\\-]+$')
+        )
+        && data.reviewNote is string && data.reviewNote.size() <= 500
+        && data.clearanceState in ['none', 'cleared-alt', 'flagged']
+        && isValidClearedUidList(data.clearedWithUids)
+        && data.reviewedBy is string && (data.reviewedBy == '' || isValidId(data.reviewedBy))
+        && data.reviewedByName is string && data.reviewedByName.size() <= 80
+        && data.requestedAt is timestamp
+        && (!('verifiedAt' in data) || data.verifiedAt is timestamp)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserNotification(data, userId, notificationId) {
+      return data.keys().hasAll([
+          'id', 'recipientUid', 'kind', 'title', 'message', 'actorUid',
+          'actorName', 'pageSlug', 'pageTitle', 'targetVersion',
+          'severity', 'dedupeKey', 'isRead', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'recipientUid', 'kind', 'title', 'message', 'actorUid',
+          'actorName', 'pageSlug', 'pageTitle', 'targetVersion',
+          'severity', 'dedupeKey', 'isRead', 'createdAt', 'readAt'
+        ])
+        && data.id is string && data.id == notificationId && isValidId(data.id)
+        && data.recipientUid is string && data.recipientUid == userId && isValidId(data.recipientUid)
+        && data.kind in [
+          'watchlist', 'discussion-edit', 'discussion-comment',
+          'admin-notice', 'verification', 'lgpd-update', 'sockpuppet-suspect'
+        ]
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+        && data.actorUid is string && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
+        && data.pageSlug is string && (data.pageSlug == '' || isValidId(data.pageSlug))
+        && data.pageTitle is string && data.pageTitle.size() <= 160
+        && data.targetVersion is int && data.targetVersion >= 0 && data.targetVersion <= 1000000
+        && data.severity in ['info', 'success', 'warning', 'critical']
+        && data.dedupeKey is string && data.dedupeKey.size() <= 160
+        && data.isRead is bool
+        && data.createdAt is timestamp
+        && (!('readAt' in data) || data.readAt is timestamp);
+    }
+
+    function isValidAdminNotification(data, notificationId) {
+      return data.keys().hasAll([
+          'id', 'scope', 'kind', 'title', 'message', 'actorUid', 'actorName',
+          'targetUid', 'targetName', 'relatedId', 'severity', 'status',
+          'acknowledgedBy', 'acknowledgedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'scope', 'kind', 'title', 'message', 'actorUid', 'actorName',
+          'targetUid', 'targetName', 'relatedId', 'severity', 'status',
+          'acknowledgedBy', 'acknowledgedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == notificationId && isValidId(data.id)
+        && data.scope == 'admins'
+        && data.kind in ['verification-request', 'lgpd-request', 'sockpuppet-alert', 'admin-discussion']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+        && data.actorUid is string && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
+        && data.targetUid is string && (data.targetUid == '' || isValidId(data.targetUid))
+        && data.targetName is string && data.targetName.size() <= 80
+        && data.relatedId is string && data.relatedId.size() <= 128
+        && data.severity in ['info', 'warning', 'critical']
+        && data.status in ['open', 'acknowledged', 'resolved']
+        && data.acknowledgedBy is string && (data.acknowledgedBy == '' || isValidId(data.acknowledgedBy))
+        && data.acknowledgedByName is string && data.acknowledgedByName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     // Collection: /pages/{slug}
@@ -1051,6 +1173,98 @@ service cloud.firestore {
           && isNotBlocked()
           && (isOwner(userId) || canModerateTarget(userId));
       }
+
+      // Subcollection: /collaborators/{userId}/notifications/{notificationId}
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) && isValidId(notificationId) && (
+          isOwner(userId) || isAdmin()
+        );
+
+        allow list: if isSignedIn() && (
+          resource.data.recipientUid == request.auth.uid || isAdmin()
+        );
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(notificationId)
+          && isValidUserNotification(incoming(), userId, notificationId)
+          && isNotBlocked()
+          && existsAfter(/databases/$(database)/documents/collaborators/$(userId))
+          && (
+            (
+              incoming().actorUid == request.auth.uid
+              && incoming().createdAt == request.time
+              && incoming().isRead == false
+              && !('readAt' in incoming())
+              && (
+                (isOwner(userId) && incoming().kind == 'watchlist') ||
+                (
+                  incoming().kind in ['discussion-edit', 'discussion-comment']
+                  && incoming().pageSlug != ''
+                  && incoming().pageSlug.matches('^.*-discussion$')
+                  && exists(/databases/$(database)/documents/pages/$(incoming().pageSlug))
+                  && get(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.authorId == userId
+                ) ||
+                (
+                  isAdmin()
+                  && incoming().kind in [
+                    'admin-notice', 'verification', 'lgpd-update',
+                    'discussion-edit', 'discussion-comment', 'sockpuppet-suspect'
+                  ]
+                  && (incoming().kind != 'sockpuppet-suspect' || !isTargetBureaucrat(userId))
+                )
+              )
+            ) ||
+            (
+              isBureaucrat()
+              && (incoming().kind != 'sockpuppet-suspect' || !isTargetBureaucrat(userId))
+            )
+          );
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(notificationId)
+          && isValidUserNotification(incoming(), userId, notificationId)
+          && incoming().id == existing().id
+          && incoming().recipientUid == existing().recipientUid
+          && isNotBlocked()
+          && (
+            (
+              isOwner(userId)
+              && incoming().kind == existing().kind
+              && incoming().title == existing().title
+              && incoming().message == existing().message
+              && incoming().actorUid == existing().actorUid
+              && incoming().actorName == existing().actorName
+              && incoming().pageSlug == existing().pageSlug
+              && incoming().pageTitle == existing().pageTitle
+              && incoming().targetVersion == existing().targetVersion
+              && incoming().severity == existing().severity
+              && incoming().dedupeKey == existing().dedupeKey
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly(['isRead', 'readAt'])
+              && (
+                (incoming().isRead == true && 'readAt' in incoming() && incoming().readAt == request.time) ||
+                (incoming().isRead == false && !('readAt' in incoming()))
+              )
+            ) ||
+            (
+              isBureaucrat()
+              && (incoming().kind != 'sockpuppet-suspect' || !isTargetBureaucrat(userId))
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'kind', 'title', 'message', 'actorUid', 'actorName',
+                'pageSlug', 'pageTitle', 'targetVersion', 'severity',
+                'dedupeKey', 'isRead', 'createdAt', 'readAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(notificationId)
+          && isNotBlocked()
+          && (isOwner(userId) || isBureaucrat() || canModerateTarget(userId));
+      }
     }
 
     // Collection: /users/{userId}/private/{docId} (Strict PII Isolation)
@@ -1073,7 +1287,10 @@ service cloud.firestore {
         && docId == 'info'
         && isValidUserPrivateInfo(incoming(), userId)
         && incoming().uid == existing().uid
-        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'emailVerified', 'authProvider',
+          'accountCreatedAt', 'lastSignInAt', 'updatedAt'
+        ])
         && isNotBlocked()
         && (
           (isOwner(userId) && incoming().updatedAt == request.time) ||
@@ -1470,6 +1687,180 @@ service cloud.firestore {
         && isValidId(mediaId)
         && isNotBlocked()
         && (existing().uploadedBy == request.auth.uid || isAdmin());
+    }
+
+    // Collection: /account_verifications/{userId} (Account trust tier, official verification badges & SPI clearance)
+    match /account_verifications/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidAccountVerification(incoming(), userId)
+        && isNotBlocked()
+        && (
+          (
+            isOwner(userId)
+            && incoming().status == 'pending'
+            && incoming().tier == 'standard'
+            && incoming().badgeLabel == ''
+            && incoming().verificationMethod == 'self-request'
+            && incoming().clearanceState == 'none'
+            && incoming().clearedWithUids.size() == 0
+            && incoming().reviewNote == ''
+            && incoming().reviewedBy == ''
+            && incoming().reviewedByName == ''
+            && !('verifiedAt' in incoming())
+            && incoming().requestedAt == request.time
+            && incoming().updatedAt == request.time
+          ) ||
+          (
+            isAdmin()
+            && (userId != request.auth.uid || isBureaucrat())
+            && (!isTargetBootstrappedBureaucrat(userId) || isBootstrappedBureaucrat())
+            && incoming().reviewedBy == request.auth.uid
+            && incoming().requestedAt == request.time
+            && incoming().updatedAt == request.time
+          ) ||
+          isBureaucrat()
+        );
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidAccountVerification(incoming(), userId)
+        && incoming().uid == existing().uid
+        && isNotBlocked()
+        && (
+          (
+            isOwner(userId)
+            && existing().status in ['unverified', 'pending', 'rejected']
+            && incoming().status == 'pending'
+            && incoming().tier == existing().tier
+            && incoming().badgeLabel == existing().badgeLabel
+            && incoming().verificationMethod == 'self-request'
+            && incoming().clearanceState == existing().clearanceState
+            && incoming().clearedWithUids == existing().clearedWithUids
+            && incoming().reviewNote == existing().reviewNote
+            && incoming().reviewedBy == existing().reviewedBy
+            && incoming().reviewedByName == existing().reviewedByName
+            && incoming().requestedAt == request.time
+            && incoming().updatedAt == request.time
+            && (
+              (!('verifiedAt' in existing()) && !('verifiedAt' in incoming())) ||
+              ('verifiedAt' in existing() && 'verifiedAt' in incoming() && incoming().verifiedAt == existing().verifiedAt)
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'status', 'verificationMethod',
+              'requestNote', 'evidenceRef', 'requestedAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin()
+            && (userId != request.auth.uid || isBureaucrat())
+            && (!isTargetBootstrappedBureaucrat(userId) || isBootstrappedBureaucrat())
+            && incoming().requestedAt == existing().requestedAt
+            && incoming().updatedAt == request.time
+            && incoming().reviewedBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'status', 'tier', 'badgeLabel', 'verificationMethod',
+              'reviewNote', 'clearanceState', 'clearedWithUids',
+              'reviewedBy', 'reviewedByName', 'verifiedAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            isBureaucrat()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'status', 'tier', 'badgeLabel', 'verificationMethod',
+              'requestNote', 'evidenceRef', 'reviewNote', 'clearanceState',
+              'clearedWithUids', 'reviewedBy', 'reviewedByName',
+              'requestedAt', 'verifiedAt', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isBureaucrat() || canModerateTarget(userId));
+    }
+
+    // Collection: /admin_notifications/{notificationId} (Governance alerts for verified Admins & Bureaucrats)
+    match /admin_notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isAdmin();
+      allow list: if resource.data.scope == 'admins' && isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(notificationId)
+        && isValidAdminNotification(incoming(), notificationId)
+        && isNotBlocked()
+        && (
+          (
+            incoming().actorUid == request.auth.uid
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && incoming().status == 'open'
+            && incoming().acknowledgedBy == ''
+            && incoming().acknowledgedByName == ''
+            && (
+              incoming().kind in ['verification-request', 'lgpd-request'] ||
+              (
+                isAdmin()
+                && incoming().kind in ['sockpuppet-alert', 'admin-discussion']
+                && (
+                  incoming().kind != 'sockpuppet-alert' ||
+                  incoming().targetUid == '' ||
+                  !isTargetBureaucrat(incoming().targetUid)
+                )
+              )
+            )
+          ) ||
+          (
+            isBureaucrat()
+            && (
+              incoming().kind != 'sockpuppet-alert' ||
+              incoming().targetUid == '' ||
+              !isTargetBureaucrat(incoming().targetUid)
+            )
+          )
+        );
+
+      allow update: if isVerified()
+        && isValidId(notificationId)
+        && isValidAdminNotification(incoming(), notificationId)
+        && incoming().id == existing().id
+        && incoming().scope == existing().scope
+        && isAdmin()
+        && (
+          (
+            incoming().kind == existing().kind
+            && incoming().title == existing().title
+            && incoming().message == existing().message
+            && incoming().actorUid == existing().actorUid
+            && incoming().actorName == existing().actorName
+            && incoming().targetUid == existing().targetUid
+            && incoming().targetName == existing().targetName
+            && incoming().relatedId == existing().relatedId
+            && incoming().severity == existing().severity
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().acknowledgedBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'acknowledgedBy', 'acknowledgedByName', 'updatedAt'
+            ])
+          ) ||
+          (
+            isBureaucrat()
+            && (
+              incoming().kind != 'sockpuppet-alert' ||
+              incoming().targetUid == '' ||
+              !isTargetBureaucrat(incoming().targetUid)
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'kind', 'title', 'message', 'actorUid', 'actorName',
+              'targetUid', 'targetName', 'relatedId', 'severity',
+              'status', 'acknowledgedBy', 'acknowledgedByName', 'createdAt', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(notificationId) && isBureaucrat();
     }
   }
 }
