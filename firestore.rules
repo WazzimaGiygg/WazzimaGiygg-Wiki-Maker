@@ -1199,11 +1199,12 @@ service cloud.firestore {
               && (
                 (isOwner(userId) && incoming().kind == 'watchlist') ||
                 (
-                  incoming().kind in ['discussion-edit', 'discussion-comment']
+                  incoming().kind == 'discussion-comment'
                   && incoming().pageSlug != ''
                   && incoming().pageSlug.matches('^.*-discussion$')
                   && exists(/databases/$(database)/documents/pages/$(incoming().pageSlug))
                   && get(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.authorId == userId
+                  && get(/databases/$(database)/documents/pages/$(incoming().pageSlug)).data.visibility == 'public'
                 ) ||
                 (
                   isAdmin()
@@ -1717,6 +1718,7 @@ service cloud.firestore {
           (
             isAdmin()
             && (userId != request.auth.uid || isBureaucrat())
+            && (!isTargetBureaucrat(userId) || isBureaucrat())
             && (!isTargetBootstrappedBureaucrat(userId) || isBootstrappedBureaucrat())
             && incoming().reviewedBy == request.auth.uid
             && incoming().requestedAt == request.time
@@ -1757,6 +1759,7 @@ service cloud.firestore {
           (
             isAdmin()
             && (userId != request.auth.uid || isBureaucrat())
+            && (!isTargetBureaucrat(userId) || isBureaucrat())
             && (!isTargetBootstrappedBureaucrat(userId) || isBootstrappedBureaucrat())
             && incoming().requestedAt == existing().requestedAt
             && incoming().updatedAt == request.time
