@@ -970,6 +970,7 @@ export async function fetchCurrentUserGovernance(user: User): Promise<UserGovern
 
     if (blockedSnap.exists() && !isBootstrappedBureaucrat) {
       blocked = blockedSnap.data() as BlockedUser;
+      role = 'member';
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, `admins/${user.uid}`);

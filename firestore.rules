@@ -1784,7 +1784,7 @@ service cloud.firestore {
     // Collection: /admin_notifications/{notificationId} (Governance alerts for verified Admins & Bureaucrats)
     match /admin_notifications/{notificationId} {
       allow get: if isValidId(notificationId) && isAdmin();
-      allow list: if resource.data.scope == 'admins' && isAdmin();
+      allow list: if isAdmin();
 
       allow create: if isVerified()
         && isValidId(notificationId)

@@ -1,6 +1,6 @@
 import React from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import {
   AlertTriangle,
   ArrowUp,
@@ -181,6 +181,7 @@ import {
 import {
   type AccountVerification,
   type AdminNotification,
+  type AdminRecord,
   type BlockedUser,
   type CollaboratorProfile,
   type GovernanceRole,
@@ -708,10 +709,21 @@ function WikiWorkspace() {
     [extensionsState]
   );
 
+  const isBootstrappedBureaucrat = Boolean(
+    user && user.email && user.email === ADMIN_EMAIL && user.emailVerified
+  );
+  const isBlocked = Boolean(blockedRecord && !isBootstrappedBureaucrat);
   const isBureaucrat = Boolean(
     user &&
-      ((user.email && user.email === ADMIN_EMAIL && user.emailVerified) ||
-        governanceRole === 'bureaucrat')
+      (isBootstrappedBureaucrat ||
+        (user.emailVerified && !isBlocked && governanceRole === 'bureaucrat'))
+  );
+  const isAdmin = Boolean(
+    user &&
+      (isBootstrappedBureaucrat ||
+        (user.emailVerified &&
+          !isBlocked &&
+          (governanceRole === 'admin' || governanceRole === 'bureaucrat')))
   );
   const isGovernanceSettled = authReady && (!user || governanceReady);
   const isWikiBootReady =
@@ -857,24 +869,6 @@ function WikiWorkspace() {
       if (currentUser) {
         setGovernanceReady(false);
         setVerificationBannerDismissed(false);
-        void (async () => {
-          try {
-            const [gov, verification] = await Promise.all([
-              fetchCurrentUserGovernance(currentUser),
-              fetchAccountVerification(currentUser.uid).catch(() => null),
-            ]);
-            setGovernanceRole(gov.role);
-            setBlockedRecord(gov.blocked);
-            setCurrentAccountVerification(verification);
-          } catch (error) {
-            console.error('Failed to resolve user governance role:', error);
-            setGovernanceRole('member');
-            setBlockedRecord(null);
-            setCurrentAccountVerification(null);
-          } finally {
-            setGovernanceReady(true);
-          }
-        })();
       } else {
         setCurrentCollaborator(null);
         setCurrentAccountVerification(null);
@@ -885,6 +879,81 @@ function WikiWorkspace() {
     });
     return unsub;
   }, []);
+
+  // Real-time governance & verification sync so role changes or blocks immediately update client permissions
+  React.useEffect(() => {
+    if (!authReady || !user) return;
+
+    const uid = user.uid;
+    const isBootstrappedOwner = Boolean(
+      user.email && user.email === ADMIN_EMAIL && user.emailVerified
+    );
+
+    let adminsSettled = false;
+    let blockedSettled = false;
+    const checkSettled = () => {
+      if (adminsSettled && blockedSettled) {
+        setGovernanceReady(true);
+      }
+    };
+
+    const unsubAdmin = onSnapshot(
+      doc(db, 'admins', uid),
+      (snap) => {
+        if (isBootstrappedOwner) {
+          setGovernanceRole('bureaucrat');
+        } else if (snap.exists() && user.emailVerified) {
+          const data = snap.data() as Partial<AdminRecord>;
+          setGovernanceRole(data.role === 'bureaucrat' ? 'bureaucrat' : 'admin');
+        } else {
+          setGovernanceRole('member');
+        }
+        adminsSettled = true;
+        checkSettled();
+      },
+      (error) => {
+        console.error('Failed to subscribe to admin role:', error);
+        setGovernanceRole(isBootstrappedOwner ? 'bureaucrat' : 'member');
+        adminsSettled = true;
+        checkSettled();
+      }
+    );
+
+    const unsubBlocked = onSnapshot(
+      doc(db, 'blocked_users', uid),
+      (snap) => {
+        if (snap.exists() && !isBootstrappedOwner) {
+          setBlockedRecord(snap.data() as BlockedUser);
+        } else {
+          setBlockedRecord(null);
+        }
+        blockedSettled = true;
+        checkSettled();
+      },
+      (error) => {
+        console.error('Failed to subscribe to block status:', error);
+        setBlockedRecord(null);
+        blockedSettled = true;
+        checkSettled();
+      }
+    );
+
+    const unsubVerification = onSnapshot(
+      doc(db, 'account_verifications', uid),
+      (snap) => {
+        setCurrentAccountVerification(snap.exists() ? (snap.data() as AccountVerification) : null);
+      },
+      () => {
+        setCurrentAccountVerification(null);
+      }
+    );
+
+    return () => {
+      unsubAdmin();
+      unsubBlocked();
+      unsubVerification();
+    };
+  }, [authReady, user?.uid, emailVerifiedTick]);
 
   // Load site-wide extension configurations from Firebase on Wiki boot (blocks wiki on failure unless Bureaucrat)
   React.useEffect(() => {
@@ -977,7 +1046,7 @@ function WikiWorkspace() {
       }
     );
     return unsub;
-  }, [authReady, user]);
+  }, [isWikiBootReady, user]);
 
   // Merge public & user's private pages cleanly, ensuring built-in dossier fallback is always readable
   const allPages = React.useMemo(() => {
@@ -1845,14 +1914,6 @@ function WikiWorkspace() {
     });
   };
 
-  const isAdmin = Boolean(
-    user &&
-      ((user.email && user.email === ADMIN_EMAIL && user.emailVerified) ||
-        governanceRole === 'admin' ||
-        governanceRole === 'bureaucrat')
-  );
-  const isBlocked = Boolean(blockedRecord);
-
   // Subscribe to staff governance & immediate SPI notifications for verified Admins & Bureaucrats
   const seenAdminNotifIdsRef = React.useRef<Set<string>>(new Set());
   const adminNotifBootstrappedUidRef = React.useRef<string | null>(null);
@@ -1864,6 +1925,7 @@ function WikiWorkspace() {
       return;
     }
 
+    let cancelled = false;
     const q = query(collection(db, 'admin_notifications'), where('scope', '==', 'admins'));
     const unsub = onSnapshot(
       q,
@@ -1905,11 +1967,37 @@ function WikiWorkspace() {
         setAdminNotifications(list);
       },
       (error) => {
+        const code = (error as { code?: string } | null)?.code;
+        if (code === 'permission-denied') {
+          void fetchCurrentUserGovernance(user)
+            .then((gov) => {
+              if (cancelled) return;
+              const stillEligible =
+                isBootstrappedBureaucrat ||
+                (user.emailVerified && !gov.blocked && (gov.role === 'admin' || gov.role === 'bureaucrat'));
+              if (!stillEligible) {
+                setBlockedRecord(gov.blocked);
+                setGovernanceRole(gov.role);
+                setAdminNotifications([]);
+                return;
+              }
+              handleFirestoreError(error, OperationType.LIST, 'admin_notifications');
+            })
+            .catch(() => {
+              if (!cancelled) {
+                handleFirestoreError(error, OperationType.LIST, 'admin_notifications');
+              }
+            });
+          return;
+        }
         handleFirestoreError(error, OperationType.LIST, 'admin_notifications');
       }
     );
-    return unsub;
-  }, [authReady, isWikiBootReady, user, isAdmin, pushToast, navigateToAdminTab]);
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [authReady, isWikiBootReady, user, isAdmin, isBootstrappedBureaucrat, pushToast, navigateToAdminTab]);
   const isActiveUserOrDiscussionPage = Boolean(
     activePage && isUserOrDiscussionPage(activePage)
   );
