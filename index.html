@@ -26,8 +26,12 @@
     <meta name="publisher" content="WazzimaGiygg" />
     <meta
       name="robots"
-      content="index, follow, noai, noimageai, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+      content="index, follow, noarchive, noai, noimageai, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
+    <meta name="ia_archiver" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="archive.org_bot" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="heritrix" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="wayback" content="noindex, nofollow, noarchive, nosnippet" />
     <meta name="GPTBot" content="noindex, nofollow, noarchive, noai, noimageai" />
     <meta name="ChatGPT-User" content="noindex, nofollow, noarchive" />
     <meta name="OAI-SearchBot" content="noindex, nofollow, noarchive" />
@@ -46,6 +50,85 @@
     <meta name="cohere-ai" content="noindex, nofollow, noarchive" />
     <script>
       (function () {
+        try {
+          var ua = navigator.userAgent || '';
+          var waybackUaPattern = /(ia_archiver|archive\.org_bot|\bheritrix\b|special_archiver|Wayback(?:\s|-|_)?Machine|WaybackBot|SavePageNow|Archive-It|Arquivo-web-crawler|\bMemento\/|mementoweb)/i;
+          var archiveHosts = ['web.archive.org','web-beta.archive.org','wayback.archive-it.org','archive.org','archive.ph','archive.today','archive.is','archive.md','archive.vn','archive.li','archive.fo','arquivo.pt','webcache.googleusercontent.com','timetravel.mementoweb.org'];
+          var curHost = (window.location && window.location.hostname ? window.location.hostname : '').toLowerCase();
+          var curPath = window.location && window.location.pathname ? window.location.pathname : '';
+          var ref = (document.referrer || '').toLowerCase();
+          var isArchiveHost = function (host) {
+            if (!host) return false;
+            for (var j = 0; j < archiveHosts.length; j++) {
+              if (host === archiveHosts[j] || host.slice(-archiveHosts[j].length - 1) === '.' + archiveHosts[j]) {
+                return archiveHosts[j];
+              }
+            }
+            return false;
+          };
+          var matchedArchiveHost = isArchiveHost(curHost);
+          var matchedArchiveRef = '';
+          if (ref) {
+            for (var k = 0; k < archiveHosts.length; k++) {
+              if (ref.indexOf('://' + archiveHosts[k]) !== -1 || ref.indexOf('.' + archiveHosts[k]) !== -1) {
+                matchedArchiveRef = archiveHosts[k];
+                break;
+              }
+            }
+          }
+          var hasWombat = Boolean(
+            window.__wb_init ||
+            window.__WB_pmw ||
+            window.WB_wombat_location ||
+            window.WB_wombat_top ||
+            window._wb_wombat ||
+            window.wbinfo ||
+            window.__wb_replay_prefix ||
+            document.__wb_orig_location
+          );
+          var waybackBlocked = null;
+          if (waybackUaPattern.test(ua)) {
+            waybackBlocked = {
+              blocked: true,
+              reason: 'user-agent',
+              matchedRule: 'head-wayback-ua-guard',
+              detail: 'Wayback Machine / archive crawler user-agent blocked before extensions load'
+            };
+          } else if (hasWombat) {
+            waybackBlocked = {
+              blocked: true,
+              reason: 'wombat-runtime',
+              matchedRule: 'head-wombat-runtime-guard',
+              detail: 'Wayback Machine Wombat replay runtime detected before extensions load'
+            };
+          } else if (matchedArchiveHost) {
+            waybackBlocked = {
+              blocked: true,
+              reason: 'archive-host',
+              matchedRule: 'head-archive-host-guard',
+              detail: 'Archive host (' + matchedArchiveHost + ') blocked before extensions load'
+            };
+          } else if (/^\/web\/(?:\d{4,14}(?:[a-z_]{0,6})?|\*)\/(?:https?:|\/)/i.test(curPath)) {
+            waybackBlocked = {
+              blocked: true,
+              reason: 'replay-path',
+              matchedRule: 'head-wayback-replay-path',
+              detail: 'Wayback Machine replay path detected before extensions load'
+            };
+          } else if (matchedArchiveRef) {
+            waybackBlocked = {
+              blocked: true,
+              reason: 'referrer',
+              matchedRule: 'head-archive-referrer-guard',
+              detail: 'Archive origin (' + matchedArchiveRef + ') blocked before extensions load'
+            };
+          }
+          if (waybackBlocked) {
+            window.__WAZZIMA_WAYBACK_BLOCKED__ = waybackBlocked;
+            document.documentElement.setAttribute('data-wayback-blocked', 'true');
+            document.title = '403 Forbidden — Wayback Machine Access Blocked';
+          }
+        } catch (e) {}
         try {
           var ua = navigator.userAgent || '';
           var botPattern = /(ChatGPT-User|OAI-SearchBot|GPTBot|ClaudeBot|Claude-User|Claude-Web|anthropic-ai|PerplexityBot|Perplexity-User|Google-Extended|Meta-ExternalAgent|Meta-ExternalFetcher|Bytespider|DeepSeekBot|MistralAI-User|DuckAssistBot|PhindBot|PoeBot|YouBot|cohere-ai|Applebot-Extended|HeadlessChrome|Playwright|Puppeteer|PhantomJS|Selenium|WebDriver)/i;

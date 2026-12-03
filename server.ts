@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectChatbotRequest } from './src/lib/chatbotBlocker.ts';
+import { detectWaybackRequest } from './src/lib/waybackGuard.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -75,11 +76,115 @@ const BLOCKED_CHATBOT_HTML = `<!doctype html>
   </body>
 </html>`;
 
+const BLOCKED_WAYBACK_HTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noai, noimageai" />
+    <meta name="ia_archiver" content="noindex, nofollow, noarchive, nosnippet" />
+    <title>403 Forbidden — Wayback Machine Access Blocked</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #fbf9f5;
+        color: #1c1917;
+        font-family: Georgia, "Times New Roman", serif;
+      }
+      main {
+        max-width: 560px;
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #e7e5e4;
+        border-radius: 12px;
+        padding: 32px;
+      }
+      .kicker {
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #9a3412;
+        margin-bottom: 10px;
+      }
+      h1 {
+        margin: 0 0 14px;
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 14px;
+        line-height: 1.6;
+        color: #44403c;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="kicker">HTTP 403 · Pre-Extension Wayback Shield</div>
+      <h1>Wayback Machine &amp; archive access is prohibited</h1>
+      <p>
+        This Wiki-site blocks the Wayback Machine, Internet Archive crawlers, and snapshot proxies
+        before wiki extensions or content load. Please open this URL directly in a standard browser.
+      </p>
+    </main>
+  </body>
+</html>`;
+
 function setBaselineSecurityHeaders(res: Response): void {
   res.setHeader('Content-Security-Policy', FRAME_ANCESTORS_CSP);
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Robots-Tag', 'noai, noimageai');
+  res.setHeader('X-Robots-Tag', 'noarchive, noai, noimageai');
+}
+
+function waybackProtectionMiddleware(req: Request, res: Response, next: NextFunction): void {
+  // Always allow health checks and explicit crawler policy files (robots.txt disallows ia_archiver)
+  if (
+    req.path === '/healthz' ||
+    req.path === '/api/health' ||
+    req.path === '/robots.txt' ||
+    req.path === '/ai.txt' ||
+    req.path === '/llms.txt'
+  ) {
+    next();
+    return;
+  }
+
+  const detection = detectWaybackRequest({
+    headers: req.headers,
+    url: req.originalUrl,
+  });
+
+  if (!detection.blocked) {
+    next();
+    return;
+  }
+
+  res.status(403);
+  res.setHeader('X-Wayback-Access', 'blocked');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet, noai, noimageai');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Vary', 'User-Agent, Referer, Origin, Accept-Datetime');
+
+  const acceptHeader = String(req.headers.accept || '').toLowerCase();
+  if (acceptHeader.includes('text/html') || !acceptHeader) {
+    res.type('text/html; charset=utf-8').send(BLOCKED_WAYBACK_HTML);
+    return;
+  }
+
+  res.json({
+    error: 'Wayback Machine and archive crawler access is prohibited on this Wiki-site.',
+    code: 'WAYBACK_ACCESS_BLOCKED',
+    reason: detection.reason,
+  });
 }
 
 function antiChatbotMiddleware(req: Request, res: Response, next: NextFunction): void {
@@ -142,7 +247,8 @@ async function startServer(): Promise<void> {
     res.status(200).json({ status: 'ok' });
   });
 
-  // Block chatbots and AI link fetchers before Vite or static assets serve any wiki content
+  // Block Wayback Machine, archive proxies, and chatbots before Vite or static assets serve any wiki content or extensions
+  app.use(waybackProtectionMiddleware);
   app.use(antiChatbotMiddleware);
 
   if (!IS_PRODUCTION) {

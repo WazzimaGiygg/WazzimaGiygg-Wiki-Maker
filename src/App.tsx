@@ -63,6 +63,7 @@ import { AccountVerificationPanel } from './components/AccountVerificationPanel'
 import { UserEditsPanel } from './components/UserEditsPanel';
 import { VerificationBadge } from './components/VerificationBadge';
 import { WatchlistProfilePanel } from './components/WatchlistProfilePanel';
+import { WaybackBlockedScreen } from './components/WaybackBlockedScreen';
 import { WikiInfobox } from './components/WikiInfobox';
 import {
   fetchCurrentUserGovernance,
@@ -92,6 +93,7 @@ import {
 import { ADMIN_EMAIL, auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
 import { evaluateChatbotClientContext } from './lib/chatbotBlocker';
 import { evaluateFrameContext } from './lib/frameGuard';
+import { evaluateWaybackClientContext } from './lib/waybackGuard';
 import { sanitizeHeaderImageUrl } from './lib/headerImageService';
 import {
   DOSSIER_PAGE_CATEGORY,
@@ -5347,8 +5349,54 @@ const BlockedEmbedScreen: React.FC = () => {
 };
 
 export default function App() {
+  const [waybackCheck, setWaybackCheck] = React.useState(() => evaluateWaybackClientContext());
   const frameCheck = React.useMemo(() => evaluateFrameContext(), []);
   const chatbotCheck = React.useMemo(() => evaluateChatbotClientContext(), []);
+
+  React.useEffect(() => {
+    if (waybackCheck.blocked || typeof window === 'undefined') return;
+    const recheckWayback = () => {
+      const next = evaluateWaybackClientContext();
+      if (next.blocked) {
+        setWaybackCheck(next);
+      }
+    };
+    window.addEventListener('load', recheckWayback);
+    const observer =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver((mutations) => {
+            for (const m of mutations) {
+              for (let i = 0; i < m.addedNodes.length; i += 1) {
+                const node = m.addedNodes[i];
+                if (!(node instanceof Element)) continue;
+                const id = node.id;
+                if (
+                  id === 'wm-ipp-base' ||
+                  id === 'wm-ipp' ||
+                  (node.tagName === 'SCRIPT' &&
+                    /archive\.org\/includes\/|\/_static\/js\/wombat/i.test(
+                      node.getAttribute('src') || ''
+                    ))
+                ) {
+                  recheckWayback();
+                  return;
+                }
+              }
+            }
+          })
+        : null;
+    if (observer && document.documentElement) {
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    }
+    return () => {
+      window.removeEventListener('load', recheckWayback);
+      observer?.disconnect();
+    };
+  }, [waybackCheck.blocked]);
+
+  if (waybackCheck.blocked) {
+    return <WaybackBlockedScreen detection={waybackCheck} />;
+  }
 
   if (chatbotCheck.blocked) {
     return <ChatbotBlockedScreen detection={chatbotCheck} />;

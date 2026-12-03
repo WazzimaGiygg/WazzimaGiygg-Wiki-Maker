@@ -1,11 +1,16 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { evaluateChatbotClientContext } from './lib/chatbotBlocker';
+import { evaluateWaybackClientContext } from './lib/waybackGuard';
 import 'katex/dist/katex.min.css';
 import './index.css';
 
+const prebootWaybackCheck = evaluateWaybackClientContext();
+const prebootChatbotCheck = evaluateChatbotClientContext();
+
 createRoot(document.getElementById('root')!).render(<App />);
 
-if ('serviceWorker' in navigator) {
+if (!prebootWaybackCheck.blocked && !prebootChatbotCheck.blocked && 'serviceWorker' in navigator) {
   const isSecureLocalOrHttps =
     window.location.protocol === 'https:' ||
     window.location.hostname === 'localhost' ||

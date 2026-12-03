@@ -102,6 +102,13 @@ export function applyDynamicSeo({
   isBootError,
 }: DynamicSeoParams): void {
   if (typeof document === 'undefined') return;
+  if (
+    typeof window !== 'undefined' &&
+    (window as unknown as { __WAZZIMA_WAYBACK_BLOCKED__?: { blocked?: boolean } })
+      .__WAZZIMA_WAYBACK_BLOCKED__?.blocked
+  ) {
+    return;
+  }
 
   const baseUrl = resolveCanonicalBaseUrl();
   const baseKeywords = [
@@ -123,7 +130,7 @@ export function applyDynamicSeo({
   let nextDesc = `Create, edit, and organize collaborative Markdown wiki pages, infoboxes, and revision histories in real time with ${siteTitle}.`;
   let nextKeywords = [...baseKeywords];
   let robotsValue =
-    'index, follow, noai, noimageai, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+    'index, follow, noarchive, noai, noimageai, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
   let canonicalUrl = baseUrl;
   let ogType = 'website';
 
@@ -143,14 +150,14 @@ export function applyDynamicSeo({
 
   if (isBootError) {
     nextTitle = `Unavailable — ${siteTitle}`;
-    robotsValue = 'noindex, nofollow, noai, noimageai';
+    robotsValue = 'noindex, nofollow, noarchive, noai, noimageai';
   } else if (view === 'admin') {
     nextTitle = `Administration Console — ${siteTitle}`;
-    robotsValue = 'noindex, nofollow, noai, noimageai';
+    robotsValue = 'noindex, nofollow, noarchive, noai, noimageai';
     canonicalUrl = `${baseUrl}#/admin`;
   } else if (view === 'create') {
     nextTitle = `Create New Page — ${siteTitle}`;
-    robotsValue = 'noindex, follow, noai, noimageai';
+    robotsValue = 'noindex, follow, noarchive, noai, noimageai';
     canonicalUrl = `${baseUrl}#/new`;
   } else if (view === 'ecosystem') {
     const subpageHash = getEcosystemSubpageHash(ecosystemSubpage);
@@ -387,7 +394,7 @@ export function applyDynamicSeo({
     canonicalUrl = `${baseUrl}#/appearance`;
     nextTitle = `Appearance Settings — ${siteTitle}`;
     nextDesc = `Switch between Light, Dark, and System color modes on ${siteTitle}.`;
-    robotsValue = 'noindex, follow, noai, noimageai';
+    robotsValue = 'noindex, follow, noarchive, noai, noimageai';
   } else if (view === 'page' && activePage) {
     canonicalUrl = activePage.slug === 'start' ? baseUrl : `${baseUrl}#/page/${activePage.slug}`;
     nextTitle = `${activePage.title} — ${siteTitle}`;
@@ -405,7 +412,7 @@ export function applyDynamicSeo({
     }
 
     if (activePage.visibility === 'private') {
-      robotsValue = 'noindex, nofollow, noai, noimageai';
+      robotsValue = 'noindex, nofollow, noarchive, noai, noimageai';
     } else {
       nextKeywords = [...baseKeywords, ...activePage.tags];
 

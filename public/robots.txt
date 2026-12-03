@@ -1,5 +1,35 @@
-# Anti-Chatbot & AI Crawler Blocking Rules for WazzimaGiygg Maker
-# Automated chatbots, AI assistants, and LLM scrapers are strictly prohibited from opening or indexing any URL.
+# Anti-Wayback Machine, Anti-Chatbot & AI Crawler Blocking Rules for WazzimaGiygg Maker
+# Wayback Machine archivers, automated chatbots, and LLM scrapers are strictly prohibited from archiving or indexing any URL.
+
+User-agent: ia_archiver
+Disallow: /
+
+User-agent: ia_archiver-web.archive.org
+Disallow: /
+
+User-agent: archive.org_bot
+Disallow: /
+
+User-agent: heritrix
+Disallow: /
+
+User-agent: special_archiver
+Disallow: /
+
+User-agent: wayback
+Disallow: /
+
+User-agent: WaybackMachine
+Disallow: /
+
+User-agent: SavePageNow
+Disallow: /
+
+User-agent: Archive-It
+Disallow: /
+
+User-agent: Arquivo-web-crawler
+Disallow: /
 
 User-agent: ChatGPT-User
 Disallow: /
