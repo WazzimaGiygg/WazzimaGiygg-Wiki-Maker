@@ -13,7 +13,8 @@ export type WikiThemeId =
   | 'google-material'
   | 'team-fortress-2'
   | 'stardew-valley'
-  | 'wikidiota';
+  | 'wikidiota'
+  | 'wikidot';
 
 export type RgbTuple = [number, number, number];
 
@@ -755,6 +756,52 @@ export const WIKI_THEMES: WikiThemeDefinition[] = [
         border: [72, 61, 99],
         accent: [245, 184, 46],
         missingLink: [251, 146, 60],
+      },
+    },
+  },
+  {
+    id: 'wikidot',
+    name: 'Wikidot (Sigma-9)',
+    tagline:
+      'Classic Wikidot Sigma-9 look: clean off-white canvas (#f4f4f4), burgundy top rule, crimson links (#990011), dashed quote boxes, and Black Highlighter dark mode.',
+    typographyLabel: 'Public Sans + Plus Jakarta Sans',
+    editionLabel: 'Classic Wiki Collection',
+    lightSwatches: ['bg-[#f4f4f4]', 'bg-[#ffffff]', 'bg-[#990011]'],
+    darkSwatches: ['bg-[#121012]', 'bg-[#1b181b]', 'bg-[#f05a67]'],
+    metaThemeColor: {
+      light: '#990011',
+      dark: '#1b181b',
+    },
+    pdf: {
+      light: {
+        pageBg: [255, 255, 255],
+        surfaceBg: [247, 245, 242],
+        chipBg: [252, 232, 234],
+        blockquoteBg: [247, 245, 242],
+        codeBlockBg: [30, 27, 27],
+        codeBlockText: [245, 242, 242],
+        codeBlockBorder: [204, 204, 204],
+        heading: [124, 10, 20],
+        body: [51, 51, 51],
+        muted: [89, 89, 89],
+        border: [204, 204, 204],
+        accent: [153, 0, 17],
+        missingLink: [154, 52, 18],
+      },
+      dark: {
+        pageBg: [27, 24, 27],
+        surfaceBg: [18, 16, 18],
+        chipBg: [72, 25, 30],
+        blockquoteBg: [37, 33, 37],
+        codeBlockBg: [11, 9, 11],
+        codeBlockText: [243, 238, 240],
+        codeBlockBorder: [61, 53, 58],
+        heading: [243, 238, 240],
+        body: [217, 208, 212],
+        muted: [166, 152, 158],
+        border: [61, 53, 58],
+        accent: [240, 90, 103],
+        missingLink: [251, 191, 36],
       },
     },
   },

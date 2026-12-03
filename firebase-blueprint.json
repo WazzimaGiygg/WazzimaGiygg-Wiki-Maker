@@ -586,7 +586,7 @@
         },
         "settings": {
           "type": "object",
-          "description": "Typed per-extension configuration options map (including siteTitle branding, themeId, colorScheme, externalLinkPrefix, and encodeTargetUrl)."
+          "description": "Typed per-extension configuration options map (including siteTitle branding, themeId, colorScheme, externalLinkPrefix, encodeTargetUrl, and sidebar-navigation visibility toggles)."
         },
         "updatedBy": {
           "type": "string",

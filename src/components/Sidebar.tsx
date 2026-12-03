@@ -73,6 +73,7 @@ interface SidebarProps {
   showUserProfileLinks?: boolean;
   showPwaInstall?: boolean;
   showWatchlist?: boolean;
+  showRecentPages?: boolean;
   watchlistItems?: WatchlistItem[];
   watchlistLoading?: boolean;
   isBlocked?: boolean;
@@ -168,6 +169,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   showUserProfileLinks = true,
   showPwaInstall = true,
   showWatchlist = true,
+  showRecentPages = true,
   watchlistItems = [],
   watchlistLoading = false,
   isBlocked = false,
@@ -587,13 +589,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const tagSearchInputId =
       variant === 'mobile' ? 'sidebar-tag-search-mobile' : 'sidebar-tag-search';
     const isTagMenuOpen = openTagDropdownVariant === variant;
+    const hasTopControls = Boolean(
+      showQuickCreate ||
+        showSidebarFilter ||
+        onRandomPage ||
+        onOpenCategories ||
+        onOpenTags ||
+        onOpenSpecialPages ||
+        onOpenEcosystem
+    );
 
     return (
       <div
         data-wiki-surface="panel"
         className="flex flex-col h-full bg-white dark:bg-[#0f1623] border-r border-slate-200 dark:border-slate-800"
       >
-        <div className="p-4 space-y-4 border-b border-slate-200 dark:border-slate-800">
+        <div
+          className={`p-4 space-y-4 border-b border-slate-200 dark:border-slate-800 ${
+            hasTopControls ? '' : 'lg:hidden'
+          }`}
+        >
           <div className="flex items-center justify-between lg:hidden">
             <span className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
               Wiki Navigation
@@ -1136,60 +1151,70 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex items-center justify-between px-2 py-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" />
-                <span>{isFilteringSidebar ? 'Matching Pages' : 'Recent Pages'}</span>
-              </span>
-              <span className="font-mono tabular-nums text-[11px]">
-                {recentSidebarPages.length}
-                {filteredPages.length > recentSidebarPages.length
-                  ? ` / ${filteredPages.length}`
-                  : ''}
-              </span>
-            </div>
+            {(showRecentPages || isFilteringSidebar) && (
+              <>
+                <div className="flex items-center justify-between px-2 py-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>{isFilteringSidebar ? 'Matching Pages' : 'Recent Pages'}</span>
+                  </span>
+                  <span className="font-mono tabular-nums text-[11px]">
+                    {recentSidebarPages.length}
+                    {filteredPages.length > recentSidebarPages.length
+                      ? ` / ${filteredPages.length}`
+                      : ''}
+                  </span>
+                </div>
 
-            <ul className="space-y-0.5">
-              {recentSidebarPages.map((page) => {
-                const isActive = activeSlug === page.slug;
-                return (
-                  <li key={page.slug}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelectPage(page.slug);
-                        onCloseMobile();
-                      }}
-                      data-wiki-surface={isActive ? 'nav-active' : undefined}
-                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs rounded-md transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-300 font-semibold'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-2 min-w-0">
-                        <FileText className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                        <span className="truncate">{page.title}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 shrink-0 text-[10px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
-                        {(page.isLocked || page.visibility === 'private') && (
-                          <Lock
-                            className="w-3 h-3 shrink-0"
-                            aria-label={
-                              page.visibility === 'private' ? 'Private page' : 'Editing locked'
-                            }
-                          />
-                        )}
-                        <span>{formatRelativeTime(page.updatedAt)}</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                <ul className="space-y-0.5">
+                  {recentSidebarPages.map((page) => {
+                    const isActive = activeSlug === page.slug;
+                    return (
+                      <li key={page.slug}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectPage(page.slug);
+                            onCloseMobile();
+                          }}
+                          data-wiki-surface={isActive ? 'nav-active' : undefined}
+                          className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs rounded-md transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-300 font-semibold'
+                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2 min-w-0">
+                            <FileText className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                            <span className="truncate">{page.title}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 shrink-0 text-[10px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
+                            {(page.isLocked || page.visibility === 'private') && (
+                              <Lock
+                                className="w-3 h-3 shrink-0"
+                                aria-label={
+                                  page.visibility === 'private' ? 'Private page' : 'Editing locked'
+                                }
+                              />
+                            )}
+                            <span>{formatRelativeTime(page.updatedAt)}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
 
             {onOpenAllPages && pages.length > 0 && (
-              <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
+              <div
+                className={
+                  showRecentPages || isFilteringSidebar
+                    ? 'pt-2 border-t border-slate-200/80 dark:border-slate-800/80'
+                    : ''
+                }
+              >
                 <button
                   type="button"
                   onClick={() => {

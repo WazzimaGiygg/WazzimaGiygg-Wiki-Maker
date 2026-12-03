@@ -293,6 +293,44 @@ export const EXTENSION_SETTING_DESCRIPTORS: Record<
       maxLength: VALIDATION_LIMITS.EXTENSION_STORAGE_FOLDER_MAX_LENGTH,
     },
   ],
+  'sidebar-navigation': [
+    {
+      key: 'showRecentPages',
+      label: 'Show "Recent Pages"',
+      hint: 'Displays the Recent Pages list in the sidebar (active search and tag filter results remain visible).',
+      type: 'boolean',
+    },
+    {
+      key: 'showRandomArticlesLink',
+      label: 'Show "Random Articles" link',
+      hint: 'Displays the Random Article shortcut in the sidebar, top navigation bar, and Special Pages Hub.',
+      type: 'boolean',
+    },
+    {
+      key: 'showCategoriesLink',
+      label: 'Show "Categories" link',
+      hint: 'Displays the Categories navigation link in the sidebar and top navigation bar.',
+      type: 'boolean',
+    },
+    {
+      key: 'showTagManagementLink',
+      label: 'Show "Tag Management" link',
+      hint: 'Displays the Tag Management navigation link in the sidebar.',
+      type: 'boolean',
+    },
+    {
+      key: 'showSpecialPagesHubLink',
+      label: 'Show "Special Pages Hub" link',
+      hint: 'Displays the Special Pages Hub navigation link in the sidebar.',
+      type: 'boolean',
+    },
+    {
+      key: 'showEcosystemLink',
+      label: 'Show "WazzimaGiygg Ecosystem" link',
+      hint: 'Displays the WazzimaGiygg Ecosystem link in the sidebar, top navigation bar, footer, and Special Pages Hub.',
+      type: 'boolean',
+    },
+  ],
 };
 
 export const DEFAULT_WIKI_EXTENSIONS: ResolvedWikiExtension[] = [
@@ -892,6 +930,29 @@ export const DEFAULT_WIKI_EXTENSIONS: ResolvedWikiExtension[] = [
     updatedAt: null,
     persisted: false,
   },
+  {
+    id: 'sidebar-navigation',
+    scope: 'site',
+    name: 'Sidebar Navigation & Recent Pages',
+    description:
+      'Individually show or hide Recent Pages and the Random Articles, Categories, Tag Management, Special Pages Hub, and WazzimaGiygg Ecosystem links. Disabling restores default visibility.',
+    category: 'navigation',
+    enabled: true,
+    sortOrder: 35,
+    settings: {
+      showRecentPages: true,
+      showRandomArticlesLink: true,
+      showCategoriesLink: true,
+      showTagManagementLink: true,
+      showSpecialPagesHubLink: true,
+      showEcosystemLink: true,
+    },
+    updatedBy: 'system-default',
+    updatedByName: 'Built-in Default',
+    createdAt: null,
+    updatedAt: null,
+    persisted: false,
+  },
 ];
 
 export type SiteExtensionsMap = Record<WikiExtensionId, ResolvedWikiExtension>;
@@ -1084,6 +1145,33 @@ export function sanitizeExtensionSettings(
         storageFolder,
       };
     }
+    case 'sidebar-navigation':
+      return {
+        showRecentPages:
+          typeof src.showRecentPages === 'boolean'
+            ? src.showRecentPages
+            : base.showRecentPages ?? true,
+        showRandomArticlesLink:
+          typeof src.showRandomArticlesLink === 'boolean'
+            ? src.showRandomArticlesLink
+            : base.showRandomArticlesLink ?? true,
+        showCategoriesLink:
+          typeof src.showCategoriesLink === 'boolean'
+            ? src.showCategoriesLink
+            : base.showCategoriesLink ?? true,
+        showTagManagementLink:
+          typeof src.showTagManagementLink === 'boolean'
+            ? src.showTagManagementLink
+            : base.showTagManagementLink ?? true,
+        showSpecialPagesHubLink:
+          typeof src.showSpecialPagesHubLink === 'boolean'
+            ? src.showSpecialPagesHubLink
+            : base.showSpecialPagesHubLink ?? true,
+        showEcosystemLink:
+          typeof src.showEcosystemLink === 'boolean'
+            ? src.showEcosystemLink
+            : base.showEcosystemLink ?? true,
+      };
   }
 }
 
@@ -1286,6 +1374,39 @@ export function resolveImageUploadConfig(
     canUpload: extensionEnabled && blazePlanConfirmed,
     maxUploadSizeMb,
     storageFolder,
+  };
+}
+
+export interface SidebarNavigationVisibility {
+  showRecentPages: boolean;
+  showRandomArticlesLink: boolean;
+  showCategoriesLink: boolean;
+  showTagManagementLink: boolean;
+  showSpecialPagesHubLink: boolean;
+  showEcosystemLink: boolean;
+}
+
+export function resolveSidebarNavigationVisibility(
+  state: SiteExtensionsState
+): SidebarNavigationVisibility {
+  const ext = state.byId['sidebar-navigation'];
+  if (!ext || !ext.enabled) {
+    return {
+      showRecentPages: true,
+      showRandomArticlesLink: true,
+      showCategoriesLink: true,
+      showTagManagementLink: true,
+      showSpecialPagesHubLink: true,
+      showEcosystemLink: true,
+    };
+  }
+  return {
+    showRecentPages: ext.settings.showRecentPages !== false,
+    showRandomArticlesLink: ext.settings.showRandomArticlesLink !== false,
+    showCategoriesLink: ext.settings.showCategoriesLink !== false,
+    showTagManagementLink: ext.settings.showTagManagementLink !== false,
+    showSpecialPagesHubLink: ext.settings.showSpecialPagesHubLink !== false,
+    showEcosystemLink: ext.settings.showEcosystemLink !== false,
   };
 }
 

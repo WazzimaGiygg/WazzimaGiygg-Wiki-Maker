@@ -84,6 +84,7 @@ import {
   getInitialSiteExtensionsState,
   resolveExternalLinkConfig,
   resolveImageUploadConfig,
+  resolveSidebarNavigationVisibility,
   resolveSiteTheme,
   resolveSiteTitle,
   type SiteExtensionsState,
@@ -706,6 +707,10 @@ function WikiWorkspace() {
   );
   const imageUploadConfig = React.useMemo(
     () => resolveImageUploadConfig(extensionsState),
+    [extensionsState]
+  );
+  const sidebarNavVisibility = React.useMemo(
+    () => resolveSidebarNavigationVisibility(extensionsState),
     [extensionsState]
   );
 
@@ -3076,21 +3081,23 @@ function WikiWorkspace() {
                 </a>
               </>
             )}
-            <a
-              href="#/categories"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToCategories();
-              }}
-              className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 ${
-                view === 'categories'
-                  ? 'text-blue-700 dark:text-blue-400 underline underline-offset-8'
-                  : ''
-              }`}
-            >
-              Categories
-            </a>
-            {ecosystemExt.enabled && (
+            {sidebarNavVisibility.showCategoriesLink && (
+              <a
+                href="#/categories"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToCategories();
+                }}
+                className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 ${
+                  view === 'categories'
+                    ? 'text-blue-700 dark:text-blue-400 underline underline-offset-8'
+                    : ''
+                }`}
+              >
+                Categories
+              </a>
+            )}
+            {ecosystemExt.enabled && sidebarNavVisibility.showEcosystemLink && (
               <a
                 href="#/ecosystem"
                 onClick={(e) => {
@@ -3106,18 +3113,20 @@ function WikiWorkspace() {
                 Ecosystem
               </a>
             )}
-            {randomExt.enabled && randomExt.settings.showInNavbar !== false && (
-              <button
-                type="button"
-                disabled={allPages.length === 0}
-                onClick={navigateToRandomPage}
-                title="Open a random article from the knowledge base"
-                className="inline-flex items-center gap-1.5 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-              >
-                <Shuffle className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
-                <span>Random Article</span>
-              </button>
-            )}
+            {randomExt.enabled &&
+              randomExt.settings.showInNavbar !== false &&
+              sidebarNavVisibility.showRandomArticlesLink && (
+                <button
+                  type="button"
+                  disabled={allPages.length === 0}
+                  onClick={navigateToRandomPage}
+                  title="Open a random article from the knowledge base"
+                  className="inline-flex items-center gap-1.5 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <Shuffle className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
+                  <span>Random Article</span>
+                </button>
+              )}
           </nav>
 
           {/* Zone 3: Notification Center & Primary CTA */}
@@ -3197,6 +3206,7 @@ function WikiWorkspace() {
           showUserProfileLinks={userProfilesExt.enabled}
           showPwaInstall={pwaInstallExt.enabled}
           showWatchlist={watchlistExt.enabled}
+          showRecentPages={sidebarNavVisibility.showRecentPages}
           watchlistItems={watchlistItems}
           watchlistLoading={watchlistLoading}
           isBlocked={isBlocked}
@@ -3210,16 +3220,32 @@ function WikiWorkspace() {
           onCloseMobile={() => setMobileMenuOpen(false)}
           onSelectPage={navigateToPage}
           onRandomPage={
-            randomExt.enabled && randomExt.settings.showInSidebar !== false
+            randomExt.enabled &&
+            randomExt.settings.showInSidebar !== false &&
+            sidebarNavVisibility.showRandomArticlesLink
               ? navigateToRandomPage
               : undefined
           }
           onQuickCreateSlug={navigateToCreate}
           onOpenAdmin={navigateToAdmin}
-          onOpenEcosystem={ecosystemExt.enabled ? navigateToEcosystem : undefined}
-          onOpenCategories={navigateToCategories}
-          onOpenTags={() => navigateToIndex('tags')}
-          onOpenSpecialPages={() => navigateToSpecialPages('categories')}
+          onOpenEcosystem={
+            ecosystemExt.enabled && sidebarNavVisibility.showEcosystemLink
+              ? navigateToEcosystem
+              : undefined
+          }
+          onOpenCategories={
+            sidebarNavVisibility.showCategoriesLink ? navigateToCategories : undefined
+          }
+          onOpenTags={
+            sidebarNavVisibility.showTagManagementLink
+              ? () => navigateToIndex('tags')
+              : undefined
+          }
+          onOpenSpecialPages={
+            sidebarNavVisibility.showSpecialPagesHubLink
+              ? () => navigateToSpecialPages('categories')
+              : undefined
+          }
           onOpenAllPages={() =>
             pageIndexExt.enabled
               ? navigateToIndex('index')
@@ -3688,8 +3714,12 @@ function WikiWorkspace() {
                 isBlocked={isBlocked}
                 enableTemplates={templatesExt.enabled}
                 enablePageIndex={pageIndexExt.enabled}
-                enableRandomArticle={randomExt.enabled}
-                enableEcosystem={ecosystemExt.enabled}
+                enableRandomArticle={
+                  randomExt.enabled && sidebarNavVisibility.showRandomArticlesLink
+                }
+                enableEcosystem={
+                  ecosystemExt.enabled && sidebarNavVisibility.showEcosystemLink
+                }
                 initialTab={specialTab}
                 initialCategorySlug={selectedCategorySlug}
                 themePreference={themePreference}
@@ -3707,8 +3737,16 @@ function WikiWorkspace() {
                 onSelectPage={navigateToPage}
                 onOpenCategoryPage={(catSlug) => navigateToCategories(catSlug)}
                 onOpenPageIndex={(mode) => navigateToIndex(mode)}
-                onRandomPage={randomExt.enabled ? navigateToRandomPage : undefined}
-                onOpenEcosystem={ecosystemExt.enabled ? () => navigateToEcosystem() : undefined}
+                onRandomPage={
+                  randomExt.enabled && sidebarNavVisibility.showRandomArticlesLink
+                    ? navigateToRandomPage
+                    : undefined
+                }
+                onOpenEcosystem={
+                  ecosystemExt.enabled && sidebarNavVisibility.showEcosystemLink
+                    ? () => navigateToEcosystem()
+                    : undefined
+                }
                 onOpenAdmin={isAdmin ? navigateToAdmin : undefined}
                 onOpenLegal={navigateToLegal}
                 onCreatePage={(presetSlug) => navigateToCreate(presetSlug ?? '')}
@@ -5095,7 +5133,7 @@ function WikiWorkspace() {
             </div>
 
             <div className="flex flex-wrap items-center gap-4 shrink-0">
-              {ecosystemExt.enabled && (
+              {ecosystemExt.enabled && sidebarNavVisibility.showEcosystemLink && (
                 <a
                   href="#/ecosystem"
                   onClick={(e) => {

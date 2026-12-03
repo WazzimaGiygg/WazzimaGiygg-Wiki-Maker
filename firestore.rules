@@ -345,7 +345,9 @@ service cloud.firestore {
           'showInNavbar', 'showInSidebar', 'excludeDiscussions', 'showInHeader',
           'showToastFeedback', 'notifyWhileEditing', 'allowAnonymousRead',
           'autoExitOnNavigate', 'externalLinkPrefix', 'encodeTargetUrl',
-          'blazePlanConfirmed', 'maxUploadSizeMb', 'storageFolder'
+          'blazePlanConfirmed', 'maxUploadSizeMb', 'storageFolder',
+          'showRecentPages', 'showRandomArticlesLink', 'showCategoriesLink',
+          'showTagManagementLink', 'showSpecialPagesHubLink', 'showEcosystemLink'
         ])
         && (!('siteTitle' in settings) || (settings.siteTitle is string && settings.siteTitle.size() >= 1 && settings.siteTitle.size() <= 80))
         && (!('themeId' in settings) || (settings.themeId is string && settings.themeId.size() >= 1 && settings.themeId.size() <= 40 && settings.themeId.matches('^[a-z0-9\\-]+$')))
@@ -382,7 +384,13 @@ service cloud.firestore {
           && settings.storageFolder.size() <= 64
           && settings.storageFolder.matches('^[a-z0-9][a-z0-9/_\\-]{0,62}$')
           && !settings.storageFolder.matches('.*//.*')
-        ));
+        ))
+        && (!('showRecentPages' in settings) || settings.showRecentPages is bool)
+        && (!('showRandomArticlesLink' in settings) || settings.showRandomArticlesLink is bool)
+        && (!('showCategoriesLink' in settings) || settings.showCategoriesLink is bool)
+        && (!('showTagManagementLink' in settings) || settings.showTagManagementLink is bool)
+        && (!('showSpecialPagesHubLink' in settings) || settings.showSpecialPagesHubLink is bool)
+        && (!('showEcosystemLink' in settings) || settings.showEcosystemLink is bool);
     }
 
     function isValidWikiExtension(data, extensionId) {

@@ -110,7 +110,8 @@ export type WikiExtensionId =
   | 'page-header-banner'
   | 'watchlist'
   | 'anti-chatbot-shield'
-  | 'image-upload';
+  | 'image-upload'
+  | 'sidebar-navigation';
 
 export type WikiExtensionCategory =
   | 'appearance'
@@ -144,6 +145,12 @@ export interface WikiExtensionSettings {
   blazePlanConfirmed?: boolean;
   maxUploadSizeMb?: number;
   storageFolder?: string;
+  showRecentPages?: boolean;
+  showRandomArticlesLink?: boolean;
+  showCategoriesLink?: boolean;
+  showTagManagementLink?: boolean;
+  showSpecialPagesHubLink?: boolean;
+  showEcosystemLink?: boolean;
 }
 
 export interface WikiExtensionRecord {
