@@ -52,7 +52,7 @@ const SUBPAGE_TABS: {
     id: 'services',
     label: 'WazzimaGiygg Services',
     href: '#/ecosystem/services',
-    shortDesc: '5 Platforms & Maker',
+    shortDesc: '16 Platforms & Links',
   },
   {
     id: 'dossier',
@@ -81,14 +81,17 @@ function getSubpageHeadingMeta(
     case 'services':
       return {
         breadcrumbLabel: 'WazzimaGiygg Services',
-        h1: 'WazzimaGiygg Services & Official Platforms',
+        h1: 'WazzimaGiygg Services, Platforms & Channels',
         lead: (
           <>
-            Detailed technical directory of every active service across the{' '}
-            <strong>WazzimaGiygg</strong> network — <strong>NotMediaWiki</strong>,{' '}
-            <strong>WikiWazzimaGiygg</strong>, <strong>Jornal WazzimaGiygg</strong>,{' '}
-            <strong>WazzimaGiygg Core</strong>, <strong>WazzimaGiygg Portal</strong>, and{' '}
-            <strong>{siteTitle}</strong>.
+            Complete directory of every platform and community channel across the{' '}
+            <strong>WazzimaGiygg</strong> network — <strong>WikiZero</strong>,{' '}
+            <strong>WikiMinimo</strong>, <strong>WikiWazzimaGiygg</strong>,{' '}
+            <strong>NotMediaWiki</strong> (and <strong>Beta</strong> on GitHub),{' '}
+            <strong>{siteTitle}</strong>, <strong>WazzimaGiygg Core</strong>,{' '}
+            <strong>WazzimaGiygg Portal</strong>, <strong>Jornal WazzimaGiygg</strong>,{' '}
+            <strong>Wiki Metrô SP</strong>, and official GitHub, Steam, YouTube, DeviantArt, and
+            VK Video channels.
           </>
         ),
       };
@@ -171,6 +174,14 @@ export const EcosystemProductsView: React.FC<EcosystemProductsViewProps> = ({
   const showServicesSection = subpage === 'overview' || subpage === 'services';
   const showDossierSection = subpage === 'overview' || subpage === 'dossier';
   const showAdminsSection = subpage === 'overview' || subpage === 'administrators';
+  const platformProducts = React.useMemo(
+    () => WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS.filter((p) => p.group === 'platform'),
+    []
+  );
+  const communityProducts = React.useMemo(
+    () => WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS.filter((p) => p.group === 'community'),
+    []
+  );
 
   return (
     <div className="space-y-8">
@@ -349,7 +360,7 @@ export const EcosystemProductsView: React.FC<EcosystemProductsViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS.map((product, idx) => (
+            {platformProducts.map((product, idx) => (
               <article
                 key={product.id}
                 itemProp="itemListElement"
@@ -413,65 +424,96 @@ export const EcosystemProductsView: React.FC<EcosystemProductsViewProps> = ({
                     data-wiki-surface="link"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] text-blue-700 dark:text-blue-400 hover:border-blue-700 dark:hover:border-blue-400 transition-colors whitespace-nowrap shrink-0"
                   >
-                    <span>Visit {product.name}</span>
+                    <span>Visit</span>
                     <ExternalLink className="w-3 h-3 shrink-0" />
                   </a>
                 </div>
               </article>
             ))}
+          </div>
 
-            {/* WazzimaGiygg Maker (Active Hub Card on Services subpage) */}
-            {subpage === 'services' && (
-              <article
-                data-wiki-surface="inset"
-                className="flex flex-col justify-between gap-4 p-5 rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/20"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-mono tabular-nums">06. Collaborative Wiki Node</span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-mono">
-                      <Globe className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                      <span>Markdown &amp; Templates</span>
-                    </span>
+          <div className="pt-4 space-y-4">
+            <div>
+              <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+                Community Wikis, Repositories &amp; Media Channels
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                Associated external wikis, source repositories, galleries, and video channels linked to the WazzimaGiygg network.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {communityProducts.map((product, idx) => (
+                <article
+                  key={product.id}
+                  itemProp="itemListElement"
+                  itemScope
+                  itemType="https://schema.org/WebApplication"
+                  data-wiki-surface="inset"
+                  className="flex flex-col justify-between gap-4 p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0b0f17]/80"
+                >
+                  <meta itemProp="applicationCategory" content={product.categoryLabel} />
+                  <meta itemProp="operatingSystem" content="All" />
+                  <meta itemProp="position" content={String(platformProducts.length + idx + 1)} />
+
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-mono tabular-nums">
+                        {product.index}. {product.role}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-mono">
+                        <Globe className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                        <span>{product.categoryLabel}</span>
+                      </span>
+                    </div>
+
+                    <h4
+                      itemProp="name"
+                      className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100"
+                    >
+                      {product.name}
+                    </h4>
+
+                    <p
+                      itemProp="description"
+                      className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"
+                    >
+                      {product.description}
+                    </p>
+
+                    {subpage === 'services' && (
+                      <ul className="pt-1 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                        {product.highlights.map((highlight) => (
+                          <li key={highlight} className="flex items-start gap-2">
+                            <span className="text-blue-700 dark:text-blue-400 font-mono font-bold mt-0.5">
+                              &gt;
+                            </span>
+                            <span>{highlight}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                  <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
-                    {siteTitle}
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Collaborative Markdown and MediaWiki-template wiki workspace powering public documentation, infoboxes, revision history, and the WazzimaGiygg reference directory.
-                  </p>
-                  <ul className="pt-1 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
-                    <li className="flex items-start gap-2">
-                      <span className="text-blue-700 dark:text-blue-400 font-mono font-bold mt-0.5">&gt;</span>
-                      <span>Dynamic templates (`{'{{Nome|param}}'}`) and structured infobox blocks</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-blue-700 dark:text-blue-400 font-mono font-bold mt-0.5">&gt;</span>
-                      <span>LGPD-aligned user page &amp; talk page ownership controls</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-blue-700 dark:text-blue-400 font-mono font-bold mt-0.5">&gt;</span>
-                      <span>Direct documentation portal linking WazzimaGiygg services and A Verdade</span>
-                    </li>
-                  </ul>
-                </div>
 
-                <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-3">
-                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
-                    wikimaker.wazzimagiygg.com
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onSelectPage(ECOSYSTEM_PAGE_SLUG)}
-                    data-wiki-surface="link"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] text-blue-700 dark:text-blue-400 hover:border-blue-700 dark:hover:border-blue-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <span>Read Directory Article</span>
-                    <FileText className="w-3 h-3 shrink-0" />
-                  </button>
-                </div>
-              </article>
-            )}
+                  <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-3">
+                    <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                      {product.domain}
+                    </span>
+                    <a
+                      href={formatExternalUrl(product.url)}
+                      itemProp="url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-wiki-surface="link"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] text-blue-700 dark:text-blue-400 hover:border-blue-700 dark:hover:border-blue-400 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>Open Link</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
       )}

@@ -5,6 +5,7 @@ export type EcosystemSubpage = 'overview' | 'services' | 'dossier' | 'administra
 export interface EcosystemProduct {
   id: string;
   index: string;
+  group: 'platform' | 'community';
   name: string;
   domain: string;
   url: string;
@@ -17,8 +18,81 @@ export interface EcosystemProduct {
 
 export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
   {
-    id: 'notmediawiki',
+    id: 'wikizero',
     index: '01',
+    group: 'platform',
+    name: 'WikiZero',
+    domain: 'wikizero.wazzimagiygg.com',
+    url: 'https://wikizero.wazzimagiygg.com/',
+    role: 'Zero-Bloat Wiki Platform',
+    categoryLabel: 'Wiki Platform',
+    description:
+      'Lightweight encyclopedic node in the WazzimaGiygg ecosystem designed for fast reading, clean structure, and open access to curated articles.',
+    highlights: [
+      'Minimalist reading experience focused on speed and clarity',
+      'Direct part of the wazzimagiygg.com independent wiki network',
+      'Interoperable reference architecture across WazzimaGiygg domains',
+    ],
+    seoKeywords: ['WikiZero', 'wikizero.wazzimagiygg.com', 'WazzimaGiygg wiki'],
+  },
+  {
+    id: 'wikiminimo',
+    index: '02',
+    group: 'platform',
+    name: 'WikiMinimo',
+    domain: 'wikiminimo.wazzimagiygg.com',
+    url: 'https://wikiminimo.wazzimagiygg.com/',
+    role: 'Minimalist Wiki Engine',
+    categoryLabel: 'Wiki Platform',
+    description:
+      'Ultra-compact wiki publishing environment under WazzimaGiygg, focused on concise documentation, streamlined navigation, and distraction-free pages.',
+    highlights: [
+      'Streamlined interface built for concise knowledge bases',
+      'Zero visual clutter and lightweight page delivery',
+      'Integrated into the WazzimaGiygg web ecosystem',
+    ],
+    seoKeywords: ['WikiMinimo', 'wikiminimo.wazzimagiygg.com', 'minimal wiki'],
+  },
+  {
+    id: 'wikiwazzimagiygg',
+    index: '03',
+    group: 'platform',
+    name: 'WikiWazzimaGiygg',
+    domain: 'wikiwazzimagiygg.com',
+    url: 'https://wikiwazzimagiygg.com/',
+    role: 'Collaborative Encyclopedia',
+    categoryLabel: 'Knowledge Base',
+    description:
+      'Open knowledge base and collaborative documentation hub of the WazzimaGiygg project, bringing together articles, versioned revision histories, and verified public community records.',
+    highlights: [
+      'Open collaborative encyclopedia and structured reference hub',
+      'Full version history tracking and transparent attribution',
+      'Cross-referenced research on governance and digital platforms',
+    ],
+    seoKeywords: ['WikiWazzimaGiygg', 'wikiwazzimagiygg.com', 'WazzimaGiygg Wiki'],
+  },
+  {
+    id: 'notmediawiki-beta',
+    index: '04',
+    group: 'platform',
+    name: 'NotMediaWiki Beta (GitHub)',
+    domain: 'github.com/WazzimaGiygg/NotMediaWiki-Beta-',
+    url: 'https://github.com/WazzimaGiygg/NotMediaWiki-Beta-',
+    role: 'Open Source Repository',
+    categoryLabel: 'Source Code',
+    description:
+      'Public GitHub repository hosting the NotMediaWiki Beta source code, architectural prototypes, and open development history outside traditional MediaWiki.',
+    highlights: [
+      'Open-source codebase and public issue/commit tracking on GitHub',
+      'Beta testing ground for independent wiki engine capabilities',
+      'Maintained directly under the WazzimaGiygg GitHub organization',
+    ],
+    seoKeywords: ['NotMediaWiki-Beta-', 'GitHub NotMediaWiki', 'WazzimaGiygg GitHub'],
+  },
+  {
+    id: 'notmediawiki',
+    index: '05',
+    group: 'platform',
     name: 'NotMediaWiki',
     domain: 'notmediawiki.wazzimagiygg.com',
     url: 'https://notmediawiki.wazzimagiygg.com/',
@@ -34,42 +108,27 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
     seoKeywords: ['NotMediaWiki', 'independent wiki', 'MediaWiki alternative', 'WazzimaGiygg'],
   },
   {
-    id: 'wikiwazzimagiygg',
-    index: '02',
-    name: 'WikiWazzimaGiygg',
-    domain: 'wikiwazzimagiygg.wazzimagiygg.com',
-    url: 'https://wikiwazzimagiygg.wazzimagiygg.com/',
-    role: 'Collaborative Encyclopedia',
-    categoryLabel: 'Knowledge Base',
+    id: 'wikimaker',
+    index: '06',
+    group: 'platform',
+    name: 'WazzimaGiygg Maker',
+    domain: 'wikimaker.wazzimagiygg.com',
+    url: 'https://wikimaker.wazzimagiygg.com/',
+    role: 'Collaborative Wiki Maker',
+    categoryLabel: 'Wiki Platform',
     description:
-      'Open knowledge base and collaborative documentation hub of the WazzimaGiygg project, bringing together articles, versioned revision histories, and verified public community records.',
+      'Collaborative Markdown and MediaWiki-template wiki workspace powering public documentation, infoboxes, revision history, themes, and the WazzimaGiygg reference directory.',
     highlights: [
-      'Open collaborative encyclopedia and structured reference hub',
-      'Full version history tracking and transparent attribution',
-      'Cross-referenced research on governance and digital platforms',
+      'Dynamic templates ({{Name|param}}) and structured infobox blocks',
+      'LGPD-aligned user page & talk page ownership controls',
+      'Direct documentation portal linking WazzimaGiygg services and A Verdade',
     ],
-    seoKeywords: ['WikiWazzimaGiygg', 'WazzimaGiygg Wiki', 'collaborative encyclopedia'],
-  },
-  {
-    id: 'jornal',
-    index: '03',
-    name: 'Jornal WazzimaGiygg',
-    domain: 'jornal.wazzimagiygg.com',
-    url: 'https://jornal.wazzimagiygg.com/',
-    role: 'Publications & Reporting',
-    categoryLabel: 'Independent Journalism',
-    description:
-      'Editorial news outlet dedicated to investigative reporting, critical analysis, platform accountability, and coverage on digital governance, LGPD compliance, and freedom of information.',
-    highlights: [
-      'Investigative journalism covering online governance and accountability',
-      'Coverage on Wikipedia, Wikimedia Foundation, and regulatory compliance',
-      'Editorial independence within the WazzimaGiygg network',
-    ],
-    seoKeywords: ['Jornal WazzimaGiygg', 'independent journalism', 'digital governance news'],
+    seoKeywords: ['WazzimaGiygg Maker', 'wikimaker.wazzimagiygg.com', 'Markdown wiki'],
   },
   {
     id: 'core',
-    index: '04',
+    index: '07',
+    group: 'platform',
     name: 'WazzimaGiygg Core',
     domain: 'core.wazzimagiygg.com',
     url: 'https://core.wazzimagiygg.com/',
@@ -82,11 +141,12 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
       'Hardened data governance and modular deployment primitives',
       'Connects NotMediaWiki, WikiWazzimaGiygg, Jornal, and WazzimaGiygg Maker',
     ],
-    seoKeywords: ['WazzimaGiygg Core', 'core infrastructure', 'WazzimaGiygg services'],
+    seoKeywords: ['WazzimaGiygg Core', 'core.wazzimagiygg.com', 'WazzimaGiygg services'],
   },
   {
     id: 'portal',
-    index: '05',
+    index: '08',
+    group: 'platform',
     name: 'WazzimaGiygg Portal',
     domain: 'wazzimagiygg.com',
     url: 'https://wazzimagiygg.com/',
@@ -100,6 +160,150 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
       'Central hub for project updates and transparency publications',
     ],
     seoKeywords: ['wazzimagiygg.com', 'WazzimaGiygg Portal', 'WazzimaGiygg services'],
+  },
+  {
+    id: 'jornal',
+    index: '09',
+    group: 'platform',
+    name: 'Jornal WazzimaGiygg',
+    domain: 'jornal.wazzimagiygg.com',
+    url: 'https://jornal.wazzimagiygg.com/',
+    role: 'Publications & Reporting',
+    categoryLabel: 'Independent Journalism',
+    description:
+      'Editorial news outlet dedicated to investigative reporting, critical analysis, platform accountability, and coverage on digital governance, LGPD compliance, and freedom of information.',
+    highlights: [
+      'Investigative journalism covering online governance and accountability',
+      'Coverage on Wikipedia, Wikimedia Foundation, and regulatory compliance',
+      'Editorial independence within the WazzimaGiygg network',
+    ],
+    seoKeywords: ['Jornal WazzimaGiygg', 'jornal.wazzimagiygg.com', 'digital governance news'],
+  },
+  {
+    id: 'wikimetrosp',
+    index: '10',
+    group: 'community',
+    name: 'Wiki Metrô SP (Miraheze)',
+    domain: 'wikimetrosp.miraheze.org',
+    url: 'https://wikimetrosp.miraheze.org/',
+    role: 'Specialized Transport Wiki',
+    categoryLabel: 'Community Wiki',
+    description:
+      'Dedicated collaborative encyclopedia hosted on Miraheze documenting stations, lines, rolling stock, and urban rail history of the São Paulo Metro system.',
+    highlights: [
+      'Comprehensive documentation on São Paulo Metro lines and stations',
+      'Independent community wiki hosted on Miraheze',
+      'Connected to the WazzimaGiygg knowledge network',
+    ],
+    seoKeywords: ['Wiki Metrô SP', 'wikimetrosp.miraheze.org', 'São Paulo Metro wiki'],
+  },
+  {
+    id: 'github-org',
+    index: '11',
+    group: 'community',
+    name: 'GitHub — WazzimaGiygg',
+    domain: 'github.com/WazzimaGiygg',
+    url: 'https://github.com/WazzimaGiygg',
+    role: 'Organization Repositories',
+    categoryLabel: 'Developer Hub',
+    description:
+      'Official GitHub organization profile centralizing open-source codebases, wiki software experiments, tooling, and releases created by WazzimaGiygg.',
+    highlights: [
+      'Central code hosting for WazzimaGiygg open-source projects',
+      'Includes NotMediaWiki Beta and related software experiments',
+      'Public revision history and developer collaboration',
+    ],
+    seoKeywords: ['github.com/WazzimaGiygg', 'WazzimaGiygg GitHub', 'open source'],
+  },
+  {
+    id: 'steam',
+    index: '12',
+    group: 'community',
+    name: 'Steam — WazzimaGiygg',
+    domain: 'steamcommunity.com/id/wazzimagiygg',
+    url: 'https://steamcommunity.com/id/wazzimagiygg',
+    role: 'Gaming Community Profile',
+    categoryLabel: 'Community Profile',
+    description:
+      'Official WazzimaGiygg community profile on Steam connecting gaming activity, community discussions, workshops, and friend networks.',
+    highlights: [
+      'Official Steam identity under /id/wazzimagiygg',
+      'Gaming library, community screenshots, and activity feed',
+      'Direct community presence alongside WazzimaGiygg web projects',
+    ],
+    seoKeywords: ['Steam WazzimaGiygg', 'steamcommunity.com/id/wazzimagiygg'],
+  },
+  {
+    id: 'youtube-wazzimagiygg',
+    index: '13',
+    group: 'community',
+    name: 'YouTube — @wazzimagiygg',
+    domain: 'youtube.com/@wazzimagiygg',
+    url: 'https://www.youtube.com/@wazzimagiygg',
+    role: 'Primary Video Channel',
+    categoryLabel: 'Video Channel',
+    description:
+      'Main YouTube channel for WazzimaGiygg video publications, project showcases, commentary, and archival uploads.',
+    highlights: [
+      'Official WazzimaGiygg video channel (@wazzimagiygg)',
+      'Project updates, commentary, and multimedia releases',
+      'Linked directly from the WazzimaGiygg Ecosystem Directory',
+    ],
+    seoKeywords: ['YouTube @wazzimagiygg', 'youtube.com/@wazzimagiygg'],
+  },
+  {
+    id: 'youtube-inevitablekube',
+    index: '14',
+    group: 'community',
+    name: 'YouTube — @inevitablekube',
+    domain: 'youtube.com/@inevitablekube',
+    url: 'https://www.youtube.com/@inevitablekube',
+    role: 'Secondary Video Channel',
+    categoryLabel: 'Video Channel',
+    description:
+      'Associated YouTube channel @inevitablekube featuring additional video content, recordings, and creative uploads linked to the ecosystem.',
+    highlights: [
+      'Associated channel (@inevitablekube) on YouTube',
+      'Complementary multimedia and video content archive',
+      'Cross-linked within the WazzimaGiygg channel directory',
+    ],
+    seoKeywords: ['YouTube @inevitablekube', 'youtube.com/@inevitablekube'],
+  },
+  {
+    id: 'deviantart',
+    index: '15',
+    group: 'community',
+    name: 'DeviantArt Gallery',
+    domain: 'deviantart.com/wazzimagiygg1989/gallery',
+    url: 'https://www.deviantart.com/wazzimagiygg1989/gallery',
+    role: 'Visual Artwork & Gallery',
+    categoryLabel: 'Art Gallery',
+    description:
+      'DeviantArt portfolio and image gallery showcasing illustrations, graphic creations, and visual archives published under wazzimagiygg1989.',
+    highlights: [
+      'Visual artwork and graphic creations archive on DeviantArt',
+      'Curated public gallery at /wazzimagiygg1989/gallery',
+      'Creative visual companion to WazzimaGiygg community channels',
+    ],
+    seoKeywords: ['DeviantArt wazzimagiygg1989', 'deviantart.com/wazzimagiygg1989/gallery'],
+  },
+  {
+    id: 'vkvideo',
+    index: '16',
+    group: 'community',
+    name: 'VK Video',
+    domain: 'm.vkvideo.ru/video550956912_456239020',
+    url: 'https://m.vkvideo.ru/video550956912_456239020',
+    role: 'External Video Mirror',
+    categoryLabel: 'Video Archive',
+    description:
+      'Direct VK Video publication and archival mirror hosted on vkvideo.ru as part of the broader WazzimaGiygg multimedia links.',
+    highlights: [
+      'Public video entry archived on VK Video',
+      'Redundant off-platform multimedia distribution link',
+      'Cataloged in the WazzimaGiygg Ecosystem media index',
+    ],
+    seoKeywords: ['VK Video WazzimaGiygg', 'm.vkvideo.ru/video550956912_456239020'],
   },
 ];
 
@@ -196,7 +400,7 @@ export const ECOSYSTEM_FAQ_ITEMS: EcosystemFaqItem[] = [
   {
     question: 'What services are part of the WazzimaGiygg Ecosystem?',
     answer:
-      'The WazzimaGiygg network comprises NotMediaWiki (notmediawiki.wazzimagiygg.com), WikiWazzimaGiygg (wikiwazzimagiygg.wazzimagiygg.com), Jornal WazzimaGiygg (jornal.wazzimagiygg.com), WazzimaGiygg Core (core.wazzimagiygg.com), the WazzimaGiygg Portal (wazzimagiygg.com), and WazzimaGiygg Maker.',
+      'The WazzimaGiygg network includes WikiZero (wikizero.wazzimagiygg.com), WikiMinimo (wikiminimo.wazzimagiygg.com), WikiWazzimaGiygg (wikiwazzimagiygg.com), NotMediaWiki (notmediawiki.wazzimagiygg.com and NotMediaWiki Beta on GitHub), WazzimaGiygg Maker (wikimaker.wazzimagiygg.com), WazzimaGiygg Core (core.wazzimagiygg.com), WazzimaGiygg Portal (wazzimagiygg.com), Jornal WazzimaGiygg (jornal.wazzimagiygg.com), Wiki Metrô SP (wikimetrosp.miraheze.org), and official GitHub, Steam, YouTube, DeviantArt, and VK Video channels.',
   },
   {
     question: 'What is the A Verdade dossier against Wikipedia and the Wikimedia Foundation?',
@@ -215,39 +419,52 @@ export const ECOSYSTEM_PAGE_TITLE = 'WazzimaGiygg Ecosystem Products';
 export const ECOSYSTEM_PAGE_CATEGORY: WikiCategory = 'projects';
 export const ECOSYSTEM_PAGE_TAGS = ['wazzimagiygg', 'ecosystem', 'products', 'links'];
 export const ECOSYSTEM_PAGE_SUMMARY =
-  'Official directory of WazzimaGiygg ecosystem services, portals, and the public dossier on Wikipedia, Wikimedia Foundation, and investigated administrators';
+  'Official directory of all WazzimaGiygg ecosystem services, wiki platforms, repositories, community channels, and the public dossier on Wikipedia, Wikimedia Foundation, and investigated administrators';
 
 export const ECOSYSTEM_PAGE_CONTENT = `:::infobox organization
 title: WazzimaGiygg Ecosystem
-subtitle: Independent Network of Platforms and Publications
+subtitle: Independent Network of Platforms, Wikis & Channels
 layout: right
 Main Portal: [wazzimagiygg.com](https://wazzimagiygg.com/)
+WikiZero: [wikizero.wazzimagiygg.com](https://wikizero.wazzimagiygg.com/)
+WikiMinimo: [wikiminimo.wazzimagiygg.com](https://wikiminimo.wazzimagiygg.com/)
+WikiWazzimaGiygg: [wikiwazzimagiygg.com](https://wikiwazzimagiygg.com/)
 NotMediaWiki: [notmediawiki.wazzimagiygg.com](https://notmediawiki.wazzimagiygg.com/)
-WikiWazzimaGiygg: [wikiwazzimagiygg.wazzimagiygg.com](https://wikiwazzimagiygg.wazzimagiygg.com/)
-Jornal: [jornal.wazzimagiygg.com](https://jornal.wazzimagiygg.com/)
+WazzimaGiygg Maker: [wikimaker.wazzimagiygg.com](https://wikimaker.wazzimagiygg.com/)
 Core: [core.wazzimagiygg.com](https://core.wazzimagiygg.com/)
+Jornal: [jornal.wazzimagiygg.com](https://jornal.wazzimagiygg.com/)
+Wiki Metrô SP: [wikimetrosp.miraheze.org](https://wikimetrosp.miraheze.org/)
+GitHub: [github.com/WazzimaGiygg](https://github.com/WazzimaGiygg)
 A Verdade Dossier: [wazzimagiygg.com/averdade](https://wazzimagiygg.com/averdade/)
 :::
 
-**WazzimaGiygg Maker** belongs to the **wazzimagiygg.com** ecosystem, an independent network of digital platforms dedicated to collaborative documentation, independent journalism, custom core infrastructure, and public research into Wikipedia and Wikimedia Foundation (WMF) governance.
+**WazzimaGiygg Maker** belongs to the **wazzimagiygg.com** ecosystem, an independent network of digital platforms, alternative wiki engines, open-source repositories, journalism outlets, community channels, and public research into Wikipedia and Wikimedia Foundation (WMF) governance.
 
-## Official Ecosystem Products & Subpages
+## Official Ecosystem Platforms & Infrastructure
 
 | # | Product | Official URL | Purpose |
 | --- | --- | --- | --- |
-| 01 | **NotMediaWiki** | [https://notmediawiki.wazzimagiygg.com/](https://notmediawiki.wazzimagiygg.com/) | Independent wiki engine outside the traditional MediaWiki architecture |
-| 02 | **WikiWazzimaGiygg** | [https://wikiwazzimagiygg.wazzimagiygg.com/](https://wikiwazzimagiygg.wazzimagiygg.com/) | Collaborative encyclopedia and open project knowledge repository |
-| 03 | **Jornal WazzimaGiygg** | [https://jornal.wazzimagiygg.com/](https://jornal.wazzimagiygg.com/) | Independent journalism portal for reporting, analysis, and investigations |
-| 04 | **WazzimaGiygg Core** | [https://core.wazzimagiygg.com/](https://core.wazzimagiygg.com/) | Technical infrastructure core and shared services powering the ecosystem |
-| 05 | **WazzimaGiygg Portal** | [https://wazzimagiygg.com/](https://wazzimagiygg.com/) | Official central portal connecting all WazzimaGiygg projects |
+| 01 | **WikiZero** | [https://wikizero.wazzimagiygg.com/](https://wikizero.wazzimagiygg.com/) | Lightweight encyclopedic node for fast, distraction-free reading |
+| 02 | **WikiMinimo** | [https://wikiminimo.wazzimagiygg.com/](https://wikiminimo.wazzimagiygg.com/) | Ultra-compact wiki publishing environment under WazzimaGiygg |
+| 03 | **WikiWazzimaGiygg** | [https://wikiwazzimagiygg.com/](https://wikiwazzimagiygg.com/) | Collaborative encyclopedia and open project knowledge repository |
+| 04 | **NotMediaWiki Beta (GitHub)** | [https://github.com/WazzimaGiygg/NotMediaWiki-Beta-](https://github.com/WazzimaGiygg/NotMediaWiki-Beta-) | Open-source GitHub repository for the NotMediaWiki Beta engine |
+| 05 | **NotMediaWiki** | [https://notmediawiki.wazzimagiygg.com/](https://notmediawiki.wazzimagiygg.com/) | Independent wiki engine outside the traditional MediaWiki architecture |
+| 06 | **WazzimaGiygg Maker** | [https://wikimaker.wazzimagiygg.com/](https://wikimaker.wazzimagiygg.com/) | Collaborative Markdown and MediaWiki-template wiki maker |
+| 07 | **WazzimaGiygg Core** | [https://core.wazzimagiygg.com/](https://core.wazzimagiygg.com/) | Technical infrastructure core and shared services powering the ecosystem |
+| 08 | **WazzimaGiygg Portal** | [https://wazzimagiygg.com/](https://wazzimagiygg.com/) | Official central portal connecting all WazzimaGiygg projects |
+| 09 | **Jornal WazzimaGiygg** | [https://jornal.wazzimagiygg.com/](https://jornal.wazzimagiygg.com/) | Independent journalism portal for reporting, analysis, and investigations |
 
-### Service Descriptions
+## Community Wikis, Code & Media Channels
 
-1. **NotMediaWiki** ([https://notmediawiki.wazzimagiygg.com/](https://notmediawiki.wazzimagiygg.com/)) — An independent wiki publishing alternative designed for editorial autonomy and transparent governance free from MediaWiki constraints.
-2. **WikiWazzimaGiygg** ([https://wikiwazzimagiygg.wazzimagiygg.com/](https://wikiwazzimagiygg.wazzimagiygg.com/)) — The primary encyclopedic workspace of the ecosystem, hosting collaborative entries, versioned revision histories, and open references.
-3. **Jornal WazzimaGiygg** ([https://jornal.wazzimagiygg.com/](https://jornal.wazzimagiygg.com/)) — An independent publication delivering news coverage, investigative reports, and editorial commentary from the WazzimaGiygg project.
-4. **WazzimaGiygg Core** ([https://core.wazzimagiygg.com/](https://core.wazzimagiygg.com/)) — The foundational technical infrastructure and integration layer supporting modules and domains across the ecosystem.
-5. **WazzimaGiygg Portal** ([https://wazzimagiygg.com/](https://wazzimagiygg.com/)) — The institutional gateway and central starting point for all connected services and portals.
+| # | Channel / Node | Official URL | Focus |
+| --- | --- | --- | --- |
+| 10 | **Wiki Metrô SP (Miraheze)** | [https://wikimetrosp.miraheze.org/](https://wikimetrosp.miraheze.org/) | Collaborative encyclopedia documenting the São Paulo Metro network |
+| 11 | **GitHub — WazzimaGiygg** | [https://github.com/WazzimaGiygg](https://github.com/WazzimaGiygg) | Official GitHub organization hosting WazzimaGiygg repositories |
+| 12 | **Steam — WazzimaGiygg** | [https://steamcommunity.com/id/wazzimagiygg](https://steamcommunity.com/id/wazzimagiygg) | Official Steam community profile |
+| 13 | **YouTube — @wazzimagiygg** | [https://www.youtube.com/@wazzimagiygg](https://www.youtube.com/@wazzimagiygg) | Primary YouTube channel for WazzimaGiygg videos |
+| 14 | **YouTube — @inevitablekube** | [https://www.youtube.com/@inevitablekube](https://www.youtube.com/@inevitablekube) | Associated YouTube channel for multimedia releases |
+| 15 | **DeviantArt Gallery** | [https://www.deviantart.com/wazzimagiygg1989/gallery](https://www.deviantart.com/wazzimagiygg1989/gallery) | Visual artwork and gallery hosted on DeviantArt |
+| 16 | **VK Video** | [https://m.vkvideo.ru/video550956912_456239020](https://m.vkvideo.ru/video550956912_456239020) | Archived external video mirror on VK Video |
 
 ## Dossier Against Wikipedia, Wikimedia Foundation & Investigated Administrators
 
@@ -313,10 +530,15 @@ Key structural issues highlighted by the WazzimaGiygg project include:
 
 The findings gathered at [https://wazzimagiygg.com/averdade/](https://wazzimagiygg.com/averdade/) connect directly with the statutory and regulatory issues examined in [[investigacao-lgpd-marco-civil-wmf-wikipedia|LGPD & Marco Civil Investigation — WMF and Wikipedia]], as well as with the independent platforms listed in [[ecossistema-wazzimagiygg|WazzimaGiygg Ecosystem Products]]:
 
+- [WikiZero](https://wikizero.wazzimagiygg.com/)
+- [WikiMinimo](https://wikiminimo.wazzimagiygg.com/)
+- [WikiWazzimaGiygg](https://wikiwazzimagiygg.com/)
+- [NotMediaWiki Beta (GitHub)](https://github.com/WazzimaGiygg/NotMediaWiki-Beta-)
 - [NotMediaWiki](https://notmediawiki.wazzimagiygg.com/)
-- [WikiWazzimaGiygg](https://wikiwazzimagiygg.wazzimagiygg.com/)
-- [Jornal WazzimaGiygg](https://jornal.wazzimagiygg.com/)
+- [WazzimaGiygg Maker](https://wikimaker.wazzimagiygg.com/)
 - [WazzimaGiygg Core](https://core.wazzimagiygg.com/)
 - [WazzimaGiygg Portal](https://wazzimagiygg.com/)
+- [Jornal WazzimaGiygg](https://jornal.wazzimagiygg.com/)
+- [Wiki Metrô SP (Miraheze)](https://wikimetrosp.miraheze.org/)
 
 To examine the full accounts, screenshots, and supporting evidence published directly by the research team, visit: **[https://wazzimagiygg.com/averdade/](https://wazzimagiygg.com/averdade/)**.`;
