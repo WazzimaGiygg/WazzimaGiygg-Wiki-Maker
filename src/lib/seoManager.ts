@@ -10,6 +10,7 @@ import {
   WMF_DOSSIER_PILLARS,
 } from './ecosystemContent';
 import { LEGAL_GOVERNANCE } from './legalConfig';
+import { WIKI_COMPARISON_PAGE_SLUG } from './wikiComparisonContent';
 import { formatCategoryDisplayName } from './categoryUtils';
 import type { WikiPage, WorkspaceView } from '../types/wiki';
 import type { LegalSectionTab } from '../components/LegalComplianceView';
@@ -353,10 +354,50 @@ export function applyDynamicSeo({
     canonicalUrl = `${baseUrl}#/${legalSection === 'terms' ? 'terms' : 'privacy'}`;
     nextTitle =
       legalSection === 'terms'
-        ? `Terms & Marco Civil Compliance — ${siteTitle}`
-        : `Privacy Policy & LGPD — ${siteTitle}`;
-    nextDesc = `LGPD (Law No. 13.709/2018) and Marco Civil da Internet compliance information. DPO: ${LEGAL_GOVERNANCE.dpoName}.`;
-    nextKeywords = [...baseKeywords, 'LGPD', 'Marco Civil da Internet', 'Privacy Policy', 'DPO'];
+        ? `Terms, Marco Civil & EU Governance — ${siteTitle}`
+        : `Privacy Policy, LGPD & European GDPR — ${siteTitle}`;
+    nextDesc = `${LEGAL_GOVERNANCE.lgpdLaw}, ${LEGAL_GOVERNANCE.marcoCivilLaw}, ${LEGAL_GOVERNANCE.gdprLaw}, and ${LEGAL_GOVERNANCE.ePrivacyLaw} compliance portal. DPO: ${LEGAL_GOVERNANCE.dpoName}.`;
+    nextKeywords = [
+      ...baseKeywords,
+      'LGPD',
+      'Marco Civil da Internet',
+      'GDPR',
+      'ePrivacy',
+      'Privacy Policy',
+      'DPO',
+    ];
+  } else if (view === 'comparison') {
+    canonicalUrl = `${baseUrl}#/comparison`;
+    nextTitle = `This Wiki vs. Wikimedia Foundation & Competing Wikis — LGPD, Marco Civil & GDPR Compliance | ${siteTitle}`;
+    nextDesc = `Side-by-side comparison proving how ${siteTitle} complies with LGPD, Marco Civil da Internet, and EU GDPR/ePrivacy laws while the Wikimedia Foundation (WMF) and commercial wikis fail to comply.`;
+    nextKeywords = [
+      ...baseKeywords,
+      'Wikimedia Foundation LGPD',
+      'Wikipedia Marco Civil',
+      'Wikipedia GDPR',
+      'Wiki comparison',
+      'WazzimaGiygg vs Wikipedia',
+    ];
+    graphNodes.push(
+      {
+        '@type': 'WebPage',
+        '@id': `${canonicalUrl}#webpage`,
+        name: nextTitle,
+        description: nextDesc,
+        url: canonicalUrl,
+        about: [
+          { '@type': 'Organization', name: 'Wikimedia Foundation', alternateName: 'WMF' },
+          { '@type': 'WebSite', name: 'Wikipedia' },
+        ],
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: siteTitle, item: baseUrl },
+          { '@type': 'ListItem', position: 2, name: 'Wiki Comparison', item: canonicalUrl },
+        ],
+      }
+    );
   } else if (view === 'index') {
     canonicalUrl = `${baseUrl}#/pages`;
     nextTitle = `All Wiki Pages — ${siteTitle}`;
@@ -419,7 +460,8 @@ export function applyDynamicSeo({
       const isDossierOrEcosystemPage =
         activePage.slug === ECOSYSTEM_PAGE_SLUG ||
         activePage.slug === WIKIPEDIA_ABUSES_PAGE_SLUG ||
-        activePage.slug === DOSSIER_PAGE_SLUG;
+        activePage.slug === DOSSIER_PAGE_SLUG ||
+        activePage.slug === WIKI_COMPARISON_PAGE_SLUG;
 
       if (isDossierOrEcosystemPage) {
         nextKeywords.push(

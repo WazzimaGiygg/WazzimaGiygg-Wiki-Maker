@@ -206,7 +206,9 @@ export const AdminLgpdRequestsPanel: React.FC<AdminLgpdRequestsPanelProps> = ({
         <div className="space-y-1 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-100">
             <ShieldCheck className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-            <span>LGPD Requests Queue &amp; Compliance Audit (Art. 18, Law No. 13.709/2018)</span>
+            <span>
+              Data Subject Requests Queue &amp; Compliance Audit (LGPD Art. 18 &amp; GDPR Arts. 15–21)
+            </span>
           </div>
           <p className="text-slate-600 dark:text-slate-300">
             Review data subject requests submitted through the Privacy Portal or logged by the DPO (
@@ -217,7 +219,8 @@ export const AdminLgpdRequestsPanel: React.FC<AdminLgpdRequestsPanelProps> = ({
             >
               {LEGAL_GOVERNANCE.dpoEmail}
             </a>
-            ).
+            ). Statutory response SLA: <strong>{LEGAL_GOVERNANCE.responseDeadline}</strong> (
+            {LEGAL_GOVERNANCE.supervisoryAuthorities}).
           </p>
         </div>
 

@@ -496,4 +496,5 @@ export type WorkspaceView =
   | 'create'
   | 'admin'
   | 'legal'
-  | 'ecosystem';
+  | 'ecosystem'
+  | 'comparison';

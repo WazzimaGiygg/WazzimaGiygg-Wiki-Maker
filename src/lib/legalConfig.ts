@@ -9,5 +9,12 @@ export const LEGAL_GOVERNANCE = {
   dpoEmail: 'pedrohenriquecardonaperes@gmail.com',
   lgpdLaw: 'Law No. 13.709/2018 (LGPD)',
   marcoCivilLaw: 'Law No. 12.965/2014 (Marco Civil da Internet)',
-  effectiveDate: '2026-11-20',
+  gdprLaw: 'Regulation (EU) 2016/679 (GDPR)',
+  ePrivacyLaw: 'Directive 2002/58/EC (ePrivacy)',
+  ecaLaw: 'Law No. 8.069/1990 (ECA)',
+  supervisoryAuthorities: 'ANPD (Brazil) & EU/EEA Supervisory Authorities (Art. 77 GDPR)',
+  responseDeadline: 'Up to 15 days (LGPD Art. 18/19) & max. 1 month (GDPR Art. 12(3))',
+  accessLogRetention: '6 months / 180 days confidential retention (Art. 15, Marco Civil)',
+  internationalTransferBasis: 'Standard Contractual Clauses (SCCs) & Art. 33 LGPD / Ch. V GDPR safeguards',
+  effectiveDate: '2026-12-04',
 } as const;

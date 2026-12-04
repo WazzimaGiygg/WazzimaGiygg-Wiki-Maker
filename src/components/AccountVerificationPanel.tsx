@@ -213,8 +213,8 @@ export const AccountVerificationPanel: React.FC<AccountVerificationPanelProps> =
 
           <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
             {user.emailVerified
-              ? `Address ${user.email ?? ''} is confirmed in Firebase Auth and cleared for wiki contributions.`
-              : 'Confirm your email address to unlock editing, page creation, and verification requests.'}
+              ? `Address ${user.email ?? ''} is confirmed in Firebase Auth (stored isolated per LGPD Art. 46 & GDPR Art. 25, never publicly exposed).`
+              : 'Confirm your email address under our data-minimization and accountability rule (LGPD Art. 6 / GDPR Art. 5) to unlock editing and verification requests.'}
           </p>
 
           {!user.emailVerified && (
@@ -379,9 +379,10 @@ export const AccountVerificationPanel: React.FC<AccountVerificationPanelProps> =
               Request Official or Trusted Account Verification
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Verification status and references are reviewed by wiki staff and public badge status
-              is shown on your collaborator profile. Do not submit sensitive ID documents,
-              passwords, or private personal data.
+              Per LGPD Art. 6 (III) &amp; GDPR Art. 5(1)(c) (data minimization), provide only public
+              editorial affiliation or reference URLs. Never upload government IDs, sensitive
+              documents, passwords, or private contact records; verified badge status can be erased
+              via the LGPD/GDPR portal at any time.
             </p>
           </div>
 

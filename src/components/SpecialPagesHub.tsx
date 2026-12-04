@@ -10,6 +10,7 @@ import {
   Lock,
   Palette,
   Plus,
+  Scale,
   Search,
   Shield,
   Shuffle,
@@ -57,6 +58,7 @@ interface SpecialPagesHubProps {
   onOpenPageIndex: (mode: 'index' | 'recent') => void;
   onRandomPage?: () => void;
   onOpenEcosystem?: () => void;
+  onOpenComparison?: () => void;
   onOpenAdmin?: () => void;
   onOpenLegal?: (section: 'privacy' | 'terms') => void;
   onCreatePage: (presetSlug?: string) => void;
@@ -92,6 +94,7 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
   onOpenPageIndex,
   onRandomPage,
   onOpenEcosystem,
+  onOpenComparison,
   onOpenAdmin,
   onOpenLegal,
   onCreatePage,
@@ -410,6 +413,25 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
               </button>
             )}
 
+            {onOpenComparison && (
+              <button
+                type="button"
+                onClick={onOpenComparison}
+                className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-[#0b0f17] hover:border-blue-700/60 dark:hover:border-blue-500/60 transition-colors cursor-pointer space-y-1"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    <Scale className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                    <span>Wiki vs. WMF &amp; Competitors</span>
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Statutory comparison of LGPD, Marco Civil &amp; GDPR compliance vs. Wikimedia
+                  Foundation and competing wikis.
+                </p>
+              </button>
+            )}
+
             {isAdmin && onOpenAdmin ? (
               <button
                 type="button"
@@ -440,7 +462,8 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    LGPD data protection disclosures, terms of use, and governance policies.
+                    LGPD, Marco Civil &amp; GDPR data protection disclosures, terms of use, and
+                    governance policies.
                   </p>
                 </button>
               )

@@ -112,11 +112,11 @@ export const FooterBadges: React.FC<FooterBadgesProps> = ({
         </div>
       </a>
 
-      {/* 3. LGPD & MCI Compliant */}
+      {/* 3. LGPD, MCI & GDPR Compliant */}
       <button
         type="button"
         onClick={onNavigateLegal}
-        title="Full compliance with LGPD (Law No. 13.709/2018) and Marco Civil da Internet (Law No. 12.965/2014)"
+        title="Full compliance with LGPD (Law No. 13.709/2018), Marco Civil da Internet (Law No. 12.965/2014), and EU GDPR (Reg. 2016/679)"
         className="inline-flex items-center justify-between w-[88px] h-[31px] bg-gradient-to-br from-[#062c1e] via-[#051f15] to-[#02100b] border border-emerald-500/70 hover:border-emerald-400 rounded transition p-1 shadow-xs group cursor-pointer text-left shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
       >
         <div className="w-5 h-5 rounded flex items-center justify-center bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shrink-0">

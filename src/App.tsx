@@ -64,6 +64,7 @@ import { UserEditsPanel } from './components/UserEditsPanel';
 import { VerificationBadge } from './components/VerificationBadge';
 import { WatchlistProfilePanel } from './components/WatchlistProfilePanel';
 import { WaybackBlockedScreen } from './components/WaybackBlockedScreen';
+import { WikiComparisonView } from './components/WikiComparisonView';
 import { WikiInfobox } from './components/WikiInfobox';
 import {
   fetchCurrentUserGovernance,
@@ -116,6 +117,13 @@ import {
   WIKIPEDIA_ABUSES_PAGE_TITLE,
 } from './lib/ecosystemContent';
 import { LEGAL_GOVERNANCE } from './lib/legalConfig';
+import {
+  WIKI_COMPARISON_PAGE_CATEGORY,
+  WIKI_COMPARISON_PAGE_CONTENT,
+  WIKI_COMPARISON_PAGE_SLUG,
+  WIKI_COMPARISON_PAGE_TAGS,
+  WIKI_COMPARISON_PAGE_TITLE,
+} from './lib/wikiComparisonContent';
 import {
   extractArticleReferences,
   extractToc,
@@ -237,11 +245,19 @@ function parseHashRoute(): {
   const queryString = qIdx >= 0 ? rawHashWithQuery.slice(qIdx + 1) : '';
   const queryParams = new URLSearchParams(queryString);
   const hash = rawHash.toLowerCase();
-  if (hash === 'privacy' || hash === 'lgpd') {
+  if (hash === 'privacy' || hash === 'lgpd' || hash === 'gdpr') {
     return { view: 'legal', slug: 'start', legalSection: 'privacy' };
   }
   if (hash === 'terms' || hash === 'marco-civil') {
     return { view: 'legal', slug: 'start', legalSection: 'terms' };
+  }
+  if (
+    hash === 'comparison' ||
+    hash === 'comparativo' ||
+    hash === 'diferenca-wikis' ||
+    hash === 'wiki-comparison'
+  ) {
+    return { view: 'comparison', slug: 'start' };
   }
   if (hash === 'averdade') {
     return { view: 'ecosystem', slug: 'start', ecosystemSubpage: 'dossier' };
@@ -1114,6 +1130,24 @@ function WikiWorkspace() {
         updatedAt: null,
       });
     }
+    if (pagesLoaded && !bySlug.has(WIKI_COMPARISON_PAGE_SLUG)) {
+      bySlug.set(WIKI_COMPARISON_PAGE_SLUG, {
+        slug: WIKI_COMPARISON_PAGE_SLUG,
+        title: WIKI_COMPARISON_PAGE_TITLE,
+        content: WIKI_COMPARISON_PAGE_CONTENT,
+        category: WIKI_COMPARISON_PAGE_CATEGORY,
+        tags: WIKI_COMPARISON_PAGE_TAGS,
+        visibility: 'public',
+        isLocked: false,
+        authorId: 'builtin-editorial',
+        authorName: LEGAL_GOVERNANCE.controllerName,
+        lastEditorId: 'builtin-editorial',
+        lastEditorName: LEGAL_GOVERNANCE.controllerName,
+        version: 1,
+        createdAt: null,
+        updatedAt: null,
+      });
+    }
     if (pagesLoaded && !bySlug.has(STARTER_TEMPLATE_SLUG)) {
       bySlug.set(STARTER_TEMPLATE_SLUG, {
         slug: STARTER_TEMPLATE_SLUG,
@@ -1795,6 +1829,18 @@ function WikiWorkspace() {
       window.location.hash = nextHash;
     });
   };
+
+  const navigateToComparison = React.useCallback(() => {
+    guardUnsavedLeave(() => {
+      const nextHash = '#/comparison';
+      currentRouteHashRef.current = nextHash;
+      setView('comparison');
+      setSaveError(null);
+      setConfirmDeleteOpen(false);
+      setIsPrintView(false);
+      window.location.hash = nextHash;
+    });
+  }, [guardUnsavedLeave]);
 
   const navigateToEcosystem = (subpage?: EcosystemSubpage) => {
     if (!ecosystemExt.enabled) {
@@ -3312,7 +3358,8 @@ function WikiWorkspace() {
             >
               <WifiOff className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
               <span>
-                Offline mode — Cached static assets, Google Fonts, and locally synced wiki pages remain readable.
+                Offline mode — Cached static assets and strictly essential local wiki data remain
+                readable without external trackers (LGPD · Marco Civil · ePrivacy compliant).
               </span>
             </div>
           )}
@@ -3320,13 +3367,24 @@ function WikiWorkspace() {
           {blockedRecord && (
             <div
               data-wiki-chrome="floating"
-              className="max-w-5xl mb-6 p-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/80 dark:bg-red-950/30 text-xs text-red-900 dark:text-red-200 space-y-1 print:hidden"
+              className="max-w-5xl mb-6 p-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/80 dark:bg-red-950/30 text-xs text-red-900 dark:text-red-200 space-y-1.5 print:hidden"
             >
               <div className="font-semibold">
                 Account write access suspended by wiki administration
               </div>
               <div>
                 Reason: {blockedRecord.reason} · Moderator: {blockedRecord.blockedByName}
+              </div>
+              <div className="text-[11px] text-red-800/90 dark:text-red-200/85">
+                Under Marco Civil da Internet (Arts. 19 &amp; 21), LGPD Art. 18, and GDPR Art. 22
+                human-review rights, you may appeal or exercise data rights via{' '}
+                <a
+                  href={`mailto:${LEGAL_GOVERNANCE.dpoEmail}`}
+                  className="font-mono underline underline-offset-2"
+                >
+                  {LEGAL_GOVERNANCE.dpoEmail}
+                </a>{' '}
+                (SLA: {LEGAL_GOVERNANCE.responseDeadline}).
               </div>
             </div>
           )}
@@ -3392,11 +3450,12 @@ function WikiWorkspace() {
                 <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
                   <div className="font-semibold">
-                    Email confirmation required for wiki contributions
+                    Email verification required for wiki contributions (LGPD Art. 6 &amp; GDPR Art. 5)
                   </div>
                   <div className="text-amber-900/90 dark:text-amber-200/80">
-                    Your account ({user.email || 'signed-in user'}) is currently read-only until
-                    your email address is verified.
+                    Your account ({user.email || 'signed-in user'}) remains read-only until verified.
+                    Your email is stored privately in isolated access paths and is never published
+                    on wiki pages or diffs (zero public IP exposure).
                   </div>
                 </div>
               </div>
@@ -3501,6 +3560,7 @@ function WikiWorkspace() {
                 subpage={ecosystemSubpage}
                 onChangeSubpage={navigateToEcosystem}
                 onSelectPage={navigateToPage}
+                onOpenComparison={navigateToComparison}
                 externalLinkPrefix={externalLinkConfig.prefix}
                 encodeExternalLinkTarget={externalLinkConfig.encodeTargetUrl}
               />
@@ -3517,7 +3577,21 @@ function WikiWorkspace() {
                 userPages={allPages.filter((p) => user && p.authorId === user.uid)}
                 onSwitchSection={navigateToLegal}
                 onSelectPage={navigateToPage}
+                onOpenComparison={navigateToComparison}
                 onSignIn={() => void handleSignIn()}
+              />
+            </div>
+          ) : view === 'comparison' ? (
+            <div
+              data-wiki-surface="panel"
+              className="max-w-5xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8"
+            >
+              <WikiComparisonView
+                siteTitle={siteTitle}
+                externalLinkPrefix={externalLinkConfig.prefix}
+                encodeExternalLinkTarget={externalLinkConfig.encodeTargetUrl}
+                onSelectPage={navigateToPage}
+                onOpenLegal={navigateToLegal}
               />
             </div>
           ) : view === 'admin' ? (
@@ -3749,6 +3823,7 @@ function WikiWorkspace() {
                     ? () => navigateToEcosystem()
                     : undefined
                 }
+                onOpenComparison={navigateToComparison}
                 onOpenAdmin={isAdmin ? navigateToAdmin : undefined}
                 onOpenLegal={navigateToLegal}
                 onCreatePage={(presetSlug) => navigateToCreate(presetSlug ?? '')}
@@ -5086,8 +5161,9 @@ function WikiWorkspace() {
                 >
                   CC BY-SA 4.0
                 </a>{' '}
-                &amp; GNU GPL v2+ · Aligned with {LEGAL_GOVERNANCE.lgpdLaw} &amp;{' '}
-                {LEGAL_GOVERNANCE.marcoCivilLaw}
+                &amp; GNU GPL v2+ · Compliant with {LEGAL_GOVERNANCE.lgpdLaw},{' '}
+                {LEGAL_GOVERNANCE.marcoCivilLaw}, {LEGAL_GOVERNANCE.gdprLaw} &amp;{' '}
+                {LEGAL_GOVERNANCE.ePrivacyLaw}
               </div>
               <div>
                 Controller &amp; DPO (PDO):{' '}
@@ -5148,6 +5224,16 @@ function WikiWorkspace() {
                 </a>
               )}
               <a
+                href="#/comparison"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToComparison();
+                }}
+                className="hover:text-slate-900 dark:hover:text-slate-100 underline underline-offset-4 whitespace-nowrap font-medium text-blue-700 dark:text-blue-400"
+              >
+                Wiki vs. WMF &amp; Competitors
+              </a>
+              <a
                 href={`#/page/${DOSSIER_PAGE_SLUG}`}
                 onClick={(e) => {
                   e.preventDefault();
@@ -5165,7 +5251,7 @@ function WikiWorkspace() {
                 }}
                 className="hover:text-slate-900 dark:hover:text-slate-100 underline underline-offset-4 whitespace-nowrap"
               >
-                Privacy &amp; LGPD
+                Privacy, LGPD &amp; GDPR
               </a>
               <a
                 href="#/terms"
@@ -5285,7 +5371,10 @@ function WikiWorkspace() {
         <ShortcutsModal isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       )}
       {privacyBannerExt.enabled && (
-        <PrivacyNoticeBanner onOpenPrivacy={() => navigateToLegal('privacy')} />
+        <PrivacyNoticeBanner
+          onOpenPrivacy={() => navigateToLegal('privacy')}
+          onOpenComparison={navigateToComparison}
+        />
       )}
 
       {backToTopExt.enabled && showBackToTop && (

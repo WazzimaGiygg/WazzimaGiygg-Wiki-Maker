@@ -32,6 +32,7 @@ interface EcosystemProductsViewProps {
   subpage: EcosystemSubpage;
   onChangeSubpage: (subpage: EcosystemSubpage) => void;
   onSelectPage: (slug: string) => void;
+  onOpenComparison?: () => void;
   externalLinkPrefix?: string;
   encodeExternalLinkTarget?: boolean;
 }
@@ -162,6 +163,7 @@ export const EcosystemProductsView: React.FC<EcosystemProductsViewProps> = ({
   subpage,
   onChangeSubpage,
   onSelectPage,
+  onOpenComparison,
   externalLinkPrefix = DEFAULT_EXTERNAL_LINK_PREFIX,
   encodeExternalLinkTarget = false,
 }) => {
@@ -307,6 +309,17 @@ export const EcosystemProductsView: React.FC<EcosystemProductsViewProps> = ({
             <FileText className="w-3.5 h-3.5" />
             <span>Read Ecosystem Wiki Article</span>
           </button>
+          {onOpenComparison && (
+            <button
+              type="button"
+              onClick={onOpenComparison}
+              data-wiki-surface="inset"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Scale className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+              <span>Wiki vs. WMF &amp; Competitors</span>
+            </button>
+          )}
           <a
             href={formatExternalUrl(WIKIPEDIA_DOSSIER_URL)}
             target="_blank"
