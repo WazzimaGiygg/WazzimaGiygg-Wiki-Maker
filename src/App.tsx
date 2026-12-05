@@ -5179,7 +5179,11 @@ function WikiWorkspace() {
                 </a>
               </div>
               <p className="pt-0.5 text-slate-600 dark:text-slate-300 leading-relaxed">
-                This site belongs to the{' '}
+                This Wiki-site is a project of the{' '}
+                <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                  WazzimaGiygg
+                </strong>{' '}
+                ecosystem,{' '}
                 <a
                   href={applyExternalLinkPrefix(
                     LEGAL_GOVERNANCE.ecosystemUrl,
@@ -5192,8 +5196,8 @@ function WikiWorkspace() {
                   className="font-medium text-blue-700 dark:text-blue-400 hover:underline"
                 >
                   {LEGAL_GOVERNANCE.ecosystemDomain}
-                </a>{' '}
-                ecosystem, a <strong className="font-semibold text-slate-800 dark:text-slate-100">WazzimaGiygg</strong> project. Discover the truth about Wikipedia controversies at:{' '}
+                </a>
+                . Don&apos;t play fool, Chronus! Discover the truth about Wikipedia controversies at:{' '}
                 <a
                   href={applyExternalLinkPrefix(
                     LEGAL_GOVERNANCE.truthPortalUrl,
