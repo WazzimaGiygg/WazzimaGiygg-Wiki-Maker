@@ -180,8 +180,31 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
     seoKeywords: ['Jornal WazzimaGiygg', 'jornal.wazzimagiygg.com', 'digital governance news'],
   },
   {
-    id: 'wikimetrosp',
+    id: 'cientifico',
     index: '10',
+    group: 'platform',
+    name: 'Portal Científico WazzimaGiygg',
+    domain: 'cientifico.wazzimagiygg.com',
+    url: 'https://cientifico.wazzimagiygg.com/',
+    role: 'Scientific Research & Open Science',
+    categoryLabel: 'Scientific Portal',
+    description:
+      'Scientific research portal of the WazzimaGiygg ecosystem dedicated to technical papers, interdisciplinary studies, open science publications, and structured methodological documentation.',
+    highlights: [
+      'Open-access scientific articles, technical studies, and formal investigations',
+      'Direct integration with the wazzimagiygg.com knowledge and documentation network',
+      'Supports verifiable citations across WikiWazzimaGiygg, Jornal, and WazzimaGiygg Maker',
+    ],
+    seoKeywords: [
+      'Portal Científico WazzimaGiygg',
+      'cientifico.wazzimagiygg.com',
+      'WazzimaGiygg scientific portal',
+      'open science',
+    ],
+  },
+  {
+    id: 'wikimetrosp',
+    index: '11',
     group: 'community',
     name: 'Wiki Metrô SP (Miraheze)',
     domain: 'wikimetrosp.miraheze.org',
@@ -199,7 +222,7 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
   },
   {
     id: 'github-org',
-    index: '11',
+    index: '12',
     group: 'community',
     name: 'GitHub — WazzimaGiygg',
     domain: 'github.com/WazzimaGiygg',
@@ -217,7 +240,7 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
   },
   {
     id: 'steam',
-    index: '12',
+    index: '13',
     group: 'community',
     name: 'Steam — WazzimaGiygg',
     domain: 'steamcommunity.com/id/wazzimagiygg',
@@ -235,7 +258,7 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
   },
   {
     id: 'youtube-wazzimagiygg',
-    index: '13',
+    index: '14',
     group: 'community',
     name: 'YouTube — @wazzimagiygg',
     domain: 'youtube.com/@wazzimagiygg',
@@ -253,7 +276,7 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
   },
   {
     id: 'youtube-inevitablekube',
-    index: '14',
+    index: '15',
     group: 'community',
     name: 'YouTube — @inevitablekube',
     domain: 'youtube.com/@inevitablekube',
@@ -271,7 +294,7 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
   },
   {
     id: 'deviantart',
-    index: '15',
+    index: '16',
     group: 'community',
     name: 'DeviantArt Gallery',
     domain: 'deviantart.com/wazzimagiygg1989/gallery',
@@ -289,7 +312,7 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
   },
   {
     id: 'vkvideo',
-    index: '16',
+    index: '17',
     group: 'community',
     name: 'VK Video',
     domain: 'm.vkvideo.ru/video550956912_456239020',
@@ -400,7 +423,7 @@ export const ECOSYSTEM_FAQ_ITEMS: EcosystemFaqItem[] = [
   {
     question: 'What services are part of the WazzimaGiygg Ecosystem?',
     answer:
-      'The WazzimaGiygg network includes WikiZero (wikizero.wazzimagiygg.com), WikiMinimo (wikiminimo.wazzimagiygg.com), WikiWazzimaGiygg (wikiwazzimagiygg.com), NotMediaWiki (notmediawiki.wazzimagiygg.com and NotMediaWiki Beta on GitHub), WazzimaGiygg Maker (wikimaker.wazzimagiygg.com), WazzimaGiygg Core (core.wazzimagiygg.com), WazzimaGiygg Portal (wazzimagiygg.com), Jornal WazzimaGiygg (jornal.wazzimagiygg.com), Wiki Metrô SP (wikimetrosp.miraheze.org), and official GitHub, Steam, YouTube, DeviantArt, and VK Video channels.',
+      'The WazzimaGiygg network includes WikiZero (wikizero.wazzimagiygg.com), WikiMinimo (wikiminimo.wazzimagiygg.com), WikiWazzimaGiygg (wikiwazzimagiygg.com), NotMediaWiki (notmediawiki.wazzimagiygg.com and NotMediaWiki Beta on GitHub), WazzimaGiygg Maker (wikimaker.wazzimagiygg.com), WazzimaGiygg Core (core.wazzimagiygg.com), WazzimaGiygg Portal (wazzimagiygg.com), Jornal WazzimaGiygg (jornal.wazzimagiygg.com), Portal Científico WazzimaGiygg (cientifico.wazzimagiygg.com), Wiki Metrô SP (wikimetrosp.miraheze.org), and official GitHub, Steam, YouTube, DeviantArt, and VK Video channels.',
   },
   {
     question: 'What is the A Verdade dossier against Wikipedia and the Wikimedia Foundation?',
@@ -433,12 +456,13 @@ NotMediaWiki: [notmediawiki.wazzimagiygg.com](https://notmediawiki.wazzimagiygg.
 WazzimaGiygg Maker: [wikimaker.wazzimagiygg.com](https://wikimaker.wazzimagiygg.com/)
 Core: [core.wazzimagiygg.com](https://core.wazzimagiygg.com/)
 Jornal: [jornal.wazzimagiygg.com](https://jornal.wazzimagiygg.com/)
+Portal Científico: [cientifico.wazzimagiygg.com](https://cientifico.wazzimagiygg.com/)
 Wiki Metrô SP: [wikimetrosp.miraheze.org](https://wikimetrosp.miraheze.org/)
 GitHub: [github.com/WazzimaGiygg](https://github.com/WazzimaGiygg)
 A Verdade Dossier: [wazzimagiygg.com/averdade](https://wazzimagiygg.com/averdade/)
 :::
 
-**WazzimaGiygg Maker** belongs to the **wazzimagiygg.com** ecosystem, an independent network of digital platforms, alternative wiki engines, open-source repositories, journalism outlets, community channels, and public research into Wikipedia and Wikimedia Foundation (WMF) governance.
+**WazzimaGiygg Maker** belongs to the **wazzimagiygg.com** ecosystem, an independent network of digital platforms, alternative wiki engines, open-source repositories, journalism outlets, scientific research portals, community channels, and public research into Wikipedia and Wikimedia Foundation (WMF) governance.
 
 ## Official Ecosystem Platforms & Infrastructure
 
@@ -453,18 +477,19 @@ A Verdade Dossier: [wazzimagiygg.com/averdade](https://wazzimagiygg.com/averdade
 | 07 | **WazzimaGiygg Core** | [https://core.wazzimagiygg.com/](https://core.wazzimagiygg.com/) | Technical infrastructure core and shared services powering the ecosystem |
 | 08 | **WazzimaGiygg Portal** | [https://wazzimagiygg.com/](https://wazzimagiygg.com/) | Official central portal connecting all WazzimaGiygg projects |
 | 09 | **Jornal WazzimaGiygg** | [https://jornal.wazzimagiygg.com/](https://jornal.wazzimagiygg.com/) | Independent journalism portal for reporting, analysis, and investigations |
+| 10 | **Portal Científico WazzimaGiygg** | [https://cientifico.wazzimagiygg.com/](https://cientifico.wazzimagiygg.com/) | Scientific research portal publishing technical papers, open science studies, and citations |
 
 ## Community Wikis, Code & Media Channels
 
 | # | Channel / Node | Official URL | Focus |
 | --- | --- | --- | --- |
-| 10 | **Wiki Metrô SP (Miraheze)** | [https://wikimetrosp.miraheze.org/](https://wikimetrosp.miraheze.org/) | Collaborative encyclopedia documenting the São Paulo Metro network |
-| 11 | **GitHub — WazzimaGiygg** | [https://github.com/WazzimaGiygg](https://github.com/WazzimaGiygg) | Official GitHub organization hosting WazzimaGiygg repositories |
-| 12 | **Steam — WazzimaGiygg** | [https://steamcommunity.com/id/wazzimagiygg](https://steamcommunity.com/id/wazzimagiygg) | Official Steam community profile |
-| 13 | **YouTube — @wazzimagiygg** | [https://www.youtube.com/@wazzimagiygg](https://www.youtube.com/@wazzimagiygg) | Primary YouTube channel for WazzimaGiygg videos |
-| 14 | **YouTube — @inevitablekube** | [https://www.youtube.com/@inevitablekube](https://www.youtube.com/@inevitablekube) | Associated YouTube channel for multimedia releases |
-| 15 | **DeviantArt Gallery** | [https://www.deviantart.com/wazzimagiygg1989/gallery](https://www.deviantart.com/wazzimagiygg1989/gallery) | Visual artwork and gallery hosted on DeviantArt |
-| 16 | **VK Video** | [https://m.vkvideo.ru/video550956912_456239020](https://m.vkvideo.ru/video550956912_456239020) | Archived external video mirror on VK Video |
+| 11 | **Wiki Metrô SP (Miraheze)** | [https://wikimetrosp.miraheze.org/](https://wikimetrosp.miraheze.org/) | Collaborative encyclopedia documenting the São Paulo Metro network |
+| 12 | **GitHub — WazzimaGiygg** | [https://github.com/WazzimaGiygg](https://github.com/WazzimaGiygg) | Official GitHub organization hosting WazzimaGiygg repositories |
+| 13 | **Steam — WazzimaGiygg** | [https://steamcommunity.com/id/wazzimagiygg](https://steamcommunity.com/id/wazzimagiygg) | Official Steam community profile |
+| 14 | **YouTube — @wazzimagiygg** | [https://www.youtube.com/@wazzimagiygg](https://www.youtube.com/@wazzimagiygg) | Primary YouTube channel for WazzimaGiygg videos |
+| 15 | **YouTube — @inevitablekube** | [https://www.youtube.com/@inevitablekube](https://www.youtube.com/@inevitablekube) | Associated YouTube channel for multimedia releases |
+| 16 | **DeviantArt Gallery** | [https://www.deviantart.com/wazzimagiygg1989/gallery](https://www.deviantart.com/wazzimagiygg1989/gallery) | Visual artwork and gallery hosted on DeviantArt |
+| 17 | **VK Video** | [https://m.vkvideo.ru/video550956912_456239020](https://m.vkvideo.ru/video550956912_456239020) | Archived external video mirror on VK Video |
 
 ## Dossier Against Wikipedia, Wikimedia Foundation & Investigated Administrators
 
@@ -539,6 +564,7 @@ The findings gathered at [https://wazzimagiygg.com/averdade/](https://wazzimagiy
 - [WazzimaGiygg Core](https://core.wazzimagiygg.com/)
 - [WazzimaGiygg Portal](https://wazzimagiygg.com/)
 - [Jornal WazzimaGiygg](https://jornal.wazzimagiygg.com/)
+- [Portal Científico WazzimaGiygg](https://cientifico.wazzimagiygg.com/)
 - [Wiki Metrô SP (Miraheze)](https://wikimetrosp.miraheze.org/)
 
 To examine the full accounts, screenshots, and supporting evidence published directly by the research team, visit: **[https://wazzimagiygg.com/averdade/](https://wazzimagiygg.com/averdade/)**.`;

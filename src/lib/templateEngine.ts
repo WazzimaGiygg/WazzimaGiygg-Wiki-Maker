@@ -16107,7 +16107,7 @@ function resolveBuiltinTemplate(
       variant: 'ecosystem',
       kicker: 'Template · WazzimaGiygg Ecosystem',
       title: 'Part of the wazzimagiygg.com Project Network',
-      body: 'Explore [WikiZero](https://wikizero.wazzimagiygg.com/), [WikiMinimo](https://wikiminimo.wazzimagiygg.com/), [NotMediaWiki](https://notmediawiki.wazzimagiygg.com/), [WikiWazzimaGiygg](https://wikiwazzimagiygg.com/), [Jornal](https://jornal.wazzimagiygg.com/), [Core](https://core.wazzimagiygg.com/), and the Wikipedia dossier at [wazzimagiygg.com/averdade/](https://wazzimagiygg.com/averdade/).',
+      body: 'Explore [WikiZero](https://wikizero.wazzimagiygg.com/), [WikiMinimo](https://wikiminimo.wazzimagiygg.com/), [NotMediaWiki](https://notmediawiki.wazzimagiygg.com/), [WikiWazzimaGiygg](https://wikiwazzimagiygg.com/), [Jornal](https://jornal.wazzimagiygg.com/), [Portal Científico](https://cientifico.wazzimagiygg.com/), [Core](https://core.wazzimagiygg.com/), and the Wikipedia dossier at [wazzimagiygg.com/averdade/](https://wazzimagiygg.com/averdade/).',
       meta: 'Internal dossiers: [[ecossistema-wazzimagiygg|Ecosystem Products]] · [[dossie-wikipedia-abusos|Wikipedia Abuses Dossier]]',
     });
   }

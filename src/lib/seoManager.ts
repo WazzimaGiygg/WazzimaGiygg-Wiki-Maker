@@ -121,6 +121,8 @@ export function applyDynamicSeo({
     'NotMediaWiki',
     'WikiWazzimaGiygg',
     'Jornal WazzimaGiygg',
+    'Portal Científico WazzimaGiygg',
+    'cientifico.wazzimagiygg.com',
     'WazzimaGiygg Core',
     'Wiki Metrô SP',
     'wazzimagiygg.com',
@@ -243,9 +245,9 @@ export function applyDynamicSeo({
     let subpageLabel = 'Ecosystem Overview';
     if (ecosystemSubpage === 'services') {
       subpageLabel = 'WazzimaGiygg Services';
-      nextTitle = `WazzimaGiygg Services — WikiZero, WikiMinimo, NotMediaWiki, WikiWazzimaGiygg, Jornal & Core | ${siteTitle}`;
+      nextTitle = `WazzimaGiygg Services — WikiZero, WikiMinimo, NotMediaWiki, WikiWazzimaGiygg, Jornal, Portal Científico & Core | ${siteTitle}`;
       nextDesc =
-        'Explore every service and channel in the WazzimaGiygg ecosystem: WikiZero, WikiMinimo, WikiWazzimaGiygg, NotMediaWiki, WazzimaGiygg Maker, Core, Portal, Jornal, Wiki Metrô SP, GitHub, Steam, YouTube, DeviantArt, and VK Video.';
+        'Explore every service and channel in the WazzimaGiygg ecosystem: WikiZero, WikiMinimo, WikiWazzimaGiygg, NotMediaWiki, WazzimaGiygg Maker, Core, Portal, Jornal, Portal Científico, Wiki Metrô SP, GitHub, Steam, YouTube, DeviantArt, and VK Video.';
       nextKeywords = [
         ...baseKeywords,
         'WazzimaGiygg Services',

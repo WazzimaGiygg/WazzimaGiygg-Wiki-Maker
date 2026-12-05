@@ -53,7 +53,7 @@ const SUBPAGE_TABS: {
     id: 'services',
     label: 'WazzimaGiygg Services',
     href: '#/ecosystem/services',
-    shortDesc: '16 Platforms & Links',
+    shortDesc: `${WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS.length} Platforms & Links`,
   },
   {
     id: 'dossier',
@@ -91,8 +91,8 @@ function getSubpageHeadingMeta(
             <strong>NotMediaWiki</strong> (and <strong>Beta</strong> on GitHub),{' '}
             <strong>{siteTitle}</strong>, <strong>WazzimaGiygg Core</strong>,{' '}
             <strong>WazzimaGiygg Portal</strong>, <strong>Jornal WazzimaGiygg</strong>,{' '}
-            <strong>Wiki Metrô SP</strong>, and official GitHub, Steam, YouTube, DeviantArt, and
-            VK Video channels.
+            <strong>Portal Científico</strong>, <strong>Wiki Metrô SP</strong>, and official
+            GitHub, Steam, YouTube, DeviantArt, and VK Video channels.
           </>
         ),
       };
