@@ -120,6 +120,7 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
   const [topicFilter, setTopicFilter] = React.useState<FeedTopicFilter>('all');
   const [feedSearch, setFeedSearch] = React.useState('');
   const [selectedFeedUrls, setSelectedFeedUrls] = React.useState<Set<string>>(() => new Set());
+  const selectAllCheckboxRef = React.useRef<HTMLInputElement | null>(null);
   const [importingFeedUrl, setImportingFeedUrl] = React.useState<string | null>(null);
 
   // Batch import state
@@ -175,7 +176,13 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
           throw new Error(data.error || 'Failed to load popular English articles.');
         }
         const cleanItems = (data.items || []).filter((item) => !isBlockedWikipediaUrl(item.url));
+        const cleanUrlSet = new Set(cleanItems.map((item) => item.url));
         setFeedItems(cleanItems);
+        setSelectedFeedUrls((prev) => {
+          if (prev.size === 0) return prev;
+          const pruned = new Set(Array.from(prev).filter((url) => cleanUrlSet.has(url)));
+          return pruned.size === prev.size ? prev : pruned;
+        });
         setFeedFetchedAt(data.fetchedAt || '');
       } catch (err) {
         setFeedError(
@@ -470,6 +477,38 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
       );
     });
   }, [feedItems, topicFilter, feedSearch]);
+
+  const selectedVisibleCount = React.useMemo(
+    () => filteredFeedItems.filter((item) => selectedFeedUrls.has(item.url)).length,
+    [filteredFeedItems, selectedFeedUrls]
+  );
+  const allVisibleSelected =
+    filteredFeedItems.length > 0 && selectedVisibleCount === filteredFeedItems.length;
+  const someVisibleSelected = selectedVisibleCount > 0 && !allVisibleSelected;
+
+  React.useEffect(() => {
+    if (selectAllCheckboxRef.current) {
+      selectAllCheckboxRef.current.indeterminate = someVisibleSelected;
+    }
+  }, [someVisibleSelected]);
+
+  const handleToggleSelectAllVisible = () => {
+    if (filteredFeedItems.length === 0 || batchRunning) return;
+    setSelectedFeedUrls((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        filteredFeedItems.forEach((item) => next.delete(item.url));
+      } else {
+        filteredFeedItems.forEach((item) => next.add(item.url));
+      }
+      return next;
+    });
+  };
+
+  const handleClearAllSelection = () => {
+    if (batchRunning) return;
+    setSelectedFeedUrls(new Set());
+  };
 
   const inputLooksWikipedia = isBlockedWikipediaUrl(urlInput);
   const normalizedDraftSlug = normalizeImporterSlug(draftSlug);
@@ -932,12 +971,28 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {filteredFeedItems.length > 0 && (
+              <button
+                type="button"
+                disabled={batchRunning}
+                onClick={handleToggleSelectAllVisible}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 tabular-nums"
+              >
+                <Check className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                <span>
+                  {allVisibleSelected
+                    ? `Deselect all (${filteredFeedItems.length})`
+                    : `Select all (${filteredFeedItems.length})`}
+                </span>
+              </button>
+            )}
+
             {selectedFeedUrls.size > 0 && (
               <button
                 type="button"
                 disabled={!canAccessImporter || batchRunning}
                 onClick={() => void handleBatchImportSelected()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed tabular-nums"
               >
                 {batchRunning ? (
                   <>
@@ -1074,7 +1129,47 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
             No trending English articles match your active filter.
           </div>
         ) : (
-          <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0b0f17]">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0b0f17] overflow-hidden">
+            <div className="px-4 sm:px-5 py-3 bg-slate-50/80 dark:bg-[#0f1623] flex flex-wrap items-center justify-between gap-3">
+              <label className="inline-flex items-center gap-3 text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none">
+                <input
+                  ref={selectAllCheckboxRef}
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  disabled={batchRunning || filteredFeedItems.length === 0}
+                  onChange={handleToggleSelectAllVisible}
+                  aria-label="Select all visible English articles for batch import"
+                  className="rounded border-slate-300 dark:border-slate-700 text-blue-700 focus:ring-blue-600 cursor-pointer shrink-0 disabled:opacity-50"
+                />
+                <span className="tabular-nums">
+                  {allVisibleSelected
+                    ? `All ${filteredFeedItems.length} visible articles selected`
+                    : `Select all (${filteredFeedItems.length})`}
+                </span>
+              </label>
+
+              <div className="flex items-center gap-3">
+                {selectedFeedUrls.size > 0 ? (
+                  <>
+                    <span className="text-xs font-mono text-slate-600 dark:text-slate-400 tabular-nums">
+                      {selectedFeedUrls.size} selected
+                    </span>
+                    <button
+                      type="button"
+                      disabled={batchRunning}
+                      onClick={handleClearAllSelection}
+                      className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white underline underline-offset-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      Clear selection
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                    {filteredFeedItems.length} article{filteredFeedItems.length === 1 ? '' : 's'}
+                  </span>
+                )}
+              </div>
+            </div>
             {filteredFeedItems.map((item) => {
               const isSelected = selectedFeedUrls.has(item.url);
               const isLoadingThis = importingFeedUrl === item.url;

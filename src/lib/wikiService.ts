@@ -346,9 +346,17 @@ export interface SyncUserResult {
   isNewUser: boolean;
 }
 
+function sanitizeCollaboratorPhotoUrl(rawUrl: string | null | undefined): string {
+  const trimmed = (rawUrl ?? '').trim();
+  if (!trimmed || !/^https?:\/\/.+$/i.test(trimmed)) {
+    return '';
+  }
+  return trimmed.slice(0, VALIDATION_LIMITS.PHOTO_URL_MAX_LENGTH);
+}
+
 export async function syncUserDocuments(user: User): Promise<SyncUserResult> {
   const displayName = getUserDisplayName(user);
-  const photoURL = (user.photoURL ?? '').slice(0, VALIDATION_LIMITS.PHOTO_URL_MAX_LENGTH);
+  const photoURL = sanitizeCollaboratorPhotoUrl(user.photoURL);
   const collabPath = `collaborators/${user.uid}`;
   const collabRef = doc(db, 'collaborators', user.uid);
 
@@ -699,6 +707,50 @@ export interface SavePageInput {
   certification?: PageCertificationInput;
 }
 
+async function ensureCollaboratorProfileExists(user: User): Promise<void> {
+  const collabPath = `collaborators/${user.uid}`;
+  const collabRef = doc(db, 'collaborators', user.uid);
+
+  let snap;
+  try {
+    snap = await getDoc(collabRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, collabPath);
+  }
+
+  if (snap.exists()) {
+    return;
+  }
+
+  try {
+    await syncUserDocuments(user);
+    const syncedSnap = await getDoc(collabRef);
+    if (syncedSnap.exists()) {
+      return;
+    }
+  } catch (syncError) {
+    console.warn('Could not complete full collaborator sync before page write, falling back to minimal profile:', syncError);
+  }
+
+  const displayName = getUserDisplayName(user);
+  const photoURL = sanitizeCollaboratorPhotoUrl(user.photoURL);
+  const { personalPageSlug, discussionPageSlug } = buildPersonalSlugs(displayName, user.uid);
+
+  try {
+    await setDoc(collabRef, {
+      uid: user.uid,
+      displayName,
+      photoURL,
+      personalPageSlug,
+      discussionPageSlug,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, collabPath);
+  }
+}
+
 export async function createWikiPage(input: SavePageInput, user: User): Promise<string> {
   const slug = toWikiSlug(input.slug);
   if (!isValidWikiSlug(slug)) {
@@ -771,6 +823,8 @@ export async function createWikiPage(input: SavePageInput, user: User): Promise<
       'Only verified Bureaucrats may publish Certified Articles or English imports.'
     );
   }
+
+  await ensureCollaboratorProfileExists(user);
 
   const batch = writeBatch(db);
   batch.set(pageRef, {
@@ -866,6 +920,8 @@ export async function updateWikiPage(
   const summary =
     sanitizeString(input.summary, VALIDATION_LIMITS.SUMMARY_MAX_LENGTH) ||
     `Revision v${nextVersion}`;
+
+  await ensureCollaboratorProfileExists(user);
 
   const pagePath = `pages/${existing.slug}`;
   const pageRef = doc(db, 'pages', existing.slug);
@@ -1662,6 +1718,7 @@ Return to [[start|Home]] or check the [[markdown-guide|Markdown Guide]].`,
 
   if (createdCount > 0) {
     try {
+      await ensureCollaboratorProfileExists(user);
       await batch.commit();
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'pages');
@@ -1736,6 +1793,7 @@ export async function ensureDossierArticlePublished(user: User): Promise<void> {
   ];
 
   try {
+    await ensureCollaboratorProfileExists(user);
     const authorName = getUserDisplayName(user);
     const batch = writeBatch(db);
     let pendingWrites = 0;
