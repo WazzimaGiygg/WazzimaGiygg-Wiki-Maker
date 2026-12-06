@@ -5,6 +5,7 @@ import {
   Compass,
   FileText,
   FolderTree,
+  Globe,
   Layers,
   List,
   Lock,
@@ -61,6 +62,7 @@ interface SpecialPagesHubProps {
   onOpenComparison?: () => void;
   onOpenAdmin?: () => void;
   onOpenLegal?: (section: 'privacy' | 'terms') => void;
+  onOpenImport?: () => void;
   onCreatePage: (presetSlug?: string) => void;
   onSignIn?: () => void;
   onNotify?: (notice: {
@@ -97,6 +99,7 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
   onOpenComparison,
   onOpenAdmin,
   onOpenLegal,
+  onOpenImport,
   onCreatePage,
   onSignIn,
   onNotify,
@@ -191,6 +194,17 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
             >
               <Shuffle className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
               <span>Random Article</span>
+            </button>
+          )}
+
+          {onOpenImport && (
+            <button
+              type="button"
+              onClick={onOpenImport}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+              <span>Import English Articles</span>
             </button>
           )}
 
@@ -428,6 +442,24 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
                 <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                   Statutory comparison of LGPD, Marco Civil &amp; GDPR compliance vs. Wikimedia
                   Foundation and competing wikis.
+                </p>
+              </button>
+            )}
+
+            {onOpenImport && (
+              <button
+                type="button"
+                onClick={onOpenImport}
+                className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-[#0b0f17] hover:border-blue-700/60 dark:hover:border-blue-500/60 transition-colors cursor-pointer space-y-1"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    <Globe className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                    <span>Import English Articles</span>
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Import top English articles across the web into Wiki Markdown with sources (Wikipedia excluded).
                 </p>
               </button>
             )}

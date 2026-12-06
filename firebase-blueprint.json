@@ -93,6 +93,39 @@
           "type": "string",
           "format": "date-time",
           "description": "Server timestamp of the latest revision."
+        },
+        "isCertified": {
+          "type": "boolean",
+          "description": "True when the article has been certified by a Bureaucrat (mandatory for all imported English articles)."
+        },
+        "certificationLevel": {
+          "type": "string",
+          "enum": ["imported-certified", "bureaucrat-certified"],
+          "description": "Certification classification assigned by the certifying Bureaucrat."
+        },
+        "certifiedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the Bureaucrat who certified this article."
+        },
+        "certifiedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the Bureaucrat who certified this article."
+        },
+        "certifiedSourceUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Verified non-Wikipedia HTTPS origin URL for certified imported articles."
+        },
+        "certifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when Bureaucrat certification was applied."
         }
       },
       "required": [

@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { type PageVisibility, VALIDATION_LIMITS } from '../types/wiki';
+import { isBlockedWikipediaUrl } from './articleImporter';
 import {
   getCategorySlugFromPage,
   hasCategoryCodeTagInMarkdown,
@@ -60,6 +61,12 @@ export interface ParsedWikiPageImportItem {
   visibility: PageVisibility;
   isLocked: boolean;
   headerImageUrl?: string;
+  isCertified?: boolean;
+  certificationLevel?: 'imported-certified' | 'bureaucrat-certified';
+  certifiedBy?: string;
+  certifiedByName?: string;
+  certifiedSourceUrl?: string;
+  certifiedAt?: Timestamp;
   authorId: string;
   authorName: string;
   lastEditorId: string;
@@ -299,6 +306,52 @@ function normalizePageRecord(
   const createdAt = reviveTimestamp(data.createdAt);
   const updatedAt = data.updatedAt ? reviveTimestamp(data.updatedAt) : createdAt;
 
+  let certFields: Partial<
+    Pick<
+      ParsedWikiPageImportItem,
+      | 'isCertified'
+      | 'certificationLevel'
+      | 'certifiedBy'
+      | 'certifiedByName'
+      | 'certifiedSourceUrl'
+      | 'certifiedAt'
+    >
+  > = {};
+  if (data.isCertified === true) {
+    const level =
+      data.certificationLevel === 'imported-certified' ||
+      data.certificationLevel === 'bureaucrat-certified'
+        ? data.certificationLevel
+        : 'bureaucrat-certified';
+    const rawSourceUrl =
+      typeof data.certifiedSourceUrl === 'string' ? data.certifiedSourceUrl.trim() : '';
+    const validSourceUrl =
+      rawSourceUrl &&
+      rawSourceUrl.length >= 8 &&
+      rawSourceUrl.length <= VALIDATION_LIMITS.CERTIFICATION_SOURCE_URL_MAX_LENGTH &&
+      /^https?:\/\/.+$/i.test(rawSourceUrl) &&
+      !isBlockedWikipediaUrl(rawSourceUrl)
+        ? rawSourceUrl
+        : '';
+
+    if (level === 'imported-certified' && !validSourceUrl) {
+      warnings.push('Ignored incomplete imported-certified metadata (missing valid non-Wikipedia source URL).');
+    } else {
+      const certifiedBy = isValidFirestoreId(data.certifiedBy) ? data.certifiedBy : authorId;
+      const certifiedByName =
+        clampString(data.certifiedByName, VALIDATION_LIMITS.AUTHOR_NAME_MAX_LENGTH) || authorName;
+      const certifiedAt = data.certifiedAt ? reviveTimestamp(data.certifiedAt) : updatedAt;
+      certFields = {
+        isCertified: true,
+        certificationLevel: level,
+        certifiedBy,
+        certifiedByName,
+        ...(validSourceUrl ? { certifiedSourceUrl: validSourceUrl } : {}),
+        certifiedAt,
+      };
+    }
+  }
+
   return {
     item: {
       slug: rawSlug,
@@ -310,6 +363,7 @@ function normalizePageRecord(
       visibility,
       isLocked,
       ...(headerImageUrl !== undefined ? { headerImageUrl } : {}),
+      ...certFields,
       authorId,
       authorName,
       lastEditorId,
@@ -751,18 +805,35 @@ export async function bulkRestoreWikiPages(input: {
       }
 
       if (isBureaucrat) {
+        const hasCert = Boolean(page.isCertified);
+        const safeTags = hasCert
+          ? page.tags
+          : page.tags.filter(
+              (t) =>
+                !['certified', 'english-import', 'imported-english'].includes(t.toLowerCase())
+            );
         const pageData: Record<string, unknown> = {
           slug: page.slug,
           title: page.title,
           content: page.content,
           category: page.category,
-          tags: page.tags,
+          tags: safeTags,
           visibility: page.visibility,
           isLocked: page.isLocked,
           ...(page.headerImageUrl !== undefined
             ? { headerImageUrl: page.headerImageUrl }
             : existsInDb && existingSnap.data().headerImageUrl !== undefined
             ? { headerImageUrl: '' }
+            : {}),
+          ...(hasCert && page.certificationLevel && page.certifiedBy && page.certifiedByName
+            ? {
+                isCertified: true,
+                certificationLevel: page.certificationLevel,
+                certifiedBy: page.certifiedBy,
+                certifiedByName: page.certifiedByName,
+                ...(page.certifiedSourceUrl ? { certifiedSourceUrl: page.certifiedSourceUrl } : {}),
+                certifiedAt: page.certifiedAt ?? page.updatedAt,
+              }
             : {}),
           authorId: page.authorId,
           authorName: page.authorName,
@@ -809,13 +880,17 @@ export async function bulkRestoreWikiPages(input: {
         });
       } else {
         // Non-bureaucrat Administrator: follow standard editorial create/update Firestore rules
+        const safeTagsForNonBureaucrat = page.tags.filter(
+          (t) =>
+            !['certified', 'english-import', 'imported-english'].includes(t.toLowerCase())
+        );
         if (!existsInDb) {
           const pageData: Record<string, unknown> = {
             slug: page.slug,
             title: page.title,
             content: page.content,
             category: page.category,
-            tags: page.tags,
+            tags: safeTagsForNonBureaucrat,
             visibility: page.visibility,
             isLocked: page.isLocked,
             ...(page.headerImageUrl !== undefined
@@ -895,7 +970,7 @@ export async function bulkRestoreWikiPages(input: {
             title: page.title,
             content: page.content,
             category: page.category,
-            tags: page.tags,
+            tags: existingData.isCertified === true ? page.tags : safeTagsForNonBureaucrat,
             visibility: page.visibility,
             isLocked: page.isLocked,
             ...(page.headerImageUrl !== undefined

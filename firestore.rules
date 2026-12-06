@@ -146,6 +146,37 @@ service cloud.firestore {
         && (editors.size() <= 2 || isValidRecentEditorItem(editors[2]));
     }
 
+    function isNonWikipediaExternalUrl(url) {
+      return url is string
+        && url.size() >= 8
+        && url.size() <= 1000
+        && url.matches('^https?://.*$')
+        && !url.matches('(?i).*\\b(wikipedia|wikimedia|wikimediafoundation|wikidata|wiktionary|wikiquote|wikibooks|wikisource|wikiversity|wikivoyage|wikinews|mediawiki|wmflabs|wmcloud|toolforge|wikiwand)\\.(org|com)\\b.*');
+    }
+
+    function hasAnyCertificationField(data) {
+      return ('isCertified' in data)
+        || ('certificationLevel' in data)
+        || ('certifiedBy' in data)
+        || ('certifiedByName' in data)
+        || ('certifiedSourceUrl' in data)
+        || ('certifiedAt' in data);
+    }
+
+    function isValidCertifiedPageFields(data) {
+      return ('isCertified' in data) && data.isCertified == true
+        && ('certificationLevel' in data)
+        && data.certificationLevel in ['imported-certified', 'bureaucrat-certified']
+        && ('certifiedBy' in data) && data.certifiedBy is string && isValidId(data.certifiedBy)
+        && ('certifiedByName' in data) && data.certifiedByName is string && data.certifiedByName.size() >= 1 && data.certifiedByName.size() <= 80
+        && ('certifiedAt' in data) && data.certifiedAt is timestamp
+        && (
+          data.certificationLevel != 'imported-certified'
+            ? (!('certifiedSourceUrl' in data) || data.certifiedSourceUrl == '' || isNonWikipediaExternalUrl(data.certifiedSourceUrl))
+            : (('certifiedSourceUrl' in data) && isNonWikipediaExternalUrl(data.certifiedSourceUrl))
+        );
+    }
+
     // Pillar 2: Validation Blueprints (never use existing() or diff() inside these helpers)
     function isValidWikiPage(data, slug) {
       return data.keys().hasAll([
@@ -156,7 +187,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'slug', 'title', 'content', 'category', 'tags', 'visibility',
           'isLocked', 'headerImageUrl', 'authorId', 'authorName', 'lastEditorId',
-          'lastEditorName', 'recentEditors', 'version', 'createdAt', 'updatedAt'
+          'lastEditorName', 'recentEditors', 'version', 'createdAt', 'updatedAt',
+          'isCertified', 'certificationLevel', 'certifiedBy', 'certifiedByName',
+          'certifiedSourceUrl', 'certifiedAt'
         ])
         && data.slug is string && data.slug == slug && isValidId(data.slug)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
@@ -174,7 +207,9 @@ service cloud.firestore {
         && (!('recentEditors' in data) || isValidRecentEditorsList(data.recentEditors))
         && data.version is int && data.version >= 1 && data.version <= 1000000
         && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        && data.updatedAt is timestamp
+        && (!hasAnyCertificationField(data) || isValidCertifiedPageFields(data))
+        && (!('english-import' in data.tags || 'imported-english' in data.tags || 'certified' in data.tags) || isValidCertifiedPageFields(data));
     }
 
     function isValidRevision(data, slug) {
@@ -690,9 +725,19 @@ service cloud.firestore {
             && incoming().version == 1
             && incoming().createdAt == request.time
             && incoming().updatedAt == request.time
+            && !hasAnyCertificationField(incoming())
+            && !('english-import' in incoming().tags)
+            && !('imported-english' in incoming().tags)
+            && !('certified' in incoming().tags)
             && isNotBlocked()
           ) ||
-          isBureaucrat()
+          (
+            isBureaucrat()
+            && (
+              !hasAnyCertificationField(incoming()) ||
+              isValidCertifiedPageFields(incoming())
+            )
+          )
         );
 
       allow update: if isVerified()
@@ -747,13 +792,15 @@ service cloud.firestore {
               )
             )
           ) ||
-          // Tier Bureaucrat: JSON Backup Restore Overwrite
+          // Tier Bureaucrat: JSON Backup Restore Overwrite & Certification Governance
           (
             isBureaucrat()
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'content', 'category', 'tags', 'visibility', 'isLocked',
               'headerImageUrl', 'authorId', 'authorName', 'lastEditorId',
-              'lastEditorName', 'recentEditors', 'version', 'createdAt', 'updatedAt'
+              'lastEditorName', 'recentEditors', 'version', 'createdAt', 'updatedAt',
+              'isCertified', 'certificationLevel', 'certifiedBy', 'certifiedByName',
+              'certifiedSourceUrl', 'certifiedAt'
             ])
           )
         );

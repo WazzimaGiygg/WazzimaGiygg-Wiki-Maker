@@ -70,6 +70,7 @@ export const VALIDATION_LIMITS = {
   NOTIFICATION_DEDUPE_KEY_MAX_LENGTH: 160,
   NOTIFICATION_RELATED_ID_MAX_LENGTH: 128,
   AUTH_META_MAX_LENGTH: 64,
+  CERTIFICATION_SOURCE_URL_MAX_LENGTH: 1000,
 } as const;
 
 export type GovernanceRole = 'member' | 'admin' | 'bureaucrat';
@@ -290,6 +291,12 @@ export interface WikiPage {
   version: number;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
+  isCertified?: boolean;
+  certificationLevel?: 'imported-certified' | 'bureaucrat-certified';
+  certifiedBy?: string;
+  certifiedByName?: string;
+  certifiedSourceUrl?: string;
+  certifiedAt?: Timestamp | null;
 }
 
 export interface PageRevision {
@@ -494,6 +501,7 @@ export type WorkspaceView =
   | 'special'
   | 'appearance'
   | 'create'
+  | 'import'
   | 'admin'
   | 'legal'
   | 'ecosystem'

@@ -24,6 +24,7 @@ import {
   type WatchlistItem,
   type WikiPage,
 } from '../types/wiki';
+import { isBlockedWikipediaUrl } from './articleImporter';
 import { getCategorySlugFromPage, hasCategoryCodeTagInMarkdown } from './categoryUtils';
 import {
   DOSSIER_PAGE_CATEGORY,
@@ -110,6 +111,32 @@ function sanitizeTags(tags: string[]): string[] {
     .map((t) => t.trim().slice(0, VALIDATION_LIMITS.TAG_MAX_LENGTH))
     .filter((t) => t.length >= 1);
   return Array.from(new Set(cleaned)).slice(0, VALIDATION_LIMITS.TAGS_MAX_COUNT);
+}
+
+const CERTIFICATION_RESTRICTED_TAGS = new Set([
+  'certified',
+  'english-import',
+  'imported-english',
+]);
+
+function sanitizeCertifiedSourceUrl(rawUrl?: string): string {
+  const trimmed = (rawUrl ?? '').trim();
+  if (!trimmed) return '';
+  if (
+    trimmed.length < 8 ||
+    trimmed.length > VALIDATION_LIMITS.CERTIFICATION_SOURCE_URL_MAX_LENGTH
+  ) {
+    throw new Error('Certified source URL length is invalid.');
+  }
+  if (!/^https?:\/\/.+$/i.test(trimmed)) {
+    throw new Error('Certified source URL must start with https:// or http://.');
+  }
+  if (isBlockedWikipediaUrl(trimmed)) {
+    throw new Error(
+      'Wikipedia and Wikimedia Foundation URLs are forbidden in Certified Article sources.'
+    );
+  }
+  return trimmed;
 }
 
 function getUserDisplayName(user: User): string {
@@ -653,6 +680,12 @@ export async function syncUserDocuments(user: User): Promise<SyncUserResult> {
   };
 }
 
+export interface PageCertificationInput {
+  isCertified: true;
+  certificationLevel: 'imported-certified' | 'bureaucrat-certified';
+  certifiedSourceUrl?: string;
+}
+
 export interface SavePageInput {
   slug: string;
   title: string;
@@ -663,6 +696,7 @@ export interface SavePageInput {
   isLocked: boolean;
   headerImageUrl?: string;
   summary: string;
+  certification?: PageCertificationInput;
 }
 
 export async function createWikiPage(input: SavePageInput, user: User): Promise<string> {
@@ -683,7 +717,7 @@ export async function createWikiPage(input: SavePageInput, user: User): Promise<
     );
   }
   const category = sanitizeCategory(input.category);
-  const tags = sanitizeTags(input.tags);
+  const rawTags = sanitizeTags(input.tags);
   const headerImageUrl = sanitizeHeaderImageUrl(input.headerImageUrl);
   const authorName = getUserDisplayName(user);
   const summary =
@@ -705,6 +739,39 @@ export async function createWikiPage(input: SavePageInput, user: User): Promise<
     handleFirestoreError(error, OperationType.GET, pagePath);
   }
 
+  let tags = rawTags;
+  let certificationPayload: Record<string, unknown> = {};
+
+  if (input.certification?.isCertified) {
+    const level = input.certification.certificationLevel;
+    if (level !== 'imported-certified' && level !== 'bureaucrat-certified') {
+      throw new Error('Invalid certification level.');
+    }
+    const certifiedSourceUrl = sanitizeCertifiedSourceUrl(input.certification.certifiedSourceUrl);
+    if (level === 'imported-certified' && !certifiedSourceUrl) {
+      throw new Error(
+        'Imported Certified Articles must include a verified non-Wikipedia source URL.'
+      );
+    }
+
+    const priorityTags =
+      level === 'imported-certified' ? ['certified', 'english-import'] : ['certified'];
+    tags = sanitizeTags([...priorityTags, ...rawTags]);
+
+    certificationPayload = {
+      isCertified: true,
+      certificationLevel: level,
+      certifiedBy: user.uid,
+      certifiedByName: authorName,
+      ...(certifiedSourceUrl ? { certifiedSourceUrl } : {}),
+      certifiedAt: serverTimestamp(),
+    };
+  } else if (rawTags.some((t) => CERTIFICATION_RESTRICTED_TAGS.has(t.toLowerCase()))) {
+    throw new Error(
+      'Only verified Bureaucrats may publish Certified Articles or English imports.'
+    );
+  }
+
   const batch = writeBatch(db);
   batch.set(pageRef, {
     slug,
@@ -715,6 +782,7 @@ export async function createWikiPage(input: SavePageInput, user: User): Promise<
     visibility: input.visibility,
     isLocked: input.isLocked,
     ...(headerImageUrl ? { headerImageUrl } : {}),
+    ...certificationPayload,
     authorId: user.uid,
     authorName,
     lastEditorId: user.uid,
@@ -1861,6 +1929,18 @@ export async function bulkUpdatePagesTags(params: {
               slug: page.slug,
               title: page.title,
               reason: computed.error,
+            });
+            return;
+          }
+
+          if (
+            !page.isCertified &&
+            computed.nextTags.some((t) => CERTIFICATION_RESTRICTED_TAGS.has(t.toLowerCase()))
+          ) {
+            failed.push({
+              slug: page.slug,
+              title: page.title,
+              reason: 'Only Bureaucrat-Certified Articles may use "certified" or "english-import" tags.',
             });
             return;
           }

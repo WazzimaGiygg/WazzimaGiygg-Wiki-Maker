@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth';
 import type { Timestamp } from 'firebase/firestore';
 import {
   Archive,
+  BadgeCheck,
   Calendar,
   Check,
   FolderTree,
@@ -712,10 +713,23 @@ export const PageIndexView: React.FC<PageIndexViewProps> = ({
                       className="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors cursor-pointer"
                     >
                       <td className="py-3 px-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <span className="font-medium text-blue-700 dark:text-blue-400 hover:underline">
                             {page.title}
                           </span>
+                          {page.isCertified && (
+                            <span
+                              title={
+                                page.certifiedByName
+                                  ? `Certified Article · Verified by Bureaucrat ${page.certifiedByName}`
+                                  : 'Certified Article'
+                              }
+                              aria-label="Certified article"
+                              className="inline-flex items-center text-emerald-700 dark:text-emerald-400 shrink-0"
+                            >
+                              <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
+                            </span>
+                          )}
                           {(page.isLocked || page.visibility === 'private') && (
                             <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           )}

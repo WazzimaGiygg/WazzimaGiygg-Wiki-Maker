@@ -162,6 +162,11 @@ export function applyDynamicSeo({
     nextTitle = `Create New Page — ${siteTitle}`;
     robotsValue = 'noindex, follow, noarchive, noai, noimageai';
     canonicalUrl = `${baseUrl}#/new`;
+  } else if (view === 'import') {
+    nextTitle = `Bureaucrat Certified Article Importer — ${siteTitle}`;
+    nextDesc = `Bureaucrat-only certified English article importer (Wikipedia excluded) for ${siteTitle}.`;
+    robotsValue = 'noindex, nofollow, noarchive, noai, noimageai';
+    canonicalUrl = `${baseUrl}#/import`;
   } else if (view === 'ecosystem') {
     const subpageHash = getEcosystemSubpageHash(ecosystemSubpage);
     canonicalUrl = `${baseUrl}${subpageHash}`;

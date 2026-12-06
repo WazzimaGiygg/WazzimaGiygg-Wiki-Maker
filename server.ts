@@ -4,6 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectChatbotRequest } from './src/lib/chatbotBlocker.ts';
+import {
+  fetchAndImportEnglishArticle,
+  getPopularEnglishArticles,
+  ImporterValidationError,
+} from './src/lib/serverImporter.ts';
+import { ServerAuthError, verifyBureaucratBearerToken } from './src/lib/serverAuth.ts';
 import { detectWaybackRequest } from './src/lib/waybackGuard.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -250,6 +256,86 @@ async function startServer(): Promise<void> {
   // Block Wayback Machine, archive proxies, and chatbots before Vite or static assets serve any wiki content or extensions
   app.use(waybackProtectionMiddleware);
   app.use(antiChatbotMiddleware);
+
+  app.use('/api', express.json({ limit: '32kb' }));
+
+  app.get('/api/popular-english-articles', async (req, res) => {
+    try {
+      await verifyBureaucratBearerToken(req.headers.authorization);
+      const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+      const data = await getPopularEnglishArticles(forceRefresh);
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({
+        items: data.items,
+        fetchedAt: data.fetchedAt,
+        cached: data.cached,
+        wikipediaExcluded: true,
+        bureaucratOnly: true,
+        certifiedOnly: true,
+      });
+    } catch (error) {
+      if (error instanceof ServerAuthError) {
+        res.status(error.status).json({
+          error: error.message,
+          code: error.code,
+        });
+        return;
+      }
+      const message =
+        error instanceof ImporterValidationError
+          ? error.message
+          : 'Failed to load popular English articles from upstream sources.';
+      res.status(502).json({
+        error: message,
+        code: 'FEED_FETCH_FAILED',
+      });
+    }
+  });
+
+  app.post('/api/import-article', async (req, res) => {
+    try {
+      const bureaucrat = await verifyBureaucratBearerToken(req.headers.authorization);
+      const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+      if (!rawUrl) {
+        res.status(400).json({
+          error: 'Article URL is required.',
+          code: 'MISSING_URL',
+        });
+        return;
+      }
+
+      const imported = await fetchAndImportEnglishArticle(rawUrl);
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({
+        ...imported,
+        certifiedOnly: true,
+        certificationLevel: 'imported-certified',
+        certifiedBy: bureaucrat.uid,
+      });
+    } catch (error) {
+      if (error instanceof ServerAuthError) {
+        res.status(error.status).json({
+          error: error.message,
+          code: error.code,
+        });
+        return;
+      }
+      if (error instanceof ImporterValidationError) {
+        res.status(error.status).json({
+          error: error.message,
+          code: error.code,
+        });
+        return;
+      }
+      const fallbackMsg =
+        error instanceof Error ? error.message : 'Unable to parse and import the target article.';
+      const isWikiBlocked = /wikipedia|wikimedia/i.test(fallbackMsg);
+      res.status(isWikiBlocked ? 400 : 502).json({
+        error: fallbackMsg,
+        code: isWikiBlocked ? 'WIKIPEDIA_BLOCKED' : 'IMPORT_FAILED',
+      });
+    }
+  });
 
   if (!IS_PRODUCTION) {
     const { createServer: createViteServer } = await import('vite');

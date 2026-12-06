@@ -4,6 +4,7 @@ import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import {
   AlertTriangle,
   ArrowUp,
+  BadgeCheck,
   BookOpen,
   Bookmark,
   BookmarkCheck,
@@ -14,6 +15,7 @@ import {
   Edit3,
   FileDown,
   FilePlus2,
+  Globe,
   History,
   Link2,
   Loader2,
@@ -41,6 +43,7 @@ import { CategoryMembersSection } from './components/CategoryMembersSection';
 import { CategoryView } from './components/CategoryView';
 import { ChatbotBlockedScreen } from './components/ChatbotBlockedScreen';
 import { EcosystemProductsView } from './components/EcosystemProductsView';
+import { EnglishArticleImporterView } from './components/EnglishArticleImporterView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FooterBadges } from './components/FooterBadges';
 import { HomeRecentArticles } from './components/HomeRecentArticles';
@@ -360,6 +363,9 @@ function parseHashRoute(): {
     return { view: 'categories', slug: 'start', categorySlug: normalizedCat };
   }
   if (hash === 'admin') return { view: 'admin', slug: 'start' };
+  if (hash === 'import' || hash === 'import-english' || hash === 'importar') {
+    return { view: 'import', slug: 'start' };
+  }
   if (hash === 'pages' || hash === 'paginas') return { view: 'index', slug: 'start' };
   if (hash === 'recent' || hash === 'recentes') return { view: 'recent', slug: 'start' };
   if (hash === 'tags' || hash === 'special:tags') return { view: 'tags', slug: 'start' };
@@ -1842,6 +1848,20 @@ function WikiWorkspace() {
     });
   }, [guardUnsavedLeave]);
 
+  const navigateToImporter = React.useCallback(() => {
+    guardUnsavedLeave(() => {
+      const nextHash = '#/import';
+      currentRouteHashRef.current = nextHash;
+      setView('import');
+      setSaveError(null);
+      setConfirmDeleteOpen(false);
+      if (autoExitPrintOnNavigate) {
+        setIsPrintView(false);
+      }
+      window.location.hash = nextHash;
+    });
+  }, [autoExitPrintOnNavigate, guardUnsavedLeave]);
+
   const navigateToEcosystem = (subpage?: EcosystemSubpage) => {
     if (!ecosystemExt.enabled) {
       navigateToPage('start');
@@ -3242,6 +3262,7 @@ function WikiWorkspace() {
           isSpecialViewActive={view === 'special'}
           isAllPagesViewActive={view === 'index'}
           isAppearanceViewActive={view === 'appearance'}
+          isImportViewActive={view === 'import'}
           isDark={effectiveIsDark}
           themePreference={themePreference}
           canToggleTheme={themeColorScheme === 'user'}
@@ -3300,6 +3321,7 @@ function WikiWorkspace() {
               : navigateToSpecialPages('directory')
           }
           onOpenAppearance={navigateToAppearance}
+          onOpenImport={isBureaucrat ? navigateToImporter : undefined}
           onOpenShortcuts={shortcutsExt.enabled ? () => setShortcutsOpen(true) : undefined}
           onSignOut={() => void handleSignOut()}
           onSignIn={() => void handleSignIn()}
@@ -3594,6 +3616,35 @@ function WikiWorkspace() {
                 onOpenLegal={navigateToLegal}
               />
             </div>
+          ) : view === 'import' ? (
+            <div
+              data-wiki-surface="panel"
+              className="max-w-5xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8"
+            >
+              <EnglishArticleImporterView
+                siteTitle={siteTitle}
+                user={user}
+                isBureaucrat={isBureaucrat}
+                isGovernanceReady={isGovernanceSettled}
+                isBlocked={isBlocked}
+                existingSlugs={existingSlugs}
+                wikiPages={allPages}
+                externalLinkPrefix={externalLinkConfig.prefix}
+                encodeExternalLinkTarget={externalLinkConfig.encodeTargetUrl}
+                onSelectPage={navigateToPage}
+                onSelectCategory={navigateToCategories}
+                onOpenAllCategories={() => navigateToCategories()}
+                onSignIn={() => void handleSignIn()}
+                onNotify={(notice) =>
+                  pushToast({
+                    tone: notice.tone,
+                    title: notice.title,
+                    description: notice.description,
+                    durationMs: 4800,
+                  })
+                }
+              />
+            </div>
           ) : view === 'admin' ? (
             <div
               data-wiki-surface="panel"
@@ -3634,13 +3685,25 @@ function WikiWorkspace() {
               data-wiki-surface="panel"
               className="max-w-5xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-6"
             >
-              <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
-                <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                  wiki / new-page{createPresetSlug ? ` / :${createPresetSlug}` : ''}
-                </p>
-                <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-slate-100 mt-1">
-                  Create New Collaborative Page
-                </h1>
+              <div className="pb-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                    wiki / new-page{createPresetSlug ? ` / :${createPresetSlug}` : ''}
+                  </p>
+                  <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-slate-100 mt-1">
+                    Create New Collaborative Page
+                  </h1>
+                </div>
+                {isBureaucrat && (
+                  <button
+                    type="button"
+                    onClick={navigateToImporter}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                    <span>Import Certified English Article</span>
+                  </button>
+                )}
               </div>
 
               {user && !isBlocked ? (
@@ -3826,6 +3889,7 @@ function WikiWorkspace() {
                 onOpenComparison={navigateToComparison}
                 onOpenAdmin={isAdmin ? navigateToAdmin : undefined}
                 onOpenLegal={navigateToLegal}
+                onOpenImport={isBureaucrat ? navigateToImporter : undefined}
                 onCreatePage={(presetSlug) => navigateToCreate(presetSlug ?? '')}
                 onSignIn={() => void handleSignIn()}
                 onNotify={(notice) =>
@@ -4377,6 +4441,51 @@ function WikiWorkspace() {
                           </>
                         )}
                       </div>
+                    </div>
+                  )}
+
+                  {activePage.isCertified && (
+                    <div
+                      data-wiki-chrome="certified-notice"
+                      className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-xs text-emerald-950 dark:text-emerald-200"
+                    >
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-800 dark:text-emerald-300">
+                          <BadgeCheck className="w-4 h-4 shrink-0" />
+                          <span>Certified Article</span>
+                        </span>
+                        <span aria-hidden="true" className="text-emerald-400 dark:text-emerald-700">
+                          ·
+                        </span>
+                        <span>
+                          {activePage.certificationLevel === 'imported-certified'
+                            ? 'Bureaucrat-Verified English Import (Wikipedia Excluded)'
+                            : 'Bureaucrat-Certified Entry'}
+                        </span>
+                        {activePage.certifiedByName && (
+                          <>
+                            <span aria-hidden="true" className="text-emerald-400 dark:text-emerald-700">
+                              ·
+                            </span>
+                            <span>Certified by {activePage.certifiedByName}</span>
+                          </>
+                        )}
+                      </div>
+
+                      {activePage.certifiedSourceUrl && (
+                        <a
+                          href={applyExternalLinkPrefix(
+                            activePage.certifiedSourceUrl,
+                            externalLinkConfig.prefix,
+                            externalLinkConfig.encodeTargetUrl
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono text-[11px] text-emerald-800 dark:text-emerald-300 hover:underline whitespace-nowrap shrink-0"
+                        >
+                          Verified Original Source
+                        </a>
+                      )}
                     </div>
                   )}
 

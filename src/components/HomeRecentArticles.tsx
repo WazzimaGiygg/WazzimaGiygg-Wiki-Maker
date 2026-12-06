@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpen, FilePlus2, Lock } from 'lucide-react';
+import { ArrowRight, BadgeCheck, BookOpen, FilePlus2, Lock } from 'lucide-react';
 import { formatCategoryDisplayName, getCategorySlugFromPage, isCategoryDescriptionSlug } from '../lib/categoryUtils';
 import { buildEditDiffHash, type PageHashOptions } from '../lib/diffLinks';
 import { formatAbsoluteTime, formatRelativeTime, slugToTitle } from '../lib/markdownUtils';
@@ -261,14 +261,29 @@ export const HomeRecentArticles: React.FC<HomeRecentArticlesProps> = ({
                     >
                       {page.title}
                     </button>
-                    {(page.isLocked || page.visibility === 'private') && (
-                      <Lock
-                        className="w-3.5 h-3.5 mt-1 text-slate-400 dark:text-slate-500 shrink-0"
-                        aria-label={
-                          page.visibility === 'private' ? 'Private article' : 'Editing locked'
-                        }
-                      />
-                    )}
+                    <span className="inline-flex items-center gap-1.5 mt-1 shrink-0">
+                      {page.isCertified && (
+                        <span
+                          title={
+                            page.certifiedByName
+                              ? `Certified Article · Verified by Bureaucrat ${page.certifiedByName}`
+                              : 'Certified Article'
+                          }
+                          aria-label="Certified article"
+                          className="inline-flex items-center text-emerald-700 dark:text-emerald-400"
+                        >
+                          <BadgeCheck className="w-4 h-4 shrink-0" />
+                        </span>
+                      )}
+                      {(page.isLocked || page.visibility === 'private') && (
+                        <Lock
+                          className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0"
+                          aria-label={
+                            page.visibility === 'private' ? 'Private article' : 'Editing locked'
+                          }
+                        />
+                      )}
+                    </span>
                   </div>
 
                   {excerpt && (
