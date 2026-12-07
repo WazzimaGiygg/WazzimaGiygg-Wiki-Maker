@@ -698,6 +698,77 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidGovernanceBotConfig(data, botId) {
+      return data.keys().hasAll([
+          'id', 'scope', 'name', 'description', 'category', 'enabled',
+          'severityThreshold', 'autoAlertOnScan', 'lastRunBy', 'lastRunByName',
+          'lastFindingCount', 'updatedBy', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'scope', 'name', 'description', 'category', 'enabled',
+          'severityThreshold', 'autoAlertOnScan', 'lastRunBy', 'lastRunByName',
+          'lastFindingCount', 'updatedBy', 'updatedByName', 'lastRunAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == botId && isValidId(data.id)
+        && data.scope == 'governance'
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 300
+        && data.category in [
+          'moderation-abuse', 'lgpd-sla', 'editorial-integrity',
+          'staff-integrity', 'security-compliance'
+        ]
+        && data.enabled is bool
+        && data.severityThreshold in ['info', 'warning', 'critical']
+        && data.autoAlertOnScan is bool
+        && data.lastRunBy is string && (data.lastRunBy == '' || isValidId(data.lastRunBy))
+        && data.lastRunByName is string && data.lastRunByName.size() <= 80
+        && data.lastFindingCount is int && data.lastFindingCount >= 0 && data.lastFindingCount <= 100000
+        && data.updatedBy is string && isValidId(data.updatedBy)
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80
+        && (!('lastRunAt' in data) || data.lastRunAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGovernanceBotFinding(data, findingId) {
+      return data.keys().hasAll([
+          'id', 'botId', 'botName', 'category', 'severity', 'status',
+          'fingerprint', 'title', 'summary', 'evidence', 'adminUid',
+          'adminName', 'targetUid', 'targetName', 'pageSlug',
+          'resolutionNote', 'reviewedBy', 'reviewedByName', 'detectedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'botId', 'botName', 'category', 'severity', 'status',
+          'fingerprint', 'title', 'summary', 'evidence', 'adminUid',
+          'adminName', 'targetUid', 'targetName', 'pageSlug',
+          'resolutionNote', 'reviewedBy', 'reviewedByName', 'detectedAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == findingId && isValidId(data.id)
+        && data.botId is string && isValidId(data.botId)
+        && data.botName is string && data.botName.size() >= 1 && data.botName.size() <= 80
+        && data.category in [
+          'moderation-abuse', 'lgpd-sla', 'editorial-integrity',
+          'staff-integrity', 'security-compliance'
+        ]
+        && data.severity in ['info', 'warning', 'critical']
+        && data.status in ['open', 'acknowledged', 'resolved', 'dismissed']
+        && data.fingerprint is string && data.fingerprint.size() >= 1 && data.fingerprint.size() <= 160
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600
+        && data.evidence is string && data.evidence.size() <= 1000
+        && data.adminUid is string && (data.adminUid == '' || isValidId(data.adminUid))
+        && data.adminName is string && data.adminName.size() <= 80
+        && data.targetUid is string && (data.targetUid == '' || isValidId(data.targetUid))
+        && data.targetName is string && data.targetName.size() <= 80
+        && data.pageSlug is string && (data.pageSlug == '' || isValidId(data.pageSlug))
+        && data.resolutionNote is string && data.resolutionNote.size() <= 500
+        && data.reviewedBy is string && (data.reviewedBy == '' || isValidId(data.reviewedBy))
+        && data.reviewedByName is string && data.reviewedByName.size() <= 80
+        && data.detectedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // Collection: /pages/{slug}
     match /pages/{slug} {
       allow get: if isValidId(slug) && (
@@ -1919,6 +1990,67 @@ service cloud.firestore {
         );
 
       allow delete: if isVerified() && isValidId(notificationId) && isBureaucrat();
+    }
+
+    // Collection: /governance_bots/{botId} (Exclusively Bureaucrat-activatable & readable verification bots)
+    match /governance_bots/{botId} {
+      allow get: if isValidId(botId) && isBureaucrat();
+      allow list: if isBureaucrat();
+
+      allow create: if isVerified()
+        && isValidId(botId)
+        && isBureaucrat()
+        && isValidGovernanceBotConfig(incoming(), botId)
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(botId)
+        && isBureaucrat()
+        && isValidGovernanceBotConfig(incoming(), botId)
+        && incoming().id == existing().id
+        && incoming().scope == existing().scope
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'category', 'enabled', 'severityThreshold',
+          'autoAlertOnScan', 'lastRunBy', 'lastRunByName', 'lastFindingCount',
+          'lastRunAt', 'updatedBy', 'updatedByName', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(botId) && isBureaucrat();
+    }
+
+    // Collection: /governance_bot_findings/{findingId} (Irregularities detected against administration; strictly Bureaucrat-only)
+    match /governance_bot_findings/{findingId} {
+      allow get: if isValidId(findingId) && isBureaucrat();
+      allow list: if isBureaucrat();
+
+      allow create: if isVerified()
+        && isValidId(findingId)
+        && isBureaucrat()
+        && isValidGovernanceBotFinding(incoming(), findingId)
+        && incoming().detectedAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(findingId)
+        && isBureaucrat()
+        && isValidGovernanceBotFinding(incoming(), findingId)
+        && incoming().id == existing().id
+        && incoming().botId == existing().botId
+        && incoming().fingerprint == existing().fingerprint
+        && incoming().detectedAt == existing().detectedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'botName', 'category', 'severity', 'status', 'title', 'summary',
+          'evidence', 'adminUid', 'adminName', 'targetUid', 'targetName',
+          'pageSlug', 'resolutionNote', 'reviewedBy', 'reviewedByName', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(findingId) && isBureaucrat();
     }
   }
 }

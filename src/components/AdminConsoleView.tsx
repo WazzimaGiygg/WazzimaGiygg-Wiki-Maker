@@ -53,10 +53,16 @@ import {
   buildPageInspectHash,
   type PageHashOptions,
 } from '../lib/diffLinks';
+import {
+  fetchGovernanceBotFindings,
+  fetchGovernanceBots,
+  type ResolvedGovernanceBot,
+} from '../lib/governanceBotsService';
 import { updateWikiPage } from '../lib/wikiService';
 import { isTemplatePage } from '../services/templateService';
 import type {
   AdminDiscussionThread,
+  GovernanceBotFinding,
   GovernanceRole,
   LgpdErasureMode,
   LgpdRequest,
@@ -73,6 +79,7 @@ import { AdminDiscussionPanel } from './AdminDiscussionPanel';
 import { AdminLgpdRequestsPanel } from './AdminLgpdRequestsPanel';
 import { AdminSockpuppetPanel } from './AdminSockpuppetPanel';
 import { AdminTemplatesPanel } from './AdminTemplatesPanel';
+import { BureaucratAuditBotsPanel } from './BureaucratAuditBotsPanel';
 import { DatabaseBackupPanel } from './DatabaseBackupPanel';
 import { ExtensionsManagerPanel } from './ExtensionsManagerPanel';
 import { RepoUpdatesPanel } from './RepoUpdatesPanel';
@@ -89,6 +96,7 @@ export type AdminTab =
   | 'templates'
   | 'lgpd'
   | 'discussions'
+  | 'bots'
   | 'extensions'
   | 'backup'
   | 'updates';
@@ -126,6 +134,8 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   const [sockpuppetCases, setSockpuppetCases] = React.useState<SockpuppetCase[]>([]);
   const [lgpdRequests, setLgpdRequests] = React.useState<LgpdRequest[]>([]);
   const [adminThreads, setAdminThreads] = React.useState<AdminDiscussionThread[]>([]);
+  const [governanceBots, setGovernanceBots] = React.useState<ResolvedGovernanceBot[]>([]);
+  const [botFindings, setBotFindings] = React.useState<GovernanceBotFinding[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [feedbackMsg, setFeedbackMsg] = React.useState<string | null>(null);
@@ -170,22 +180,26 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [data, cases, requests, threads] = await Promise.all([
+      const [data, cases, requests, threads, botsData, findingsData] = await Promise.all([
         fetchAdminDashboardData(),
         fetchSockpuppetCases(),
         fetchAllLgpdRequests(),
         fetchAdminDiscussionThreads(),
+        isBureaucrat ? fetchGovernanceBots() : Promise.resolve([]),
+        isBureaucrat ? fetchGovernanceBotFindings() : Promise.resolve([]),
       ]);
       setSnapshot(data);
       setSockpuppetCases(cases);
       setLgpdRequests(requests);
       setAdminThreads(threads);
+      setGovernanceBots(botsData);
+      setBotFindings(findingsData);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to load administration data.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isBureaucrat]);
 
   const reloadCases = React.useCallback(async () => {
     const cases = await fetchSockpuppetCases();
@@ -196,6 +210,16 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
     const threads = await fetchAdminDiscussionThreads();
     setAdminThreads(threads);
   }, []);
+
+  const reloadBotsData = React.useCallback(async () => {
+    if (!isBureaucrat) return;
+    const [botsData, findingsData] = await Promise.all([
+      fetchGovernanceBots(),
+      fetchGovernanceBotFindings(),
+    ]);
+    setGovernanceBots(botsData);
+    setBotFindings(findingsData);
+  }, [isBureaucrat]);
 
   const handlePanelFeedback = React.useCallback((msg: string) => {
     setErrorMsg(null);
@@ -801,6 +825,19 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
           >
             Admin Discussion ({adminThreads.filter((t) => t.status === 'open').length})
           </button>
+          {isBureaucrat && (
+            <button
+              type="button"
+              onClick={() => setTab('bots')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                tab === 'bots'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              Audit Bots ({botFindings.filter((f) => f.status === 'open').length})
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setTab('extensions')}
@@ -1782,6 +1819,30 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
               isBureaucrat={isBureaucrat}
               threads={adminThreads}
               onReloadThreads={reloadThreads}
+              onFeedback={handlePanelFeedback}
+              onError={handlePanelError}
+            />
+          )}
+
+          {/* TAB 4B: BUREAUCRAT AUDIT BOTS */}
+          {tab === 'bots' && (
+            <BureaucratAuditBotsPanel
+              currentUser={currentUser}
+              isBureaucrat={isBureaucrat}
+              bots={governanceBots}
+              findings={botFindings}
+              snapshot={snapshot}
+              sockpuppetCases={sockpuppetCases}
+              lgpdRequests={lgpdRequests}
+              adminThreads={adminThreads}
+              onReloadBotsData={reloadBotsData}
+              onReloadThreads={reloadThreads}
+              onInspectUser={(uidOrQuery) => {
+                setUserSearch(uidOrQuery);
+                setUserFilter('all');
+                setTab('users');
+              }}
+              onSelectPage={onSelectPage}
               onFeedback={handlePanelFeedback}
               onError={handlePanelError}
             />

@@ -1379,6 +1379,238 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "GovernanceBotConfig": {
+      "title": "GovernanceBotConfig",
+      "description": "Configuration and activation state for Bureaucrat-controlled verification bots that audit administrative actions for irregularities.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["governance"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "moderation-abuse",
+            "lgpd-sla",
+            "editorial-integrity",
+            "staff-integrity",
+            "security-compliance"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "severityThreshold": {
+          "type": "string",
+          "enum": ["info", "warning", "critical"]
+        },
+        "autoAlertOnScan": {
+          "type": "boolean"
+        },
+        "lastRunBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "lastRunByName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "lastFindingCount": {
+          "type": "integer"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "lastRunAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "name",
+        "description",
+        "category",
+        "enabled",
+        "severityThreshold",
+        "autoAlertOnScan",
+        "lastRunBy",
+        "lastRunByName",
+        "lastFindingCount",
+        "updatedBy",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GovernanceBotFinding": {
+      "title": "GovernanceBotFinding",
+      "description": "Irregularity finding recorded by an active Bureaucrat verification bot while auditing administrative actions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "botId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "botName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "moderation-abuse",
+            "lgpd-sla",
+            "editorial-integrity",
+            "staff-integrity",
+            "security-compliance"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "warning", "critical"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "acknowledged", "resolved", "dismissed"]
+        },
+        "fingerprint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "adminName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "targetName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "pageSlug": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "resolutionNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "reviewedByName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "detectedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "botId",
+        "botName",
+        "category",
+        "severity",
+        "status",
+        "fingerprint",
+        "title",
+        "summary",
+        "evidence",
+        "adminUid",
+        "adminName",
+        "targetUid",
+        "targetName",
+        "pageSlug",
+        "resolutionNote",
+        "reviewedBy",
+        "reviewedByName",
+        "detectedAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1461,6 +1693,14 @@
     "/account_verifications/{userId}": {
       "schema": { "$ref": "#/entities/AccountVerification" },
       "description": "Account verification status, trust tier badges, self-requests, and SPI clearance records managed under role-tiered security rules."
+    },
+    "/governance_bots/{botId}": {
+      "schema": { "$ref": "#/entities/GovernanceBotConfig" },
+      "description": "Bureaucrat-activated administrative oversight verification bots."
+    },
+    "/governance_bot_findings/{findingId}": {
+      "schema": { "$ref": "#/entities/GovernanceBotFinding" },
+      "description": "Irregularities detected by active verification bots, accessible exclusively to Bureaucrats."
     }
   }
 }

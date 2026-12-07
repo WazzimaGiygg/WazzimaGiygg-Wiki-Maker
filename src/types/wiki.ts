@@ -71,6 +71,13 @@ export const VALIDATION_LIMITS = {
   NOTIFICATION_RELATED_ID_MAX_LENGTH: 128,
   AUTH_META_MAX_LENGTH: 64,
   CERTIFICATION_SOURCE_URL_MAX_LENGTH: 1000,
+  BOT_NAME_MAX_LENGTH: 80,
+  BOT_DESCRIPTION_MAX_LENGTH: 300,
+  BOT_FINDING_TITLE_MAX_LENGTH: 160,
+  BOT_FINDING_SUMMARY_MAX_LENGTH: 600,
+  BOT_FINDING_EVIDENCE_MAX_LENGTH: 1000,
+  BOT_FINDING_FINGERPRINT_MAX_LENGTH: 160,
+  BOT_FINDING_RESOLUTION_MAX_LENGTH: 500,
 } as const;
 
 export type GovernanceRole = 'member' | 'admin' | 'bureaucrat';
@@ -490,6 +497,59 @@ export interface AdminNotification {
 }
 
 export type ThemePreference = 'light' | 'dark' | 'system';
+
+export type GovernanceBotCategory =
+  | 'moderation-abuse'
+  | 'lgpd-sla'
+  | 'editorial-integrity'
+  | 'staff-integrity'
+  | 'security-compliance';
+
+export type GovernanceBotSeverity = 'info' | 'warning' | 'critical';
+
+export type GovernanceBotFindingStatus = 'open' | 'acknowledged' | 'resolved' | 'dismissed';
+
+export interface GovernanceBotConfig {
+  id: string;
+  scope: 'governance';
+  name: string;
+  description: string;
+  category: GovernanceBotCategory;
+  enabled: boolean;
+  severityThreshold: GovernanceBotSeverity;
+  autoAlertOnScan: boolean;
+  lastRunBy: string;
+  lastRunByName: string;
+  lastFindingCount: number;
+  updatedBy: string;
+  updatedByName: string;
+  lastRunAt?: Timestamp | null;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface GovernanceBotFinding {
+  id: string;
+  botId: string;
+  botName: string;
+  category: GovernanceBotCategory;
+  severity: GovernanceBotSeverity;
+  status: GovernanceBotFindingStatus;
+  fingerprint: string;
+  title: string;
+  summary: string;
+  evidence: string;
+  adminUid: string;
+  adminName: string;
+  targetUid: string;
+  targetName: string;
+  pageSlug: string;
+  resolutionNote: string;
+  reviewedBy: string;
+  reviewedByName: string;
+  detectedAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
 
 export type PageTab = 'read' | 'edit' | 'history' | 'comments' | 'source';
 export type WorkspaceView =

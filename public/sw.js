@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const STATIC_CACHE = `wazzima-static-${CACHE_VERSION}`;
 const FONT_STYLES_CACHE = `wazzima-gfonts-css-${CACHE_VERSION}`;
 const FONT_FILES_CACHE = `wazzima-gfonts-files-${CACHE_VERSION}`;
@@ -9,7 +9,8 @@ const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/site.webmanifest',
-  '/assets/aistudio/image_c25fcad0.png',
+  '/favicon.ico',
+  '/assets/aistudio/image_370f9ede_370f9ede.png',
 ];
 
 const BYPASS_HOSTS = new Set([
