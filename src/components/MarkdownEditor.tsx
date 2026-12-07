@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
   ArrowUpDown,
+  BadgeCheck,
   Blocks,
   Bold,
   BookMarked,
@@ -49,6 +50,7 @@ import {
   WIKI_CATEGORIES,
   type WikiPage,
 } from '../types/wiki';
+import { isBlockedWikipediaUrl } from '../lib/articleImporter';
 import {
   isValidHeaderImageUrl,
   sanitizeHeaderImageUrl,
@@ -69,6 +71,7 @@ import {
 } from '../lib/categoryUtils';
 import { extractArticleCategories, toWikiSlug } from '../lib/markdownUtils';
 import { checkArticleProfanity } from '../lib/profanityFilter';
+import type { PageCertificationInput } from '../lib/wikiService';
 import { ArticleViewer } from './ArticleViewer';
 import {
   type ActiveRichFormats,
@@ -107,6 +110,10 @@ interface MarkdownEditorProps {
   currentSlug?: string;
   currentUser?: User | null;
   isAdmin?: boolean;
+  isBureaucrat?: boolean;
+  initialIsCertified?: boolean;
+  initialCertificationLevel?: 'imported-certified' | 'bureaucrat-certified';
+  initialCertifiedSourceUrl?: string;
   imageUploadConfig?: ImageUploadExtensionConfig;
   isSaving: boolean;
   errorMessage: string | null;
@@ -136,6 +143,7 @@ interface MarkdownEditorProps {
     isLocked: boolean;
     headerImageUrl: string;
     summary: string;
+    certification?: PageCertificationInput;
     adminNotice?: {
       send: boolean;
       reason: string;
@@ -166,6 +174,10 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   currentSlug,
   currentUser = null,
   isAdmin = false,
+  isBureaucrat = false,
+  initialIsCertified = false,
+  initialCertificationLevel = 'bureaucrat-certified',
+  initialCertifiedSourceUrl = '',
   imageUploadConfig = DEFAULT_IMAGE_UPLOAD_CONFIG,
   isSaving,
   errorMessage,
@@ -203,6 +215,13 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   const [visibility, setVisibility] = React.useState<PageVisibility>(initialVisibility);
   const [isLocked, setIsLocked] = React.useState(initialIsLocked);
   const [headerImageUrl, setHeaderImageUrl] = React.useState(initialHeaderImageUrl);
+  const [certifyEnabled, setCertifyEnabled] = React.useState(Boolean(initialIsCertified));
+  const [certificationLevel, setCertificationLevel] = React.useState<
+    'imported-certified' | 'bureaucrat-certified'
+  >(initialCertificationLevel || 'bureaucrat-certified');
+  const [certifiedSourceUrl, setCertifiedSourceUrl] = React.useState(
+    initialCertifiedSourceUrl || ''
+  );
   const [isUploadingBanner, setIsUploadingBanner] = React.useState(false);
   const [bannerUploadError, setBannerUploadError] = React.useState<string | null>(null);
   const [bannerPreviewFailed, setBannerPreviewFailed] = React.useState(false);
@@ -414,6 +433,9 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
 
   const baselineCategory = initialCategory || 'general';
   const baselineTags = initialTags.join(', ');
+  const baselineCertified = Boolean(initialIsCertified);
+  const baselineCertLevel = initialCertificationLevel || 'bureaucrat-certified';
+  const baselineCertUrl = initialCertifiedSourceUrl || '';
 
   const isDirty = React.useMemo(() => {
     return (
@@ -425,6 +447,9 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       visibility !== initialVisibility ||
       isLocked !== initialIsLocked ||
       headerImageUrl !== initialHeaderImageUrl ||
+      certifyEnabled !== baselineCertified ||
+      certificationLevel !== baselineCertLevel ||
+      certifiedSourceUrl !== baselineCertUrl ||
       summary.trim().length > 0
     );
   }, [
@@ -445,6 +470,12 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     initialIsLocked,
     headerImageUrl,
     initialHeaderImageUrl,
+    certifyEnabled,
+    baselineCertified,
+    certificationLevel,
+    baselineCertLevel,
+    certifiedSourceUrl,
+    baselineCertUrl,
     summary,
   ]);
 
@@ -479,6 +510,9 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     setVisibility(initialVisibility);
     setIsLocked(initialIsLocked);
     setHeaderImageUrl(initialHeaderImageUrl);
+    setCertifyEnabled(baselineCertified);
+    setCertificationLevel(baselineCertLevel);
+    setCertifiedSourceUrl(baselineCertUrl);
     setBannerUploadError(null);
     setBannerPreviewFailed(false);
     setSummary('');
@@ -894,6 +928,71 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       .filter(Boolean)
       .slice(0, VALIDATION_LIMITS.TAGS_MAX_COUNT);
 
+    const hasRestrictedTag = parsedTags.some((t) => {
+      const lower = t.toLowerCase();
+      return lower === 'certified' || lower === 'english-import' || lower === 'imported-english';
+    });
+
+    if (!isBureaucrat && !initialIsCertified && hasRestrictedTag) {
+      setLocalError(
+        'Only verified Bureaucrats may publish Certified Articles or English imports.'
+      );
+      return;
+    }
+
+    let certificationPayload: PageCertificationInput | undefined;
+    if (isBureaucrat && (certifyEnabled || hasRestrictedTag)) {
+      const trimmedSourceUrl = certifiedSourceUrl.trim();
+      const wantsImportTag = parsedTags.some((t) => {
+        const lower = t.toLowerCase();
+        return lower === 'english-import' || lower === 'imported-english';
+      });
+      const resolvedLevel: 'imported-certified' | 'bureaucrat-certified' = certifyEnabled
+        ? certificationLevel
+        : trimmedSourceUrl && wantsImportTag
+        ? 'imported-certified'
+        : 'bureaucrat-certified';
+
+      if (resolvedLevel === 'imported-certified' && !trimmedSourceUrl) {
+        setLocalError(
+          'Imported Certified Articles must include a verified non-Wikipedia external source URL.'
+        );
+        return;
+      }
+
+      if (trimmedSourceUrl) {
+        if (
+          trimmedSourceUrl.length < 8 ||
+          trimmedSourceUrl.length > VALIDATION_LIMITS.CERTIFICATION_SOURCE_URL_MAX_LENGTH ||
+          !/^https?:\/\/.+$/i.test(trimmedSourceUrl)
+        ) {
+          setLocalError(
+            'Certified source URL must start with https:// or http:// (8–1,000 characters).'
+          );
+          return;
+        }
+        if (isBlockedWikipediaUrl(trimmedSourceUrl)) {
+          setLocalError(
+            'Wikipedia and Wikimedia Foundation URLs are forbidden in Certified Article sources.'
+          );
+          return;
+        }
+      }
+
+      const certChangedOrNew =
+        !initialIsCertified ||
+        resolvedLevel !== baselineCertLevel ||
+        trimmedSourceUrl !== baselineCertUrl;
+
+      if (certChangedOrNew) {
+        certificationPayload = {
+          isCertified: true,
+          certificationLevel: resolvedLevel,
+          ...(trimmedSourceUrl ? { certifiedSourceUrl: trimmedSourceUrl } : {}),
+        };
+      }
+    }
+
     if (isCategoryPage && hasForbiddenCategoryCodeTag) {
       setLocalError(
         `Category pages cannot contain category code tags (${categoryCodeTagsInCategoryPage
@@ -922,6 +1021,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       isLocked,
       headerImageUrl: sanitizeHeaderImageUrl(trimmedHeaderUrl),
       summary: summary.trim(),
+      certification: certificationPayload,
       adminNotice: isAdminEditingOtherPage
         ? {
             send: sendAdminNotice || isLocked !== initialIsLocked,
@@ -1550,6 +1650,85 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                     Unable to load image preview from this URL. Verify that the link is publicly reachable.
                   </div>
                 )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {isBureaucrat && (
+          <div className="md:col-span-12 pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={certifyEnabled}
+                  disabled={Boolean(initialIsCertified)}
+                  onChange={(e) => setCertifyEnabled(e.target.checked)}
+                  className="rounded border-slate-300 dark:border-slate-700 text-emerald-700 focus:ring-emerald-600"
+                />
+                <BadgeCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                <span>
+                  {initialIsCertified
+                    ? 'Bureaucrat-Certified Article (certification active)'
+                    : 'Certify as Bureaucrat-Approved / External Article'}
+                </span>
+              </label>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Required for <code className="font-mono">certified</code> and{' '}
+                <code className="font-mono">english-import</code> articles (non-Wikipedia sources only)
+              </span>
+            </div>
+
+            {certifyEnabled && (
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 rounded-lg border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20">
+                <div className="md:col-span-4">
+                  <label
+                    htmlFor="wiki-certification-level-select"
+                    className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1"
+                  >
+                    Certification classification
+                  </label>
+                  <select
+                    id="wiki-certification-level-select"
+                    value={certificationLevel}
+                    onChange={(e) =>
+                      setCertificationLevel(
+                        e.target.value as 'imported-certified' | 'bureaucrat-certified'
+                      )
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-700"
+                  >
+                    <option value="bureaucrat-certified">Bureaucrat-Certified Article</option>
+                    <option value="imported-certified">
+                      Imported Certified English Article (External URL)
+                    </option>
+                  </select>
+                </div>
+                <div className="md:col-span-8">
+                  <label
+                    htmlFor="wiki-certification-source-url"
+                    className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1"
+                  >
+                    External source URL{' '}
+                    {certificationLevel === 'imported-certified'
+                      ? '(required, non-Wikipedia)'
+                      : '(optional, non-Wikipedia)'}
+                  </label>
+                  <input
+                    id="wiki-certification-source-url"
+                    type="url"
+                    value={certifiedSourceUrl}
+                    maxLength={VALIDATION_LIMITS.CERTIFICATION_SOURCE_URL_MAX_LENGTH}
+                    onChange={(e) => setCertifiedSourceUrl(e.target.value)}
+                    placeholder="https://example.org/original-english-article"
+                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-700"
+                  />
+                  {certifiedSourceUrl.trim() && isBlockedWikipediaUrl(certifiedSourceUrl.trim()) && (
+                    <p className="mt-1 text-[11px] text-red-700 dark:text-red-400">
+                      Wikipedia and Wikimedia Foundation URLs are strictly prohibited.
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </div>

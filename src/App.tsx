@@ -173,6 +173,7 @@ import {
   fetchPageRevisions,
   fetchUserEdits,
   isUserOrDiscussionPage,
+  type PageCertificationInput,
   removePageFromWatchlist,
   restorePageRevision,
   seedStarterWiki,
@@ -2215,6 +2216,7 @@ function WikiWorkspace() {
     isLocked: boolean;
     headerImageUrl?: string;
     summary: string;
+    certification?: PageCertificationInput;
   }) => {
     if (!user) return;
     setIsSaving(true);
@@ -2242,6 +2244,7 @@ function WikiWorkspace() {
     isLocked: boolean;
     headerImageUrl?: string;
     summary: string;
+    certification?: PageCertificationInput;
     adminNotice?: {
       send: boolean;
       reason: string;
@@ -3756,6 +3759,7 @@ function WikiWorkspace() {
                   currentSlug={createPresetSlug || undefined}
                   currentUser={user}
                   isAdmin={isAdmin}
+                  isBureaucrat={isBureaucrat}
                   imageUploadConfig={imageUploadConfig}
                   isSaving={isSaving}
                   errorMessage={saveError}
@@ -5117,6 +5121,10 @@ function WikiWorkspace() {
                   currentSlug={activePage.slug}
                   currentUser={user}
                   isAdmin={isAdmin}
+                  isBureaucrat={isBureaucrat}
+                  initialIsCertified={Boolean(activePage.isCertified)}
+                  initialCertificationLevel={activePage.certificationLevel}
+                  initialCertifiedSourceUrl={activePage.certifiedSourceUrl ?? ''}
                   imageUploadConfig={imageUploadConfig}
                   isSaving={isSaving}
                   errorMessage={saveError}

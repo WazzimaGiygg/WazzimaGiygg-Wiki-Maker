@@ -48,7 +48,7 @@ import {
   WIKIPEDIA_ABUSES_PAGE_TAGS,
   WIKIPEDIA_ABUSES_PAGE_TITLE,
 } from './ecosystemContent';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from './firebase';
 import { sanitizeHeaderImageUrl } from './headerImageService';
 import { isValidWikiSlug, serializeInfoboxBlock, toWikiSlug } from './markdownUtils';
 import { createUserNotification } from './notificationService';
@@ -118,6 +118,28 @@ const CERTIFICATION_RESTRICTED_TAGS = new Set([
   'english-import',
   'imported-english',
 ]);
+
+async function isVerifiedBureaucratUser(user: User): Promise<boolean> {
+  if (!user.emailVerified) {
+    return false;
+  }
+  if (user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    return true;
+  }
+  try {
+    const [blockedSnap, adminSnap] = await Promise.all([
+      getDoc(doc(db, 'blocked_users', user.uid)),
+      getDoc(doc(db, 'admins', user.uid)),
+    ]);
+    if (blockedSnap.exists() || !adminSnap.exists()) {
+      return false;
+    }
+    const adminData = adminSnap.data() as { role?: string } | undefined;
+    return adminData?.role === 'bureaucrat';
+  } catch {
+    return false;
+  }
+}
 
 function sanitizeCertifiedSourceUrl(rawUrl?: string): string {
   const trimmed = (rawUrl ?? '').trim();
@@ -793,17 +815,41 @@ export async function createWikiPage(input: SavePageInput, user: User): Promise<
 
   let tags = rawTags;
   let certificationPayload: Record<string, unknown> = {};
+  const hasRestrictedTag = rawTags.some((t) =>
+    CERTIFICATION_RESTRICTED_TAGS.has(t.toLowerCase())
+  );
 
-  if (input.certification?.isCertified) {
-    const level = input.certification.certificationLevel;
-    if (level !== 'imported-certified' && level !== 'bureaucrat-certified') {
-      throw new Error('Invalid certification level.');
-    }
-    const certifiedSourceUrl = sanitizeCertifiedSourceUrl(input.certification.certifiedSourceUrl);
-    if (level === 'imported-certified' && !certifiedSourceUrl) {
+  if (input.certification?.isCertified || hasRestrictedTag) {
+    const isBureaucrat = await isVerifiedBureaucratUser(user);
+    if (!isBureaucrat) {
       throw new Error(
-        'Imported Certified Articles must include a verified non-Wikipedia source URL.'
+        'Only verified Bureaucrats may publish Certified Articles or English imports.'
       );
+    }
+
+    const certifiedSourceUrl = sanitizeCertifiedSourceUrl(
+      input.certification?.certifiedSourceUrl
+    );
+    const requestedLevel = input.certification?.certificationLevel;
+    let level: 'imported-certified' | 'bureaucrat-certified';
+
+    if (requestedLevel === 'imported-certified') {
+      if (!certifiedSourceUrl) {
+        throw new Error(
+          'Imported Certified Articles must include a verified non-Wikipedia source URL.'
+        );
+      }
+      level = 'imported-certified';
+    } else if (requestedLevel === 'bureaucrat-certified') {
+      level = 'bureaucrat-certified';
+    } else if (requestedLevel !== undefined) {
+      throw new Error('Invalid certification level.');
+    } else {
+      const wantsImportTag = rawTags.some((t) => {
+        const lower = t.toLowerCase();
+        return lower === 'english-import' || lower === 'imported-english';
+      });
+      level = certifiedSourceUrl && wantsImportTag ? 'imported-certified' : 'bureaucrat-certified';
     }
 
     const priorityTags =
@@ -818,10 +864,6 @@ export async function createWikiPage(input: SavePageInput, user: User): Promise<
       ...(certifiedSourceUrl ? { certifiedSourceUrl } : {}),
       certifiedAt: serverTimestamp(),
     };
-  } else if (rawTags.some((t) => CERTIFICATION_RESTRICTED_TAGS.has(t.toLowerCase()))) {
-    throw new Error(
-      'Only verified Bureaucrats may publish Certified Articles or English imports.'
-    );
   }
 
   await ensureCollaboratorProfileExists(user);
@@ -908,7 +950,68 @@ export async function updateWikiPage(
     );
   }
   const category = sanitizeCategory(input.category);
-  const tags = sanitizeTags(input.tags);
+  const rawTags = sanitizeTags(input.tags);
+  let tags = rawTags;
+  let certificationUpdatePayload: Record<string, unknown> = {};
+  const hasRestrictedTag = rawTags.some((t) =>
+    CERTIFICATION_RESTRICTED_TAGS.has(t.toLowerCase())
+  );
+
+  if (input.certification?.isCertified || (!existing.isCertified && hasRestrictedTag)) {
+    const isBureaucrat = await isVerifiedBureaucratUser(user);
+    if (!isBureaucrat) {
+      throw new Error(
+        'Only verified Bureaucrats may publish Certified Articles or English imports.'
+      );
+    }
+
+    const requestedLevel = input.certification?.certificationLevel;
+    const rawSourceUrl =
+      input.certification?.certifiedSourceUrl !== undefined
+        ? input.certification.certifiedSourceUrl
+        : requestedLevel === 'imported-certified'
+        ? existing.certifiedSourceUrl
+        : undefined;
+    const certifiedSourceUrl = sanitizeCertifiedSourceUrl(rawSourceUrl);
+
+    let level: 'imported-certified' | 'bureaucrat-certified';
+    if (requestedLevel === 'imported-certified') {
+      if (!certifiedSourceUrl) {
+        throw new Error(
+          'Imported Certified Articles must include a verified non-Wikipedia source URL.'
+        );
+      }
+      level = 'imported-certified';
+    } else if (requestedLevel === 'bureaucrat-certified') {
+      level = 'bureaucrat-certified';
+    } else if (requestedLevel !== undefined) {
+      throw new Error('Invalid certification level.');
+    } else {
+      const wantsImportTag = rawTags.some((t) => {
+        const lower = t.toLowerCase();
+        return lower === 'english-import' || lower === 'imported-english';
+      });
+      level = certifiedSourceUrl && wantsImportTag ? 'imported-certified' : 'bureaucrat-certified';
+    }
+
+    const priorityTags =
+      level === 'imported-certified' ? ['certified', 'english-import'] : ['certified'];
+    tags = sanitizeTags([...priorityTags, ...rawTags]);
+
+    certificationUpdatePayload = {
+      isCertified: true,
+      certificationLevel: level,
+      certifiedBy: user.uid,
+      certifiedByName: getUserDisplayName(user),
+      ...(certifiedSourceUrl
+        ? { certifiedSourceUrl }
+        : existing.certifiedSourceUrl
+        ? { certifiedSourceUrl: '' }
+        : {}),
+      certifiedAt: serverTimestamp(),
+    };
+  }
+
   const headerImageUrl =
     input.headerImageUrl !== undefined
       ? sanitizeHeaderImageUrl(input.headerImageUrl)
@@ -937,6 +1040,7 @@ export async function updateWikiPage(
     content,
     category,
     tags,
+    ...certificationUpdatePayload,
     lastEditorId: user.uid,
     lastEditorName: editorName,
     recentEditors,
@@ -1965,6 +2069,7 @@ export async function bulkUpdatePagesTags(params: {
 
   const total = pages.length;
   let processed = 0;
+  const isBureaucratActor = isAdmin ? await isVerifiedBureaucratUser(user) : false;
 
   const CONCURRENCY = 4;
   for (let i = 0; i < pages.length; i += CONCURRENCY) {
@@ -1991,14 +2096,15 @@ export async function bulkUpdatePagesTags(params: {
             return;
           }
 
-          if (
-            !page.isCertified &&
-            computed.nextTags.some((t) => CERTIFICATION_RESTRICTED_TAGS.has(t.toLowerCase()))
-          ) {
+          const hasRestrictedTag = computed.nextTags.some((t) =>
+            CERTIFICATION_RESTRICTED_TAGS.has(t.toLowerCase())
+          );
+
+          if (!page.isCertified && hasRestrictedTag && !isBureaucratActor) {
             failed.push({
               slug: page.slug,
               title: page.title,
-              reason: 'Only Bureaucrat-Certified Articles may use "certified" or "english-import" tags.',
+              reason: 'Only verified Bureaucrats may apply "certified" or "english-import" tags.',
             });
             return;
           }
@@ -2018,6 +2124,14 @@ export async function bulkUpdatePagesTags(params: {
             isLocked: page.isLocked,
             headerImageUrl: page.headerImageUrl ?? '',
             summary,
+            ...(!page.isCertified && hasRestrictedTag && isBureaucratActor
+              ? {
+                  certification: {
+                    isCertified: true,
+                    certificationLevel: 'bureaucrat-certified' as const,
+                  },
+                }
+              : {}),
           };
 
           if (page.authorId === 'builtin-editorial') {
