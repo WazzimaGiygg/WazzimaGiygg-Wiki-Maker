@@ -21,8 +21,14 @@ import {
   VALIDATION_LIMITS,
 } from '../types/wiki';
 import { analyzeSockpuppetSignals } from './adminGovernanceService';
-import type { AdminDashboardSnapshot, AdminUserRow } from './adminService';
+import {
+  type AdminDashboardSnapshot,
+  type AdminUserRow,
+  type NoticePresetId,
+  notifyUserDiscussionPage,
+} from './adminService';
 import { db, handleFirestoreError, OperationType } from './firebase';
+import { isUserOrDiscussionPage } from './wikiService';
 
 export interface GovernanceBotCatalogItem {
   id: string;
@@ -905,11 +911,74 @@ function evaluateBotFindings(
   return findings;
 }
 
+function resolveBotArticleNoticePreset(input: {
+  fingerprint: string;
+  severity: GovernanceBotSeverity;
+}): NoticePresetId {
+  if (input.fingerprint.startsWith('invalid-import-source:')) {
+    return 'carece-de-fontes';
+  }
+  if (input.severity === 'critical') return 'aviso-critico';
+  if (input.severity === 'warning') return 'aviso-cuidado';
+  return 'aviso-nota';
+}
+
+export async function notifyArticleAuthorForBotFinding(input: {
+  finding: Pick<
+    GovernanceBotFinding,
+    'id' | 'botName' | 'severity' | 'fingerprint' | 'title' | 'summary' | 'evidence' | 'pageSlug'
+  >;
+  pages: AdminDashboardSnapshot['pages'];
+  actor: User;
+}): Promise<{ notified: boolean; discussionPageSlug: string | null }> {
+  const { finding, pages, actor } = input;
+  if (!finding.pageSlug) {
+    return { notified: false, discussionPageSlug: null };
+  }
+  const article = pages.find((p) => p.slug === finding.pageSlug);
+  if (
+    !article ||
+    isUserOrDiscussionPage(article) ||
+    !article.authorId ||
+    article.authorId === 'builtin-editorial' ||
+    article.authorId === 'lgpd-anonymized'
+  ) {
+    return { notified: false, discussionPageSlug: null };
+  }
+
+  const preset = resolveBotArticleNoticePreset({
+    fingerprint: finding.fingerprint,
+    severity: finding.severity,
+  });
+
+  const reasonText = [finding.summary, finding.evidence ? `Evidence: ${finding.evidence}` : '']
+    .filter(Boolean)
+    .join(' — ');
+
+  return notifyUserDiscussionPage({
+    targetUid: article.authorId,
+    targetDisplayName: article.authorName,
+    actor,
+    actorIsAdmin: true,
+    kind: 'bot-article-notice',
+    noticePreset: preset,
+    sanctionLabel: finding.title,
+    reason: reasonText,
+    pageSlug: article.slug,
+    pageTitle: article.title,
+    version: article.version,
+    botFindingId: finding.id,
+    botName: finding.botName,
+    silentOnPermissionOrMissing: true,
+  });
+}
+
 export interface GovernanceBotsScanResult {
   botsScanned: number;
   totalDetected: number;
   newFindingsCount: number;
   updatedFindingsCount: number;
+  authorNoticesInserted: number;
   findings: GovernanceBotFinding[];
 }
 
@@ -938,6 +1007,7 @@ export async function runGovernanceBotsScan(input: {
       totalDetected: 0,
       newFindingsCount: 0,
       updatedFindingsCount: 0,
+      authorNoticesInserted: 0,
       findings: input.existingFindings,
     };
   }
@@ -946,12 +1016,23 @@ export async function runGovernanceBotsScan(input: {
   for (const f of input.existingFindings) {
     existingById.set(f.id, f);
   }
+  const pageBySlug = new Map(input.snapshot.pages.map((p) => [p.slug, p]));
 
   type BatchOp =
     | { type: 'set'; ref: ReturnType<typeof doc>; data: Record<string, unknown> }
     | { type: 'update'; ref: ReturnType<typeof doc>; data: Record<string, unknown> };
 
   const ops: BatchOp[] = [];
+  const pendingAuthorNotices: Array<{
+    id: string;
+    botName: string;
+    severity: GovernanceBotSeverity;
+    fingerprint: string;
+    title: string;
+    summary: string;
+    evidence: string;
+    pageSlug: string;
+  }> = [];
   let newFindingsCount = 0;
   let updatedFindingsCount = 0;
   let totalDetected = 0;
@@ -1067,6 +1148,26 @@ export async function runGovernanceBotsScan(input: {
           },
         });
       }
+
+      if (
+        bot.autoAlertOnScan &&
+        c.pageSlug &&
+        (!existing || (existing.status !== 'resolved' && existing.status !== 'dismissed'))
+      ) {
+        const affectedPage = pageBySlug.get(c.pageSlug);
+        if (affectedPage && !isUserOrDiscussionPage(affectedPage)) {
+          pendingAuthorNotices.push({
+            id: findingId,
+            botName: bot.name,
+            severity: c.severity,
+            fingerprint: c.fingerprint,
+            title: c.title,
+            summary: c.summary,
+            evidence: c.evidence,
+            pageSlug: c.pageSlug,
+          });
+        }
+      }
     }
   }
 
@@ -1087,12 +1188,25 @@ export async function runGovernanceBotsScan(input: {
     handleFirestoreError(error, OperationType.WRITE, 'governance_bot_findings');
   }
 
+  let authorNoticesInserted = 0;
+  for (const item of pendingAuthorNotices) {
+    const res = await notifyArticleAuthorForBotFinding({
+      finding: item,
+      pages: input.snapshot.pages,
+      actor: input.actor,
+    });
+    if (res.notified) {
+      authorNoticesInserted += 1;
+    }
+  }
+
   const freshFindings = await fetchGovernanceBotFindings();
   return {
     botsScanned: targetBots.length,
     totalDetected,
     newFindingsCount,
     updatedFindingsCount,
+    authorNoticesInserted,
     findings: freshFindings,
   };
 }

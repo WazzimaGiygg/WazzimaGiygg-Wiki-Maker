@@ -848,6 +848,28 @@ service cloud.firestore {
                       'title', 'content', 'category', 'tags', 'headerImageUrl',
                       'lastEditorId', 'lastEditorName', 'recentEditors', 'version', 'updatedAt'
                     ])
+                  ) ||
+                  // Tier 3: Verified contributor appending a structured notice preset to an author's public unlocked discussion page
+                  (
+                    existing().visibility == 'public'
+                    && existing().isLocked == false
+                    && slug.matches('^.*-discussion$')
+                    && ('discussion' in existing().tags)
+                    && incoming().title == existing().title
+                    && incoming().category == existing().category
+                    && incoming().tags == existing().tags
+                    && incoming().visibility == existing().visibility
+                    && incoming().isLocked == existing().isLocked
+                    && (!('headerImageUrl' in incoming())
+                      ? !('headerImageUrl' in existing())
+                      : ('headerImageUrl' in existing() && incoming().headerImageUrl == existing().headerImageUrl))
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                      'content', 'lastEditorId', 'lastEditorName', 'recentEditors', 'version', 'updatedAt'
+                    ])
+                    && existing().content.size() < 190000
+                    && incoming().content.size() > existing().content.size()
+                    && incoming().content[0:existing().content.size()] == existing().content
+                    && incoming().content[existing().content.size():incoming().content.size()].matches('(?s).*\\{\\{\\s*(Aviso|Notice|Alerta|Nota|Eliminacao rapida|Eliminação rápida|Speedy delete|Vandalismo|Teste|Aviso spam|Remocao de conteudo|Remoção de conteúdo|Carece de fontes|Sem consenso)\\b.*\\}\\}.*')
                   )
                 )
               ) ||
@@ -915,6 +937,16 @@ service cloud.firestore {
                 (getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility == 'public'
                   && getAfter(/databases/$(database)/documents/pages/$(slug)).data.isLocked == false
                   && !isUserOrDiscussionPage(slug, getAfter(/databases/$(database)/documents/pages/$(slug)).data)) ||
+                (
+                  getAfter(/databases/$(database)/documents/pages/$(slug)).data.visibility == 'public'
+                  && getAfter(/databases/$(database)/documents/pages/$(slug)).data.isLocked == false
+                  && slug.matches('^.*-discussion$')
+                  && ('discussion' in getAfter(/databases/$(database)/documents/pages/$(slug)).data.tags)
+                  && exists(/databases/$(database)/documents/pages/$(slug))
+                  && get(/databases/$(database)/documents/pages/$(slug)).data.content.size() < 190000
+                  && incoming().content.size() > get(/databases/$(database)/documents/pages/$(slug)).data.content.size()
+                  && incoming().content[0:get(/databases/$(database)/documents/pages/$(slug)).data.content.size()] == get(/databases/$(database)/documents/pages/$(slug)).data.content
+                ) ||
                 getAfter(/databases/$(database)/documents/pages/$(slug)).data.authorId == request.auth.uid ||
                 isAdmin()
               )
@@ -1325,7 +1357,7 @@ service cloud.firestore {
               && (
                 (isOwner(userId) && incoming().kind == 'watchlist') ||
                 (
-                  incoming().kind == 'discussion-comment'
+                  incoming().kind in ['discussion-comment', 'discussion-edit']
                   && incoming().pageSlug != ''
                   && incoming().pageSlug.matches('^.*-discussion$')
                   && exists(/databases/$(database)/documents/pages/$(incoming().pageSlug))

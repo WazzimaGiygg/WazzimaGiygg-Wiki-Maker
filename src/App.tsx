@@ -71,6 +71,7 @@ import { WikiComparisonView } from './components/WikiComparisonView';
 import { WikiInfobox } from './components/WikiInfobox';
 import {
   fetchCurrentUserGovernance,
+  type NoticePresetId,
   notifyAuthorSpeedyDeletion,
   notifyUserDiscussionPage,
 } from './lib/adminService';
@@ -2248,6 +2249,7 @@ function WikiWorkspace() {
     adminNotice?: {
       send: boolean;
       reason: string;
+      preset?: NoticePresetId;
     };
   }) => {
     if (!user || !activePage) return;
@@ -2259,72 +2261,18 @@ function WikiWorkspace() {
       } else {
         await updateWikiPage(activePage, data, user, canManageActiveMeta);
 
-        const lockChanged = data.isLocked !== activePage.isLocked;
-        const shouldNotifyDiscussion =
-          isAdmin &&
+        const isArticleByOtherAuthor =
+          !isPersonalProfilePage &&
           !isPersonalDiscussionPage &&
-          (Boolean(data.adminNotice?.send) || (lockChanged && activePage.authorId !== user.uid));
-
-        if (shouldNotifyDiscussion) {
-          const targetUid =
-            lockChanged && activePage.authorId !== user.uid
-              ? activePage.authorId
-              : activePage.lastEditorId !== user.uid
-              ? activePage.lastEditorId
-              : activePage.authorId;
-          const targetName =
-            targetUid === activePage.lastEditorId
-              ? activePage.lastEditorName
-              : activePage.authorName;
-
-          if (targetUid && targetUid !== user.uid) {
-            const noticeReason =
-              data.adminNotice?.reason?.trim() ||
-              data.summary.trim() ||
-              (lockChanged
-                ? data.isLocked
-                  ? `Page :${activePage.slug} locked for editing by administration.`
-                  : `Edit protection removed on :${activePage.slug}.`
-                : `Administrative intervention applied to revision v${activePage.version} on :${activePage.slug}.`);
-
-            const notice = await notifyUserDiscussionPage({
-              targetUid,
-              targetDisplayName: targetName,
-              actor: user,
-              kind: lockChanged
-                ? data.isLocked
-                  ? 'page-locked'
-                  : 'page-unlocked'
-                : 'edit-moderation',
-              reason: noticeReason,
-              pageSlug: activePage.slug,
-              pageTitle: data.title,
-              version: activePage.version + 1,
-            });
-
-            if (notice.notified && notice.discussionPageSlug) {
-              const targetDiscussionSlug = notice.discussionPageSlug;
-              pushToast({
-                tone: 'info',
-                title: 'Notice posted to discussion page',
-                description: `Collaborator ${targetName} was notified at :${targetDiscussionSlug}.`,
-                actionLabel: 'Open discussion',
-                onAction: () => navigateToPage(targetDiscussionSlug),
-              });
-            }
-          }
-        }
+          activePage.authorId !== user.uid &&
+          activePage.authorId !== 'lgpd-anonymized';
 
         const prevSpeedy = extractSpeedyDeletionTemplate(activePage.content);
         const nextSpeedy = extractSpeedyDeletionTemplate(data.content);
-        if (
-          nextSpeedy &&
-          !prevSpeedy &&
-          !isPersonalDiscussionPage &&
-          activePage.authorId !== user.uid &&
-          activePage.authorId !== 'builtin-editorial' &&
-          activePage.authorId !== 'lgpd-anonymized'
-        ) {
+        const addedSpeedyDelete = Boolean(nextSpeedy && !prevSpeedy);
+        const lockChanged = data.isLocked !== activePage.isLocked;
+
+        if (isArticleByOtherAuthor && addedSpeedyDelete && nextSpeedy) {
           const speedyNotice = await notifyAuthorSpeedyDeletion({
             targetUid: activePage.authorId,
             targetDisplayName: activePage.authorName,
@@ -2341,8 +2289,89 @@ function WikiWorkspace() {
             const targetDiscussionSlug = speedyNotice.discussionPageSlug;
             pushToast({
               tone: 'info',
-              title: 'Speedy Deletion alert sent',
-              description: `Author ${activePage.authorName} was notified at :${targetDiscussionSlug}.`,
+              title: 'Speedy Deletion notice sent',
+              description: `Author ${activePage.authorName} was notified with preset at :${targetDiscussionSlug}.`,
+              actionLabel: 'Open discussion',
+              onAction: () => navigateToPage(targetDiscussionSlug),
+            });
+          }
+        } else if (isArticleByOtherAuthor) {
+          const noticeReason =
+            data.adminNotice?.reason?.trim() ||
+            data.summary.trim() ||
+            (lockChanged
+              ? data.isLocked
+                ? `Page :${activePage.slug} locked for editing by administration.`
+                : `Edit protection removed on :${activePage.slug}.`
+              : `Article :${activePage.slug} updated (revision v${activePage.version + 1}).`);
+
+          const authorNotice = await notifyUserDiscussionPage({
+            targetUid: activePage.authorId,
+            targetDisplayName: activePage.authorName,
+            actor: user,
+            actorIsAdmin: isAdmin,
+            kind: lockChanged
+              ? data.isLocked
+                ? 'page-locked'
+                : 'page-unlocked'
+              : 'article-edited',
+            noticePreset:
+              data.adminNotice?.preset ||
+              (lockChanged && data.isLocked ? 'aviso-cuidado' : 'aviso-nota'),
+            reason: noticeReason,
+            pageSlug: activePage.slug,
+            pageTitle: data.title,
+            version: activePage.version + 1,
+            silentOnPermissionOrMissing: !isAdmin,
+          });
+
+          if (authorNotice.notified && authorNotice.discussionPageSlug) {
+            const targetDiscussionSlug = authorNotice.discussionPageSlug;
+            pushToast({
+              tone: 'info',
+              title: 'Notice posted to author discussion',
+              description: `Preset notice inserted for ${activePage.authorName} at :${targetDiscussionSlug}.`,
+              actionLabel: 'Open discussion',
+              onAction: () => navigateToPage(targetDiscussionSlug),
+            });
+          }
+        }
+
+        // When an admin specifically moderates another user's revision on an article owned by a 3rd party, also notify that last editor
+        if (
+          isAdmin &&
+          !isPersonalDiscussionPage &&
+          data.adminNotice?.send &&
+          activePage.lastEditorId &&
+          activePage.lastEditorId !== user.uid &&
+          activePage.lastEditorId !== activePage.authorId &&
+          activePage.lastEditorId !== 'builtin-editorial' &&
+          activePage.lastEditorId !== 'lgpd-anonymized'
+        ) {
+          const modReason =
+            data.adminNotice?.reason?.trim() ||
+            data.summary.trim() ||
+            `Administrative intervention applied to revision v${activePage.version} on :${activePage.slug}.`;
+
+          const editorNotice = await notifyUserDiscussionPage({
+            targetUid: activePage.lastEditorId,
+            targetDisplayName: activePage.lastEditorName,
+            actor: user,
+            actorIsAdmin: true,
+            kind: 'edit-moderation',
+            noticePreset: data.adminNotice?.preset || 'aviso-nota',
+            reason: modReason,
+            pageSlug: activePage.slug,
+            pageTitle: data.title,
+            version: activePage.version + 1,
+          });
+
+          if (editorNotice.notified && editorNotice.discussionPageSlug) {
+            const targetDiscussionSlug = editorNotice.discussionPageSlug;
+            pushToast({
+              tone: 'info',
+              title: 'Notice posted to editor discussion',
+              description: `Collaborator ${activePage.lastEditorName} was notified at :${targetDiscussionSlug}.`,
               actionLabel: 'Open discussion',
               onAction: () => navigateToPage(targetDiscussionSlug),
             });
@@ -2386,16 +2415,15 @@ function WikiWorkspace() {
       } else {
         await updateWikiPage(activePage, payload, user, canManageActiveMeta);
 
-        const prevSpeedy = extractSpeedyDeletionTemplate(activePage.content);
-        const nextSpeedy = extractSpeedyDeletionTemplate(data.content);
-        if (
-          nextSpeedy &&
-          !prevSpeedy &&
+        const isArticleByOtherAuthor =
+          !isPersonalProfilePage &&
           !isPersonalDiscussionPage &&
           activePage.authorId !== user.uid &&
-          activePage.authorId !== 'builtin-editorial' &&
-          activePage.authorId !== 'lgpd-anonymized'
-        ) {
+          activePage.authorId !== 'lgpd-anonymized';
+
+        const prevSpeedy = extractSpeedyDeletionTemplate(activePage.content);
+        const nextSpeedy = extractSpeedyDeletionTemplate(data.content);
+        if (isArticleByOtherAuthor && nextSpeedy && !prevSpeedy) {
           const speedyNotice = await notifyAuthorSpeedyDeletion({
             targetUid: activePage.authorId,
             targetDisplayName: activePage.authorName,
@@ -2412,8 +2440,34 @@ function WikiWorkspace() {
             const targetDiscussionSlug = speedyNotice.discussionPageSlug;
             pushToast({
               tone: 'info',
-              title: 'Speedy Deletion alert sent',
+              title: 'Speedy Deletion notice sent',
               description: `Author ${activePage.authorName} was notified at :${targetDiscussionSlug}.`,
+              actionLabel: 'Open discussion',
+              onAction: () => navigateToPage(targetDiscussionSlug),
+            });
+          }
+        } else if (isArticleByOtherAuthor) {
+          const quickNotice = await notifyUserDiscussionPage({
+            targetUid: activePage.authorId,
+            targetDisplayName: activePage.authorName,
+            actor: user,
+            actorIsAdmin: isAdmin,
+            kind: 'article-edited',
+            noticePreset: 'aviso-nota',
+            reason:
+              data.summary.trim() ||
+              `Quick edit applied to :${activePage.slug} (v${activePage.version + 1}).`,
+            pageSlug: activePage.slug,
+            pageTitle: data.title,
+            version: activePage.version + 1,
+            silentOnPermissionOrMissing: !isAdmin,
+          });
+          if (quickNotice.notified && quickNotice.discussionPageSlug) {
+            const targetDiscussionSlug = quickNotice.discussionPageSlug;
+            pushToast({
+              tone: 'info',
+              title: 'Notice posted to author discussion',
+              description: `Preset notice inserted for ${activePage.authorName} at :${targetDiscussionSlug}.`,
               actionLabel: 'Open discussion',
               onAction: () => navigateToPage(targetDiscussionSlug),
             });
@@ -2475,6 +2529,27 @@ function WikiWorkspace() {
       await createWikiPage(payload, user);
     } else {
       await updateWikiPage(activePage, payload, user, canManageActiveMeta);
+
+      if (
+        !isPersonalProfilePage &&
+        !isPersonalDiscussionPage &&
+        activePage.authorId !== user.uid &&
+        activePage.authorId !== 'lgpd-anonymized'
+      ) {
+        await notifyUserDiscussionPage({
+          targetUid: activePage.authorId,
+          targetDisplayName: activePage.authorName,
+          actor: user,
+          actorIsAdmin: isAdmin,
+          kind: 'article-categorized',
+          noticePreset: 'aviso-nota',
+          reason: `Added category classification Category:${cleanName} to :${activePage.slug}.`,
+          pageSlug: activePage.slug,
+          pageTitle: activePage.title,
+          version: activePage.version + 1,
+          silentOnPermissionOrMissing: !isAdmin,
+        });
+      }
     }
 
     pushToast({
@@ -2492,9 +2567,43 @@ function WikiWorkspace() {
     setRestoringVersion(rev.version);
     try {
       await restorePageRevision(activePage, rev, user, canManageActiveMeta);
+      const isArticleByOtherAuthor =
+        !isPersonalProfilePage &&
+        !isPersonalDiscussionPage &&
+        activePage.authorId !== user.uid &&
+        activePage.authorId !== 'builtin-editorial' &&
+        activePage.authorId !== 'lgpd-anonymized';
+
+      if (isArticleByOtherAuthor) {
+        const authorNotice = await notifyUserDiscussionPage({
+          targetUid: activePage.authorId,
+          targetDisplayName: activePage.authorName,
+          actor: user,
+          actorIsAdmin: isAdmin,
+          kind: 'article-restored',
+          noticePreset: 'aviso-cuidado',
+          reason: `Article :${activePage.slug} was restored from revision v${activePage.version} to v${rev.version}.`,
+          pageSlug: activePage.slug,
+          pageTitle: activePage.title,
+          version: activePage.version + 1,
+          silentOnPermissionOrMissing: !isAdmin,
+        });
+        if (authorNotice.notified && authorNotice.discussionPageSlug) {
+          const targetDiscussionSlug = authorNotice.discussionPageSlug;
+          pushToast({
+            tone: 'warning',
+            title: 'Notice posted to author discussion',
+            description: `${activePage.authorName} was notified at :${targetDiscussionSlug} about restoring v${rev.version}.`,
+            actionLabel: 'Open discussion',
+            onAction: () => navigateToPage(targetDiscussionSlug),
+          });
+        }
+      }
+
       if (
         isAdmin &&
         activePage.lastEditorId !== user.uid &&
+        activePage.lastEditorId !== activePage.authorId &&
         activePage.lastEditorId !== 'builtin-editorial' &&
         activePage.lastEditorId !== 'lgpd-anonymized'
       ) {
@@ -2502,7 +2611,9 @@ function WikiWorkspace() {
           targetUid: activePage.lastEditorId,
           targetDisplayName: activePage.lastEditorName,
           actor: user,
+          actorIsAdmin: true,
           kind: 'edit-reverted',
+          noticePreset: 'aviso-cuidado',
           reason: `Edit v${activePage.version} replaced by administrative restore to version v${rev.version}.`,
           pageSlug: activePage.slug,
           pageTitle: activePage.title,
@@ -2512,7 +2623,7 @@ function WikiWorkspace() {
           const targetDiscussionSlug = notice.discussionPageSlug;
           pushToast({
             tone: 'warning',
-            title: 'Notice posted to discussion page',
+            title: 'Notice posted to editor discussion',
             description: `${activePage.lastEditorName} was notified at :${targetDiscussionSlug} about reverting revision v${activePage.version}.`,
             actionLabel: 'Open discussion',
             onAction: () => navigateToPage(targetDiscussionSlug),
@@ -5153,6 +5264,14 @@ function WikiWorkspace() {
                       ? activePage.lastEditorName
                       : activePage.authorName
                   }
+                  isEditingOtherUserArticle={
+                    activePage.authorId !== 'builtin-editorial' &&
+                    activePage.authorId !== 'lgpd-anonymized' &&
+                    activePage.authorId !== user.uid &&
+                    !isPersonalProfilePage &&
+                    !isPersonalDiscussionPage
+                  }
+                  articleAuthorDisplayName={activePage.authorName}
                   onSave={handleEditSave}
                   onCancel={() => requestTabChange('read')}
                   onNavigateSlug={navigateToPage}

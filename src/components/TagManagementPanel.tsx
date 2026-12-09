@@ -22,11 +22,17 @@ import {
   type BulkTagOperation,
   canUserEditPageTags,
   computeNextTagsForPage,
+  describeBulkTagOperation,
   isProtectedPageRecord,
   normalizeSingleTag,
   parseTagInputList,
 } from '../lib/tagUtils';
-import { bulkUpdatePagesTags, type BulkTagUpdateProgress } from '../lib/wikiService';
+import { notifyUserDiscussionPage } from '../lib/adminService';
+import {
+  bulkUpdatePagesTags,
+  type BulkTagUpdateProgress,
+  isUserOrDiscussionPage,
+} from '../lib/wikiService';
 import { VALIDATION_LIMITS, WIKI_CATEGORIES, type WikiPage } from '../types/wiki';
 
 type TagSortMode = 'count' | 'alpha';
@@ -485,6 +491,33 @@ export const TagManagementPanel: React.FC<TagManagementPanelProps> = ({
           title: 'Bulk tag update finished with warnings',
           description: msg,
         });
+      }
+
+      if (updatedCount > 0) {
+        const updatedPages = targetPages.filter(
+          (p) =>
+            result.updatedSlugs.includes(p.slug) &&
+            !isUserOrDiscussionPage(p) &&
+            p.authorId !== user.uid &&
+            p.authorId !== 'builtin-editorial' &&
+            p.authorId !== 'lgpd-anonymized'
+        );
+        const opSummary = describeBulkTagOperation(operation);
+        for (const updatedPage of updatedPages) {
+          await notifyUserDiscussionPage({
+            targetUid: updatedPage.authorId,
+            targetDisplayName: updatedPage.authorName,
+            actor: user,
+            actorIsAdmin: isAdmin,
+            kind: 'article-tags-updated',
+            noticePreset: 'aviso-nota',
+            reason: `${opSummary} on :${updatedPage.slug}.`,
+            pageSlug: updatedPage.slug,
+            pageTitle: updatedPage.title,
+            version: updatedPage.version + 1,
+            silentOnPermissionOrMissing: true,
+          });
+        }
       }
 
       if (updatedCount > 0 && onAfterBulkUpdate) {

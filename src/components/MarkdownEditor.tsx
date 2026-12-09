@@ -71,6 +71,10 @@ import {
 } from '../lib/categoryUtils';
 import { extractArticleCategories, toWikiSlug } from '../lib/markdownUtils';
 import { checkArticleProfanity } from '../lib/profanityFilter';
+import {
+  NOTICE_PRESET_CATALOG,
+  type NoticePresetId,
+} from '../lib/adminService';
 import type { PageCertificationInput } from '../lib/wikiService';
 import { ArticleViewer } from './ArticleViewer';
 import {
@@ -133,6 +137,8 @@ interface MarkdownEditorProps {
   encodeExternalLinkTarget?: boolean;
   isAdminEditingOtherPage?: boolean;
   targetEditorDisplayName?: string;
+  isEditingOtherUserArticle?: boolean;
+  articleAuthorDisplayName?: string;
   onSave: (data: {
     slug: string;
     title: string;
@@ -147,6 +153,7 @@ interface MarkdownEditorProps {
     adminNotice?: {
       send: boolean;
       reason: string;
+      preset?: NoticePresetId;
     };
   }) => Promise<void>;
   onCancel: () => void;
@@ -197,6 +204,8 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   encodeExternalLinkTarget = false,
   isAdminEditingOtherPage = false,
   targetEditorDisplayName,
+  isEditingOtherUserArticle = false,
+  articleAuthorDisplayName,
   onSave,
   onCancel,
   onNavigateSlug,
@@ -228,6 +237,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   const [summary, setSummary] = React.useState('');
   const [sendAdminNotice, setSendAdminNotice] = React.useState(false);
   const [adminNoticeReason, setAdminNoticeReason] = React.useState('');
+  const [noticePreset, setNoticePreset] = React.useState<NoticePresetId>('aviso-nota');
   const [paneMode, setPaneMode] = React.useState<EditorPaneMode>('split-preview');
   const [focusedPane, setFocusedPane] = React.useState<'code' | 'formatted'>('code');
   const [splitPercent, setSplitPercent] = React.useState<number>(50);
@@ -1022,12 +1032,17 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       headerImageUrl: sanitizeHeaderImageUrl(trimmedHeaderUrl),
       summary: summary.trim(),
       certification: certificationPayload,
-      adminNotice: isAdminEditingOtherPage
-        ? {
-            send: sendAdminNotice || isLocked !== initialIsLocked,
-            reason: adminNoticeReason.trim() || summary.trim(),
-          }
-        : undefined,
+      adminNotice:
+        isAdminEditingOtherPage || isEditingOtherUserArticle
+          ? {
+              send:
+                isEditingOtherUserArticle ||
+                sendAdminNotice ||
+                isLocked !== initialIsLocked,
+              reason: adminNoticeReason.trim() || summary.trim(),
+              preset: noticePreset,
+            }
+          : undefined,
     });
   };
 
@@ -2684,32 +2699,74 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
         </div>
       )}
 
-      {/* Admin/Bureaucrat Discussion Notification Toggle when moderating another user's page/edit */}
-      {isAdminEditingOtherPage && mode === 'edit' && (
+      {/* Article Author Discussion Preset Notice Controls (for all editors on another author's article + admin moderation) */}
+      {mode === 'edit' && (isEditingOtherUserArticle || isAdminEditingOtherPage) && (
         <div className="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/20 space-y-2.5">
-          <label className="flex items-start gap-2.5 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={sendAdminNotice || isLocked !== initialIsLocked}
-              onChange={(e) => setSendAdminNotice(e.target.checked)}
-              className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
-            />
-            <span>
-              <strong>Notify {targetEditorDisplayName || 'the editor'} on their discussion page</strong>{' '}
-              — automatically posts an administrative notice on their talk page regarding this
-              moderation action
-              {isLocked !== initialIsLocked ? ' (required when locking/unlocking editing)' : ''}.
-            </span>
-          </label>
-          {(sendAdminNotice || isLocked !== initialIsLocked) && (
-            <input
-              type="text"
-              value={adminNoticeReason}
-              maxLength={300}
-              onChange={(e) => setAdminNoticeReason(e.target.value)}
-              placeholder="Reason for administrative action / sanction (uses change summary if blank)..."
-              className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-300/80 dark:border-amber-800 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-700"
-            />
+          {isEditingOtherUserArticle ? (
+            <div className="text-xs text-slate-800 dark:text-slate-200">
+              <strong>
+                Automatic Discussion Notice for {articleAuthorDisplayName || 'Article Author'}
+              </strong>{' '}
+              — saving changes inserts a preset notice block (<code>&#123;&#123;Aviso&#125;&#125;</code>) on
+              the article author&apos;s discussion page.
+            </div>
+          ) : (
+            <label className="flex items-start gap-2.5 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sendAdminNotice || isLocked !== initialIsLocked}
+                onChange={(e) => setSendAdminNotice(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+              />
+              <span>
+                <strong>Notify {targetEditorDisplayName || 'the editor'} on their discussion page</strong>{' '}
+                — automatically posts a preset notice on their talk page regarding this
+                moderation action
+                {isLocked !== initialIsLocked ? ' (required when locking/unlocking editing)' : ''}.
+              </span>
+            </label>
+          )}
+
+          {(isEditingOtherUserArticle || sendAdminNotice || isLocked !== initialIsLocked) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label
+                  htmlFor="notice-preset-select"
+                  className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1"
+                >
+                  Notice Preset (Pré-definição de aviso)
+                </label>
+                <select
+                  id="notice-preset-select"
+                  value={noticePreset}
+                  onChange={(e) => setNoticePreset(e.target.value as NoticePresetId)}
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-amber-300/80 dark:border-amber-800 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-700"
+                >
+                  {NOTICE_PRESET_CATALOG.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="notice-preset-reason"
+                  className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1"
+                >
+                  Notice Details (optional, defaults to edit summary)
+                </label>
+                <input
+                  id="notice-preset-reason"
+                  type="text"
+                  value={adminNoticeReason}
+                  maxLength={300}
+                  onChange={(e) => setAdminNoticeReason(e.target.value)}
+                  placeholder="Describe change or editorial notice note..."
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-300/80 dark:border-amber-800 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-700"
+                />
+              </div>
+            </div>
           )}
         </div>
       )}

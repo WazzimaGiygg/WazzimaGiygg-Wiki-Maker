@@ -24,12 +24,14 @@ import type { AdminDashboardSnapshot as AdminSnapshot } from '../lib/adminServic
 import {
   deleteGovernanceBotFinding,
   fetchAdminNotificationsForAudit,
+  notifyArticleAuthorForBotFinding,
   type ResolvedGovernanceBot,
   runGovernanceBotsScan,
   saveGovernanceBotConfig,
   toggleAllGovernanceBots,
   updateGovernanceBotFindingStatus,
 } from '../lib/governanceBotsService';
+import { isUserOrDiscussionPage } from '../lib/wikiService';
 import type { PageHashOptions } from '../lib/diffLinks';
 import { formatAbsoluteTime, formatRelativeTime } from '../lib/markdownUtils';
 import type {
@@ -212,13 +214,42 @@ export const BureaucratAuditBotsPanel: React.FC<BureaucratAuditBotsPanelProps> =
         actor: currentUser,
       });
       await onReloadBotsData();
+      const noticeSuffix =
+        result.authorNoticesInserted > 0
+          ? ` Inserted ${result.authorNoticesInserted} {{Aviso}} preset notice(s) on article authors' discussion pages.`
+          : '';
       onFeedback(
         `Scanned ${result.botsScanned} active ${
           result.botsScanned === 1 ? 'bot' : 'bots'
-        }: ${result.totalDetected} irregularity signal(s) checked (${result.newFindingsCount} new, ${result.updatedFindingsCount} refreshed).`
+        }: ${result.totalDetected} irregularity signal(s) checked (${result.newFindingsCount} new, ${result.updatedFindingsCount} refreshed).${noticeSuffix}`
       );
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to run verification bot scan.');
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleNotifyArticleAuthor = async (finding: GovernanceBotFinding) => {
+    if (!snapshot) return;
+    setBusyKey(`finding:${finding.id}:notify`);
+    try {
+      const res = await notifyArticleAuthorForBotFinding({
+        finding,
+        pages: snapshot.pages,
+        actor: currentUser,
+      });
+      if (res.notified && res.discussionPageSlug) {
+        onFeedback(
+          `Inserted {{Aviso}} bot notice onto article author's discussion page (:${res.discussionPageSlug}).`
+        );
+      } else {
+        onFeedback(
+          'Notice was already present on the author discussion page or this finding does not target a third-party article.'
+        );
+      }
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to insert author discussion notice.');
     } finally {
       setBusyKey(null);
     }
@@ -731,6 +762,32 @@ export const BureaucratAuditBotsPanel: React.FC<BureaucratAuditBotsPanelProps> =
                         <span>:{finding.pageSlug}</span>
                       </button>
                     )}
+
+                    {(() => {
+                      if (!finding.pageSlug || !snapshot) return null;
+                      const article = snapshot.pages.find((p) => p.slug === finding.pageSlug);
+                      if (
+                        !article ||
+                        isUserOrDiscussionPage(article) ||
+                        !article.authorId ||
+                        article.authorId === currentUser.uid ||
+                        article.authorId === 'builtin-editorial' ||
+                        article.authorId === 'lgpd-anonymized'
+                      ) {
+                        return null;
+                      }
+                      return (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleNotifyArticleAuthor(finding)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 disabled:opacity-50"
+                        >
+                          <MessageSquareWarning className="w-3 h-3" />
+                          <span>Notify Author (&#123;&#123;Aviso&#125;&#125;)</span>
+                        </button>
+                      );
+                    })()}
 
                     {finding.reviewedByName && (
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-auto">

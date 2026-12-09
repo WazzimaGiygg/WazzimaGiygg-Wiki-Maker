@@ -87,6 +87,107 @@ function buildEditDocId(slug: string, version: number): string {
   return `${slug.slice(0, maxSlugLen)}${suffix}`;
 }
 
+export type NoticePresetId =
+  | 'aviso-nota'
+  | 'aviso-cuidado'
+  | 'aviso-critico'
+  | 'aviso-sucesso'
+  | 'carece-de-fontes'
+  | 'sem-consenso'
+  | 'remocao-de-conteudo'
+  | 'aviso-spam'
+  | 'vandalismo'
+  | 'teste'
+  | 'eliminacao-rapida';
+
+export interface NoticePresetCatalogEntry {
+  id: NoticePresetId;
+  label: string;
+  templateSyntax: string;
+  description: string;
+  noticeType: 'critico' | 'cuidado' | 'sucesso' | 'nota';
+}
+
+export const NOTICE_PRESET_CATALOG: NoticePresetCatalogEntry[] = [
+  {
+    id: 'aviso-nota',
+    label: 'Editorial Note ({{Aviso|tipo=nota}})',
+    templateSyntax: '{{Aviso|tipo=nota}}',
+    description: 'Standard neutral notice documenting article edits, categorization, or updates.',
+    noticeType: 'nota',
+  },
+  {
+    id: 'aviso-cuidado',
+    label: 'Attention / Warning ({{Aviso|tipo=cuidado}})',
+    templateSyntax: '{{Aviso|tipo=cuidado}}',
+    description: 'Highlights revisions, reversals, or irregularities requiring author review.',
+    noticeType: 'cuidado',
+  },
+  {
+    id: 'aviso-critico',
+    label: 'Critical Alert ({{Aviso|tipo=critico}})',
+    templateSyntax: '{{Aviso|tipo=critico}}',
+    description: 'Urgent governance, integrity, or compliance alert on the article.',
+    noticeType: 'critico',
+  },
+  {
+    id: 'aviso-sucesso',
+    label: 'Verified / Confirmation ({{Aviso|tipo=sucesso}})',
+    templateSyntax: '{{Aviso|tipo=sucesso}}',
+    description: 'Positive confirmation notice (certification or approved verification).',
+    noticeType: 'sucesso',
+  },
+  {
+    id: 'carece-de-fontes',
+    label: 'Sources Needed ({{Carece de fontes}})',
+    templateSyntax: '{{Carece de fontes}}',
+    description: 'Requests verifiable citations or independent non-Wikipedia sources.',
+    noticeType: 'cuidado',
+  },
+  {
+    id: 'sem-consenso',
+    label: 'Awaiting Consensus ({{Sem consenso}})',
+    templateSyntax: '{{Sem consenso}}',
+    description: 'Indicates disputed article edits pending collaborative discussion.',
+    noticeType: 'cuidado',
+  },
+  {
+    id: 'remocao-de-conteudo',
+    label: 'Content Removal ({{Remoção de conteúdo}})',
+    templateSyntax: '{{Remoção de conteúdo}}',
+    description: 'Notifies author regarding substantial content removals or cleanup.',
+    noticeType: 'cuidado',
+  },
+  {
+    id: 'aviso-spam',
+    label: 'Promotional Links ({{Aviso spam}})',
+    templateSyntax: '{{Aviso spam}}',
+    description: 'Warns about promotional or non-encyclopedic external links.',
+    noticeType: 'cuidado',
+  },
+  {
+    id: 'vandalismo',
+    label: 'Disruptive Edit ({{Vandalismo}})',
+    templateSyntax: '{{Vandalismo}}',
+    description: 'Flags unconstructive or damaging modifications on the article.',
+    noticeType: 'critico',
+  },
+  {
+    id: 'teste',
+    label: 'Test Edit ({{Teste}})',
+    templateSyntax: '{{Teste}}',
+    description: 'Friendly notice for accidental or sandbox-style formatting tests.',
+    noticeType: 'nota',
+  },
+  {
+    id: 'eliminacao-rapida',
+    label: 'Speedy Deletion ({{Eliminação rápida}})',
+    templateSyntax: '{{Eliminação rápida}}',
+    description: 'Alerts author that the article was tagged for speedy deletion review.',
+    noticeType: 'critico',
+  },
+];
+
 export type DiscussionModerationNoticeKind =
   | 'block'
   | 'unblock'
@@ -101,7 +202,12 @@ export type DiscussionModerationNoticeKind =
   | 'comment-removed'
   | 'account-verified'
   | 'verification-rejected'
-  | 'verification-revoked';
+  | 'verification-revoked'
+  | 'article-edited'
+  | 'article-restored'
+  | 'article-categorized'
+  | 'article-tags-updated'
+  | 'bot-article-notice';
 
 export type SanctionSeverity = 'warning' | 'edit-sanction' | 'block';
 
@@ -109,12 +215,18 @@ export interface DiscussionNotificationInput {
   targetUid: string;
   targetDisplayName?: string;
   actor: User;
+  actorIsAdmin?: boolean;
   kind: DiscussionModerationNoticeKind;
+  noticePreset?: NoticePresetId;
   reason: string;
   pageSlug?: string;
   pageTitle?: string;
   version?: number;
   sanctionLabel?: string;
+  speedyRule?: string;
+  botFindingId?: string;
+  botName?: string;
+  silentOnPermissionOrMissing?: boolean;
 }
 
 export interface DiscussionNotificationResult {
@@ -142,6 +254,7 @@ function getModerationNoticeMeta(
   noticeType: 'critico' | 'cuidado' | 'sucesso' | 'nota';
   heading: string;
   categoryLabel: string;
+  defaultPreset: NoticePresetId;
 } {
   switch (kind) {
     case 'block':
@@ -149,85 +262,164 @@ function getModerationNoticeMeta(
         noticeType: 'critico',
         heading: 'Account block applied',
         categoryLabel: 'Administrative sanction / Account block',
+        defaultPreset: 'aviso-critico',
       };
     case 'unblock':
       return {
         noticeType: 'sucesso',
         heading: 'Account block lifted',
         categoryLabel: 'Administrative review / Unblock',
+        defaultPreset: 'aviso-sucesso',
       };
     case 'sanction':
       return {
         noticeType: 'cuidado',
         heading: sanctionLabel?.trim() || 'Formal sanction / Warning',
         categoryLabel: 'Administrative sanction',
+        defaultPreset: 'aviso-cuidado',
       };
     case 'speedy-deletion':
       return {
         noticeType: 'critico',
         heading: 'Speedy deletion proposal inserted',
         categoryLabel: 'Editorial notice / Speedy deletion',
+        defaultPreset: 'eliminacao-rapida',
       };
     case 'edit-reverted':
       return {
         noticeType: 'cuidado',
         heading: 'Edit reverted by administration',
         categoryLabel: 'Administrative action on edit',
+        defaultPreset: 'aviso-cuidado',
       };
     case 'edit-removed':
       return {
         noticeType: 'critico',
         heading: 'Revision removed by administration',
         categoryLabel: 'Administrative action on edit',
+        defaultPreset: 'aviso-critico',
       };
     case 'edit-moderation':
       return {
         noticeType: 'nota',
         heading: 'Administrative intervention on edit',
         categoryLabel: 'Administrative action on edit',
+        defaultPreset: 'aviso-nota',
       };
     case 'page-locked':
       return {
         noticeType: 'cuidado',
         heading: 'Page protected / locked for editing',
         categoryLabel: 'Administrative action on page',
+        defaultPreset: 'aviso-cuidado',
       };
     case 'page-unlocked':
       return {
         noticeType: 'nota',
         heading: 'Page protection removed',
         categoryLabel: 'Administrative action on page',
+        defaultPreset: 'aviso-nota',
       };
     case 'page-deleted':
       return {
         noticeType: 'critico',
         heading: 'Page removed by administration',
         categoryLabel: 'Administrative action on page',
+        defaultPreset: 'aviso-critico',
       };
     case 'comment-removed':
       return {
         noticeType: 'cuidado',
         heading: 'Comment removed by administration',
         categoryLabel: 'Discussion moderation',
+        defaultPreset: 'aviso-cuidado',
       };
     case 'account-verified':
       return {
         noticeType: 'sucesso',
         heading: sanctionLabel?.trim() || 'Account verification approved',
         categoryLabel: 'Account Verification & Trust',
+        defaultPreset: 'aviso-sucesso',
       };
     case 'verification-rejected':
       return {
         noticeType: 'nota',
         heading: 'Account verification request declined',
         categoryLabel: 'Account Verification & Trust',
+        defaultPreset: 'aviso-nota',
       };
     case 'verification-revoked':
       return {
         noticeType: 'cuidado',
         heading: 'Account verification status revoked',
         categoryLabel: 'Account Verification & Trust',
+        defaultPreset: 'aviso-cuidado',
       };
+    case 'article-edited':
+      return {
+        noticeType: 'nota',
+        heading: sanctionLabel?.trim() || 'Article content updated',
+        categoryLabel: 'Editorial change on authored article',
+        defaultPreset: 'aviso-nota',
+      };
+    case 'article-restored':
+      return {
+        noticeType: 'cuidado',
+        heading: 'Article restored to an earlier revision',
+        categoryLabel: 'Revision restoration on authored article',
+        defaultPreset: 'aviso-cuidado',
+      };
+    case 'article-categorized':
+      return {
+        noticeType: 'nota',
+        heading: 'Article category classification updated',
+        categoryLabel: 'Category change on authored article',
+        defaultPreset: 'aviso-nota',
+      };
+    case 'article-tags-updated':
+      return {
+        noticeType: 'nota',
+        heading: 'Article tags updated',
+        categoryLabel: 'Tag update on authored article',
+        defaultPreset: 'aviso-nota',
+      };
+    case 'bot-article-notice':
+      return {
+        noticeType: 'cuidado',
+        heading: sanctionLabel?.trim() || 'Automated verification bot notice',
+        categoryLabel: 'Verification Bot Audit on Article',
+        defaultPreset: 'aviso-cuidado',
+      };
+  }
+}
+
+function buildSpecializedPresetSyntax(input: {
+  preset: NoticePresetId;
+  pageSlug?: string;
+  cleanReason: string;
+  dateOnly: string;
+  speedyRule?: string;
+}): string | null {
+  const safeSlug = sanitizeTemplateInlineText(input.pageSlug || '', 100);
+  switch (input.preset) {
+    case 'carece-de-fontes':
+      return `{{Carece de fontes|data=${input.dateOnly}}}`;
+    case 'sem-consenso':
+      return `{{Sem consenso|motivo=${input.cleanReason}}}`;
+    case 'remocao-de-conteudo':
+      return safeSlug ? `{{Remoção de conteúdo|page=${safeSlug}}}` : `{{Remoção de conteúdo}}`;
+    case 'aviso-spam':
+      return safeSlug ? `{{Aviso spam|page=${safeSlug}}}` : `{{Aviso spam}}`;
+    case 'vandalismo':
+      return safeSlug ? `{{Vandalismo|page=${safeSlug}|level=1}}` : `{{Vandalismo|level=1}}`;
+    case 'teste':
+      return safeSlug ? `{{Teste|page=${safeSlug}}}` : `{{Teste}}`;
+    case 'eliminacao-rapida': {
+      const safeRule = sanitizeTemplateInlineText(input.speedyRule || 'G1', 32) || 'G1';
+      return `{{Eliminação rápida|motivo=${input.cleanReason}|regra=${safeRule}}}`;
+    }
+    default:
+      return null;
   }
 }
 
@@ -239,8 +431,23 @@ function getModerationNoticeMeta(
 export async function notifyUserDiscussionPage(
   input: DiscussionNotificationInput
 ): Promise<DiscussionNotificationResult> {
-  const { targetUid, targetDisplayName, actor, kind, reason, pageSlug, pageTitle, version, sanctionLabel } =
-    input;
+  const {
+    targetUid,
+    targetDisplayName,
+    actor,
+    actorIsAdmin = true,
+    kind,
+    noticePreset,
+    reason,
+    pageSlug,
+    pageTitle,
+    version,
+    sanctionLabel,
+    speedyRule,
+    botFindingId,
+    botName,
+    silentOnPermissionOrMissing = false,
+  } = input;
 
   if (
     !targetUid ||
@@ -291,17 +498,34 @@ export async function notifyUserDiscussionPage(
   const now = new Date();
   const dateOnly = now.toISOString().slice(0, 10);
   const dateTimeUtc = `${dateOnly} ${now.toISOString().slice(11, 16)} UTC`;
-  const { noticeType, heading, categoryLabel } = getModerationNoticeMeta(kind, sanctionLabel);
+  const meta = getModerationNoticeMeta(kind, sanctionLabel);
+  const effectivePreset = noticePreset ?? meta.defaultPreset;
+  const presetEntry = NOTICE_PRESET_CATALOG.find((p) => p.id === effectivePreset);
+  const resolvedNoticeType = presetEntry?.noticeType ?? meta.noticeType;
 
   const cleanReason =
     sanitizeTemplateInlineText(reason, 600) ||
-    'Administrative action logged by wiki moderation.';
+    'Wiki editorial or administrative update recorded.';
   const cleanPageTitle = pageTitle ? sanitizeTemplateInlineText(pageTitle, 140) : '';
-  const cleanHeading = sanitizeTemplateInlineText(heading, 120);
+  const cleanHeading = sanitizeTemplateInlineText(meta.heading, 120);
   const cleanActorName = sanitizeTemplateInlineText(actorName, 80);
+  const cleanBotName = botName ? sanitizeTemplateInlineText(botName, 80) : '';
 
-  const templateTitle = `${categoryLabel}: ${cleanHeading}`;
-  const templateBodyParts = [`Official notice issued by ${cleanActorName}: ${cleanReason}`];
+  const templateTitle = `${meta.categoryLabel}: ${cleanHeading}`;
+  const isBotNotice = kind === 'bot-article-notice';
+  const isEditorialNotice =
+    kind === 'article-edited' ||
+    kind === 'article-restored' ||
+    kind === 'article-categorized' ||
+    kind === 'article-tags-updated';
+
+  const templateBodyParts = [
+    isBotNotice
+      ? `Bot notice (${cleanBotName || 'Verification Bot'}) triggered by scan (${cleanActorName}): ${cleanReason}`
+      : isEditorialNotice
+      ? `Notice of change made by ${cleanActorName}: ${cleanReason}`
+      : `Official notice issued by ${cleanActorName}: ${cleanReason}`,
+  ];
   if (pageSlug) {
     templateBodyParts.push(
       `Page: :${pageSlug}${typeof version === 'number' ? ` (v${version})` : ''}.`
@@ -309,38 +533,63 @@ export async function notifyUserDiscussionPage(
   }
   const templateBody = sanitizeTemplateInlineText(templateBodyParts.join(' '), 500);
 
+  const specializedCall = buildSpecializedPresetSyntax({
+    preset: effectivePreset,
+    pageSlug,
+    cleanReason,
+    dateOnly,
+    speedyRule,
+  });
+
   const metadataLines = [
-    `- **Action applied:** ${cleanHeading}`,
-    `- **Category:** ${categoryLabel}`,
-    `- **Administrator / Bureaucrat:** ${cleanActorName}`,
+    `- **Action / Notice:** ${cleanHeading}`,
+    `- **Preset:** \`{{Aviso|tipo=${resolvedNoticeType}}}\`${specializedCall ? ` · \`${specializedCall.split('|')[0]}...\`` : ''}`,
+    `- **Category:** ${meta.categoryLabel}`,
+    isBotNotice
+      ? `- **Verification Bot:** ${cleanBotName || 'Governance Bot'} (scan by ${cleanActorName})`
+      : isEditorialNotice
+      ? `- **Editor:** ${cleanActorName}`
+      : `- **Administrator / Bureaucrat:** ${cleanActorName}`,
     `- **Date & time:** \`${dateTimeUtc}\``,
-    `- **Reason / Action:** ${cleanReason}`,
+    `- **Details / Reason:** ${cleanReason}`,
   ];
 
   if (pageSlug) {
     if (kind === 'page-deleted') {
       metadataLines.push(
-        `- **Affected page:** \`:${pageSlug}\`${cleanPageTitle ? ` (${cleanPageTitle})` : ''}`
+        `- **Affected article:** \`:${pageSlug}\`${cleanPageTitle ? ` (${cleanPageTitle})` : ''}`
       );
     } else {
       metadataLines.push(
-        `- **Affected page:** [[${pageSlug}|${cleanPageTitle || pageSlug}]] (\`:${pageSlug}\`)`
+        `- **Affected article:** [[${pageSlug}|${cleanPageTitle || pageSlug}]] (\`:${pageSlug}\`)`
       );
     }
   }
   if (typeof version === 'number') {
-    metadataLines.push(`- **Revision / Edit:** \`v${version}\``);
+    metadataLines.push(`- **Revision / Version:** \`v${version}\``);
+  }
+  if (botFindingId) {
+    metadataLines.push(`- **Bot Audit Ref:** \`${sanitizeTemplateInlineText(botFindingId, 128)}\``);
   }
 
-  const noticeSection = [
+  const sectionTitle = isBotNotice
+    ? `## Bot Notice — ${cleanHeading} (${dateOnly})`
+    : isEditorialNotice
+    ? `## Article Change Notice — ${cleanHeading} (${dateOnly})`
+    : `## Administrative Notice — ${cleanHeading} (${dateOnly})`;
+
+  const noticeBlocks = [
     '---',
     '',
-    `## Administrative Notice — ${cleanHeading} (${dateOnly})`,
+    sectionTitle,
     '',
-    `{{Notice|type=${noticeType}|title=${templateTitle}|text=${templateBody}|date=${dateTimeUtc}}}`,
-    '',
-    ...metadataLines,
-  ].join('\n');
+    `{{Aviso|tipo=${resolvedNoticeType}|título=${templateTitle}|texto=${templateBody}|data=${dateTimeUtc}}}`,
+  ];
+  if (specializedCall) {
+    noticeBlocks.push('', specializedCall);
+  }
+  noticeBlocks.push('', ...metadataLines);
+  const noticeSection = noticeBlocks.join('\n');
 
   const discussionRef = doc(db, 'pages', discussionSlug);
   const actorCollabRef = doc(db, 'collaborators', actor.uid);
@@ -354,14 +603,42 @@ export async function notifyUserDiscussionPage(
     const actorHasCollab = actorCollabSnap.exists();
     const batch = writeBatch(db);
     const revSummary = sanitizeString(
-      `Administrative notice: ${cleanHeading}`,
+      isBotNotice
+        ? `Bot notice (${cleanBotName || 'Audit Bot'}): ${cleanHeading}`
+        : isEditorialNotice
+        ? `Article notice: ${cleanHeading}`
+        : `Administrative notice: ${cleanHeading}`,
       VALIDATION_LIMITS.SUMMARY_MAX_LENGTH
     );
 
+    let targetTalkTitle = `Discussion: ${resolvedName}`;
+
     if (discussionSnap.exists()) {
       const existingPage = discussionSnap.data() as WikiPage;
-      const baseContent = existingPage.content.trimEnd();
-      const combined = baseContent ? `${baseContent}\n\n${noticeSection}` : noticeSection;
+      targetTalkTitle = existingPage.title || targetTalkTitle;
+
+      if (botFindingId && existingPage.content.includes(botFindingId)) {
+        return { notified: false, discussionPageSlug: discussionSlug };
+      }
+
+      if (existingPage.isLocked && !actorIsAdmin) {
+        return { notified: false, discussionPageSlug: discussionSlug };
+      }
+
+      // Preserve existingPage.content byte-for-byte as prefix so non-admin Tier 3 append-only rules always validate cleanly
+      const baseContent = existingPage.content;
+      const separator =
+        baseContent.length === 0
+          ? ''
+          : baseContent.endsWith('\n\n')
+          ? ''
+          : baseContent.endsWith('\n')
+          ? '\n'
+          : '\n\n';
+      const combined = `${baseContent}${separator}${noticeSection}`;
+      if (combined.length > VALIDATION_LIMITS.CONTENT_MAX_LENGTH && !actorIsAdmin) {
+        return { notified: false, discussionPageSlug: discussionSlug };
+      }
       const boundedContent =
         combined.length <= VALIDATION_LIMITS.CONTENT_MAX_LENGTH
           ? combined
@@ -412,10 +689,15 @@ export async function notifyUserDiscussionPage(
         );
       }
     } else {
+      if (!actorIsAdmin) {
+        return { notified: false, discussionPageSlug: discussionSlug };
+      }
+
       const fallbackTitle = sanitizeString(
         `Discussion: ${resolvedName || 'Collaborator'}`,
         VALIDATION_LIMITS.TITLE_MAX_LENGTH
       );
+      targetTalkTitle = fallbackTitle;
       const personalSlug = buildPersonalSlugs(
         resolvedName || 'Collaborator',
         targetUid
@@ -423,7 +705,7 @@ export async function notifyUserDiscussionPage(
       const initialContent = [
         `This is the dedicated discussion page for **${resolvedName || 'Collaborator'}**.`,
         '',
-        `Return to [[${personalSlug}|${resolvedName || 'Collaborator'}'s Personal Page]] or review administrative notices below.`,
+        `Return to [[${personalSlug}|${resolvedName || 'Collaborator'}'s Personal Page]] or review notices below.`,
         '',
         noticeSection,
       ]
@@ -484,26 +766,34 @@ export async function notifyUserDiscussionPage(
       kind === 'verification-rejected' ||
       kind === 'verification-revoked'
         ? 'verification'
+        : isEditorialNotice || (!actorIsAdmin && kind === 'speedy-deletion')
+        ? 'discussion-edit'
         : 'admin-notice';
     const notifSeverity =
-      noticeType === 'critico'
+      resolvedNoticeType === 'critico'
         ? 'critical'
-        : noticeType === 'cuidado'
+        : resolvedNoticeType === 'cuidado'
         ? 'warning'
-        : noticeType === 'sucesso'
+        : resolvedNoticeType === 'sucesso'
         ? 'success'
         : 'info';
 
     void createUserNotification({
-      docId: makeNotificationId('admusr'),
+      docId: makeNotificationId(isBotNotice ? 'botntf' : isEditorialNotice ? 'artntf' : 'admusr'),
       recipientUid: targetUid,
       kind: notifKind,
       title: cleanHeading,
       message: templateBody,
       actorUid: actor.uid,
       actorName,
-      pageSlug: kind === 'page-deleted' ? discussionSlug : pageSlug || discussionSlug,
-      pageTitle: cleanPageTitle || `Discussion: ${resolvedName}`,
+      pageSlug:
+        notifKind === 'discussion-edit' || kind === 'page-deleted'
+          ? discussionSlug
+          : pageSlug || discussionSlug,
+      pageTitle:
+        notifKind === 'discussion-edit'
+          ? targetTalkTitle
+          : cleanPageTitle || targetTalkTitle,
       targetVersion: typeof version === 'number' ? version : 0,
       severity: notifSeverity,
       silentFail: true,
@@ -511,6 +801,10 @@ export async function notifyUserDiscussionPage(
 
     return { notified: true, discussionPageSlug: discussionSlug, notificationMethod: 'page' };
   } catch (error) {
+    if (silentOnPermissionOrMissing) {
+      console.warn(`Skipped discussion page notice for pages/${discussionSlug}:`, error);
+      return { notified: false, discussionPageSlug: discussionSlug };
+    }
     handleFirestoreError(error, OperationType.WRITE, `pages/${discussionSlug}`);
   }
 }
@@ -867,17 +1161,23 @@ export async function notifyAuthorSpeedyDeletion(input: {
     ? `Speedy deletion${ruleText} requested for :${pageSlug}. Reason: ${reason.trim()}`
     : `The article :${pageSlug} was tagged with Speedy Deletion${ruleText}.`;
 
-  if (actorIsAdmin) {
-    return notifyUserDiscussionPage({
-      targetUid,
-      targetDisplayName: resolvedName,
-      actor,
-      kind: 'speedy-deletion',
-      reason: cleanReason,
-      pageSlug,
-      pageTitle,
-      version,
-    });
+  const presetResult = await notifyUserDiscussionPage({
+    targetUid,
+    targetDisplayName: resolvedName,
+    actor,
+    actorIsAdmin,
+    kind: 'speedy-deletion',
+    noticePreset: 'eliminacao-rapida',
+    speedyRule: rule,
+    reason: cleanReason,
+    pageSlug,
+    pageTitle,
+    version,
+    silentOnPermissionOrMissing: !actorIsAdmin,
+  });
+
+  if (presetResult.notified || actorIsAdmin) {
+    return presetResult;
   }
 
   try {
@@ -892,7 +1192,7 @@ export async function notifyAuthorSpeedyDeletion(input: {
 
     const commentBody = [
       `⚠️ Speedy Deletion Alert${ruleText}`,
-      `The article "${pageTitle}" (:${pageSlug}) was tagged with {{Speedy delete}}.`,
+      `The article "${pageTitle}" (:${pageSlug}) was tagged with {{Eliminação rápida}}.`,
       reason?.trim() ? `Stated reason: ${reason.trim()}` : '',
       'Please check the page to fix or contest before possible removal by administration.',
     ]
