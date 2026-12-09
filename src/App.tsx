@@ -4164,6 +4164,7 @@ function WikiWorkspace() {
 
               {/* Active Wiki Page View */}
               <div
+                key={activePage.slug}
                 data-wiki-document="sheet"
                 data-wiki-surface="panel"
                 className="max-w-6xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-6"
@@ -5042,11 +5043,11 @@ function WikiWorkspace() {
                     <footer className="mt-8 pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          This page was last edited on{' '}
+                          <span>This page was last edited on </span>
                           <span className="font-medium tabular-nums">
                             {formatAbsoluteTime(activePage.updatedAt)}
-                          </span>{' '}
-                          by{' '}
+                          </span>
+                          <span> by </span>
                           {!userProfilesExt.enabled || activePage.lastEditorId === 'builtin-editorial' ? (
                             <span className="font-medium text-slate-700 dark:text-slate-200">
                               {activePage.lastEditorName}
@@ -5067,7 +5068,7 @@ function WikiWorkspace() {
                               {activePage.lastEditorName}
                             </button>
                           )}
-                          .
+                          <span>.</span>
                         </div>
                         <div className="font-mono tabular-nums text-[10px] flex items-center gap-1.5">
                           <span>
@@ -5129,7 +5130,7 @@ function WikiWorkspace() {
                         </div>
                       </div>
                       <div>
-                        Content is available under{' '}
+                        <span>Content is available under </span>
                         <a
                           href={applyExternalLinkPrefix(
                             'https://creativecommons.org/licenses/by-sa/4.0/',
@@ -5142,8 +5143,8 @@ function WikiWorkspace() {
                           data-wiki-surface="link"
                         >
                           Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
-                        </a>{' '}
-                        and the GNU General Public License v2+.
+                        </a>
+                        <span> and the GNU General Public License v2+.</span>
                         {activeTheme.institutionMeta && (
                           <span>
                             {' '}
