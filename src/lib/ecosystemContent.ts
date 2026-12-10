@@ -58,8 +58,8 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
     index: '03',
     group: 'platform',
     name: 'WikiWazzimaGiygg',
-    domain: 'wikiwazzimagiygg.com',
-    url: 'https://wikiwazzimagiygg.com/',
+    domain: 'wiki.wazzimagiygg.com',
+    url: 'https://wiki.wazzimagiygg.com/',
     role: 'Collaborative Encyclopedia',
     categoryLabel: 'Knowledge Base',
     description:
@@ -69,7 +69,7 @@ export const WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS: EcosystemProduct[] = [
       'Full version history tracking and transparent attribution',
       'Cross-referenced research on governance and digital platforms',
     ],
-    seoKeywords: ['WikiWazzimaGiygg', 'wikiwazzimagiygg.com', 'WazzimaGiygg Wiki'],
+    seoKeywords: ['WikiWazzimaGiygg', 'wiki.wazzimagiygg.com', 'WazzimaGiygg Wiki'],
   },
   {
     id: 'notmediawiki-beta',
@@ -423,7 +423,7 @@ export const ECOSYSTEM_FAQ_ITEMS: EcosystemFaqItem[] = [
   {
     question: 'What services are part of the WazzimaGiygg Ecosystem?',
     answer:
-      'The WazzimaGiygg network includes WikiZero (wikizero.wazzimagiygg.com), WikiMinimo (wikiminimo.wazzimagiygg.com), WikiWazzimaGiygg (wikiwazzimagiygg.com), NotMediaWiki (notmediawiki.wazzimagiygg.com and NotMediaWiki Beta on GitHub), WazzimaGiygg Maker (wikimaker.wazzimagiygg.com), WazzimaGiygg Core (core.wazzimagiygg.com), WazzimaGiygg Portal (wazzimagiygg.com), Jornal WazzimaGiygg (jornal.wazzimagiygg.com), Portal Científico WazzimaGiygg (cientifico.wazzimagiygg.com), Wiki Metrô SP (wikimetrosp.miraheze.org), and official GitHub, Steam, YouTube, DeviantArt, and VK Video channels.',
+      'The WazzimaGiygg network includes WikiZero (wikizero.wazzimagiygg.com), WikiMinimo (wikiminimo.wazzimagiygg.com), WikiWazzimaGiygg (wiki.wazzimagiygg.com), NotMediaWiki (notmediawiki.wazzimagiygg.com and NotMediaWiki Beta on GitHub), WazzimaGiygg Maker (wikimaker.wazzimagiygg.com), WazzimaGiygg Core (core.wazzimagiygg.com), WazzimaGiygg Portal (wazzimagiygg.com), Jornal WazzimaGiygg (jornal.wazzimagiygg.com), Portal Científico WazzimaGiygg (cientifico.wazzimagiygg.com), Wiki Metrô SP (wikimetrosp.miraheze.org), and official GitHub, Steam, YouTube, DeviantArt, and VK Video channels.',
   },
   {
     question: 'What is the A Verdade dossier against Wikipedia and the Wikimedia Foundation?',
@@ -451,7 +451,7 @@ layout: right
 Main Portal: [wazzimagiygg.com](https://wazzimagiygg.com/)
 WikiZero: [wikizero.wazzimagiygg.com](https://wikizero.wazzimagiygg.com/)
 WikiMinimo: [wikiminimo.wazzimagiygg.com](https://wikiminimo.wazzimagiygg.com/)
-WikiWazzimaGiygg: [wikiwazzimagiygg.com](https://wikiwazzimagiygg.com/)
+WikiWazzimaGiygg: [wiki.wazzimagiygg.com](https://wiki.wazzimagiygg.com/)
 NotMediaWiki: [notmediawiki.wazzimagiygg.com](https://notmediawiki.wazzimagiygg.com/)
 WazzimaGiygg Maker: [wikimaker.wazzimagiygg.com](https://wikimaker.wazzimagiygg.com/)
 Core: [core.wazzimagiygg.com](https://core.wazzimagiygg.com/)
@@ -470,7 +470,7 @@ A Verdade Dossier: [wazzimagiygg.com/averdade](https://wazzimagiygg.com/averdade
 | --- | --- | --- | --- |
 | 01 | **WikiZero** | [https://wikizero.wazzimagiygg.com/](https://wikizero.wazzimagiygg.com/) | Lightweight encyclopedic node for fast, distraction-free reading |
 | 02 | **WikiMinimo** | [https://wikiminimo.wazzimagiygg.com/](https://wikiminimo.wazzimagiygg.com/) | Ultra-compact wiki publishing environment under WazzimaGiygg |
-| 03 | **WikiWazzimaGiygg** | [https://wikiwazzimagiygg.com/](https://wikiwazzimagiygg.com/) | Collaborative encyclopedia and open project knowledge repository |
+| 03 | **WikiWazzimaGiygg** | [https://wiki.wazzimagiygg.com/](https://wiki.wazzimagiygg.com/) | Collaborative encyclopedia and open project knowledge repository |
 | 04 | **NotMediaWiki Beta (GitHub)** | [https://github.com/WazzimaGiygg/NotMediaWiki-Beta-](https://github.com/WazzimaGiygg/NotMediaWiki-Beta-) | Open-source GitHub repository for the NotMediaWiki Beta engine |
 | 05 | **NotMediaWiki** | [https://notmediawiki.wazzimagiygg.com/](https://notmediawiki.wazzimagiygg.com/) | Independent wiki engine outside the traditional MediaWiki architecture |
 | 06 | **WazzimaGiygg Maker** | [https://wikimaker.wazzimagiygg.com/](https://wikimaker.wazzimagiygg.com/) | Collaborative Markdown and MediaWiki-template wiki maker |
@@ -557,7 +557,7 @@ The findings gathered at [https://wazzimagiygg.com/averdade/](https://wazzimagiy
 
 - [WikiZero](https://wikizero.wazzimagiygg.com/)
 - [WikiMinimo](https://wikiminimo.wazzimagiygg.com/)
-- [WikiWazzimaGiygg](https://wikiwazzimagiygg.com/)
+- [WikiWazzimaGiygg](https://wiki.wazzimagiygg.com/)
 - [NotMediaWiki Beta (GitHub)](https://github.com/WazzimaGiygg/NotMediaWiki-Beta-)
 - [NotMediaWiki](https://notmediawiki.wazzimagiygg.com/)
 - [WazzimaGiygg Maker](https://wikimaker.wazzimagiygg.com/)

@@ -1830,7 +1830,7 @@ Return to [[start|Home]] or check the [[markdown-guide|Markdown Guide]].`,
   }
 }
 
-const BUILTIN_EN_SYNC_FLAG = 'wazzimagiygg-builtin-en-v7';
+const BUILTIN_EN_SYNC_FLAG = 'wazzimagiygg-builtin-en-v8';
 
 const LEGACY_PORTUGUESE_TITLES: Record<string, string> = {
   [DOSSIER_PAGE_SLUG]: 'Investigação LGPD e Marco Civil — WMF e Wikipédia',
@@ -1960,18 +1960,37 @@ export async function ensureDossierArticlePublished(user: User): Promise<void> {
           existing.version === 1 &&
           (item.slug === STARTER_TEMPLATE_SLUG || item.slug === 'template-welcome') &&
           !existing.content.includes('#/terms');
-        const isLegacyStarterMarkdownGuide = false;
+        const hasOutdatedWikiWazzimaDomain =
+          (item.slug === ECOSYSTEM_PAGE_SLUG || item.slug === WIKIPEDIA_ABUSES_PAGE_SLUG) &&
+          typeof existing.content === 'string' &&
+          /wikiwazzimagiygg\.com/i.test(existing.content);
 
-        if (isLegacyPortugueseSeed || isWelcomeTemplateMissingRulesLink || isLegacyStarterMarkdownGuide) {
-          const nextVersion = 2;
+        if (
+          isLegacyPortugueseSeed ||
+          isWelcomeTemplateMissingRulesLink ||
+          hasOutdatedWikiWazzimaDomain
+        ) {
+          const nextVersion = Math.max(2, (existing.version ?? 1) + 1);
+          const nextTitle =
+            hasOutdatedWikiWazzimaDomain && !isLegacyPortugueseSeed
+              ? existing.title
+              : item.title;
+          const nextContent =
+            hasOutdatedWikiWazzimaDomain && !isLegacyPortugueseSeed
+              ? existing.content
+                  .replace(/https?:\/\/wikiwazzimagiygg\.com/gi, 'https://wiki.wazzimagiygg.com')
+                  .replace(/wikiwazzimagiygg\.com/gi, 'wiki.wazzimagiygg.com')
+              : item.content;
           const upgradeSummary = isWelcomeTemplateMissingRulesLink
             ? 'Added WikiMaker usage rules link to welcome template'
+            : hasOutdatedWikiWazzimaDomain && !isLegacyPortugueseSeed
+            ? 'Updated WikiWazzimaGiygg URL to https://wiki.wazzimagiygg.com/'
             : 'Translated title and description into English';
           pendingWrites += 1;
 
           batch.update(pageRef, {
-            title: item.title,
-            content: item.content,
+            title: nextTitle,
+            content: nextContent,
             category: item.category,
             tags: item.tags,
             lastEditorId: user.uid,
@@ -1988,8 +2007,8 @@ export async function ensureDossierArticlePublished(user: User): Promise<void> {
             pageSlug: item.slug,
             pageVisibility: existing.visibility,
             pageAuthorId: existing.authorId,
-            title: item.title,
-            content: item.content,
+            title: nextTitle,
+            content: nextContent,
             editorId: user.uid,
             editorName: authorName,
             summary: upgradeSummary,
