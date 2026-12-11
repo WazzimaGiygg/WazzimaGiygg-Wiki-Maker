@@ -1611,81 +1611,6 @@
         "detectedAt",
         "updatedAt"
       ]
-    },
-    "UserTotpSecurity": {
-      "title": "UserTotpSecurity",
-      "description": "Strictly owner-only Google Authenticator (TOTP 2FA) enrollment and verified session auth_time tracking.",
-      "type": "object",
-      "properties": {
-        "uid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "secret": {
-          "type": "string",
-          "minLength": 16,
-          "maxLength": 128,
-          "pattern": "^[A-Z2-7=]+$"
-        },
-        "issuer": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "accountLabel": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "digits": {
-          "type": "integer"
-        },
-        "period": {
-          "type": "integer"
-        },
-        "lastUsedStep": {
-          "type": "integer"
-        },
-        "verifiedAuthTime": {
-          "type": "integer"
-        },
-        "verifiedAuthTimes": {
-          "type": "array",
-          "description": "Bounded list (max 5) of recent Firebase auth_time Unix seconds verified via Google Authenticator."
-        },
-        "enrolledAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "lastVerifiedAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "uid",
-        "enabled",
-        "secret",
-        "issuer",
-        "accountLabel",
-        "digits",
-        "period",
-        "lastUsedStep",
-        "verifiedAuthTime",
-        "verifiedAuthTimes",
-        "enrolledAt",
-        "lastVerifiedAt",
-        "updatedAt"
-      ]
     }
   },
   "firestore": {
@@ -1724,10 +1649,6 @@
     "/users/{userId}/private/{docId}": {
       "schema": { "$ref": "#/entities/UserPrivateInfo" },
       "description": "Owner-only PII document."
-    },
-    "/users/{userId}/security/{docId}": {
-      "schema": { "$ref": "#/entities/UserTotpSecurity" },
-      "description": "Strictly owner-only Google Authenticator (TOTP 2FA) enrollment and session verification records."
     },
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminRecord" },

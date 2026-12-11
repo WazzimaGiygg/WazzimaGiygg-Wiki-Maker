@@ -11,7 +11,6 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
-  Smartphone,
   XCircle,
 } from 'lucide-react';
 import { formatRelativeTime } from '../lib/markdownUtils';
@@ -29,11 +28,6 @@ interface AccountVerificationPanelProps {
   displayName: string;
   trustProfile: AccountTrustProfile;
   verification: AccountVerification | null;
-  totpStatus?: {
-    enrolled: boolean;
-    enrolledAt: string | null;
-    lastVerifiedAt: string | null;
-  } | null;
   isBlocked: boolean;
   onVerificationUpdated: (record: AccountVerification) => void;
   onEmailStatusRefreshed: (emailVerified: boolean) => void;
@@ -45,7 +39,6 @@ export const AccountVerificationPanel: React.FC<AccountVerificationPanelProps> =
   displayName,
   trustProfile,
   verification,
-  totpStatus,
   isBlocked,
   onVerificationUpdated,
   onEmailStatusRefreshed,
@@ -196,8 +189,8 @@ export const AccountVerificationPanel: React.FC<AccountVerificationPanelProps> =
         </div>
       )}
 
-      {/* 4-Step Verification Checklist Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+      {/* 3-Step Verification Checklist Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Step 1: Email Confirmation */}
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#0b0f17] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
@@ -252,51 +245,12 @@ export const AccountVerificationPanel: React.FC<AccountVerificationPanelProps> =
           )}
         </div>
 
-        {/* Step 2: Google Authenticator (2FA) */}
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#0b0f17] space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
-              <Smartphone className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-              <span>2. Google Authenticator</span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{totpStatus?.enrolled === false ? 'Pending' : 'Active'}</span>
-            </span>
-          </div>
-
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Google Authenticator (TOTP 2FA) is mandatory on every sign-in for both new and existing
-            collaborator accounts.
-          </p>
-
-          <div className="space-y-1 text-[11px] font-mono text-slate-600 dark:text-slate-400">
-            <div className="flex items-center justify-between">
-              <span>Login enforcement</span>
-              <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Enforced</span>
-            </div>
-            {totpStatus?.lastVerifiedAt && (
-              <div className="flex items-center justify-between gap-2">
-                <span>Session verified</span>
-                <span className="truncate">
-                  {Number.isNaN(Date.parse(totpStatus.lastVerifiedAt))
-                    ? totpStatus.lastVerifiedAt
-                    : new Date(totpStatus.lastVerifiedAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Step 3: Autoconfirmed Progress */}
+        {/* Step 2: Autoconfirmed Progress */}
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#0b0f17] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
               <CheckCircle2 className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-              <span>3. Autoconfirmed</span>
+              <span>2. Autoconfirmed</span>
             </span>
             <span className="font-mono text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-300">
               {autoconfirmed.percent}%
@@ -328,12 +282,12 @@ export const AccountVerificationPanel: React.FC<AccountVerificationPanelProps> =
           </div>
         </div>
 
-        {/* Step 4: Official / Governance Badge */}
+        {/* Step 3: Official / Governance Badge */}
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#0b0f17] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
               <BadgeCheck className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-              <span>4. Official / Trusted</span>
+              <span>3. Official / Trusted</span>
             </span>
             {verification?.status === 'verified' ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">

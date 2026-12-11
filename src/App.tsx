@@ -1,6 +1,6 @@
 import React from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { collection, doc, getDoc, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import {
   AlertTriangle,
   ArrowUp,
@@ -46,7 +46,6 @@ import { EcosystemProductsView } from './components/EcosystemProductsView';
 import { EnglishArticleImporterView } from './components/EnglishArticleImporterView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FooterBadges } from './components/FooterBadges';
-import { GoogleAuthenticatorModal } from './components/GoogleAuthenticatorModal';
 import { HomeRecentArticles } from './components/HomeRecentArticles';
 import { LegalComplianceView, type LegalSectionTab } from './components/LegalComplianceView';
 import { MarkdownEditor } from './components/MarkdownEditor';
@@ -144,7 +143,6 @@ import {
 import { exportArticleToPdf } from './lib/pdfExportService';
 import { buildWikiPrintStylesheet, PRINT_STYLESHEET_ID } from './lib/printStyles';
 import { applyDynamicSeo } from './lib/seoManager';
-import { fetchTotpStatus, type TotpStatusResult } from './lib/totpClient';
 import {
   ENGLISH_COMMUNITY_TEMPLATES,
   expandTemplatesInWikitext,
@@ -401,15 +399,7 @@ function parseHashRoute(): {
 function WikiWorkspace() {
   const initialRoute = React.useMemo(() => parseHashRoute(), []);
 
-  const [rawAuthUser, setRawAuthUser] = React.useState<User | null>(null);
   const [user, setUser] = React.useState<User | null>(null);
-  const [totpGateState, setTotpGateState] = React.useState<
-    'idle' | 'checking' | 'setup-required' | 'verify-required' | 'verified' | 'error'
-  >('idle');
-  const [totpStatusData, setTotpStatusData] = React.useState<TotpStatusResult | null>(null);
-  const [totpGateError, setTotpGateError] = React.useState<string | null>(null);
-  const [isExistingAccountWithout2fa, setIsExistingAccountWithout2fa] = React.useState(false);
-  const [totpCheckNonce, setTotpCheckNonce] = React.useState(0);
   const [authReady, setAuthReady] = React.useState(false);
   const [governanceReady, setGovernanceReady] = React.useState(false);
   const [currentCollaborator, setCurrentCollaborator] = React.useState<CollaboratorProfile | null>(null);
@@ -902,24 +892,15 @@ function WikiWorkspace() {
     [autoExitPrintOnNavigate, guardUnsavedLeave]
   );
 
-  // Auth listener: keep Firebase Auth user gated behind mandatory Google Authenticator 2FA
+  // Auth listener
   React.useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
-      setRawAuthUser(currentUser);
+      setUser(currentUser);
       setAuthReady(true);
       if (currentUser) {
-        setUser(null);
-        setTotpGateState('checking');
-        setTotpStatusData(null);
-        setTotpGateError(null);
         setGovernanceReady(false);
         setVerificationBannerDismissed(false);
       } else {
-        setUser(null);
-        setTotpGateState('idle');
-        setTotpStatusData(null);
-        setTotpGateError(null);
-        setIsExistingAccountWithout2fa(false);
         setCurrentCollaborator(null);
         setCurrentAccountVerification(null);
         setGovernanceRole('member');
@@ -929,74 +910,6 @@ function WikiWorkspace() {
     });
     return unsub;
   }, []);
-
-  // Mandatory Google Authenticator (TOTP) verification gate before unlocking user session
-  React.useEffect(() => {
-    if (!rawAuthUser) return;
-
-    let cancelled = false;
-    setTotpGateState('checking');
-    setTotpGateError(null);
-
-    void (async () => {
-      try {
-        let hasExistingCollabDoc = false;
-        try {
-          const collabSnap = await getDoc(doc(db, 'collaborators', rawAuthUser.uid));
-          hasExistingCollabDoc = collabSnap.exists();
-        } catch {
-          hasExistingCollabDoc = false;
-        }
-
-        const creationMs = rawAuthUser.metadata.creationTime
-          ? Date.parse(rawAuthUser.metadata.creationTime)
-          : NaN;
-        const lastSignInMs = rawAuthUser.metadata.lastSignInTime
-          ? Date.parse(rawAuthUser.metadata.lastSignInTime)
-          : NaN;
-        const hasOlderAccountTimestamp =
-          Number.isFinite(creationMs) &&
-          Number.isFinite(lastSignInMs) &&
-          lastSignInMs - creationMs > 60_000;
-
-        const status = await fetchTotpStatus(rawAuthUser);
-        if (cancelled) return;
-
-        setTotpStatusData(status);
-
-        if (status.verifiedForCurrentSession) {
-          await rawAuthUser.getIdToken(true);
-          if (cancelled) return;
-          setIsExistingAccountWithout2fa(false);
-          setTotpGateState('verified');
-          setUser(rawAuthUser);
-          return;
-        }
-
-        setUser(null);
-        if (status.enrolled) {
-          setIsExistingAccountWithout2fa(false);
-          setTotpGateState('verify-required');
-        } else {
-          setIsExistingAccountWithout2fa(hasExistingCollabDoc || hasOlderAccountTimestamp);
-          setTotpGateState('setup-required');
-        }
-      } catch (error) {
-        if (cancelled) return;
-        setUser(null);
-        setTotpGateError(
-          error instanceof Error
-            ? error.message
-            : 'Unable to check Google Authenticator verification status.'
-        );
-        setTotpGateState('error');
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [rawAuthUser, totpCheckNonce]);
 
   // Real-time governance & verification sync so role changes or blocks immediately update client permissions
   React.useEffect(() => {
@@ -3149,50 +3062,11 @@ function WikiWorkspace() {
   };
 
   const handleBureaucratBypassSignIn = async () => {
-    if (rawAuthUser || user) {
-      await signOut(auth);
+    if (user) {
+      await handleSignOut();
     }
     await handleSignIn();
   };
-
-  const handleTotpVerified = React.useCallback(
-    async (nextStatus: TotpStatusResult) => {
-      if (!rawAuthUser) return;
-      await rawAuthUser.getIdToken(true);
-      setTotpStatusData(nextStatus);
-      setTotpGateError(null);
-      setIsExistingAccountWithout2fa(false);
-      setTotpGateState('verified');
-      setGovernanceReady(false);
-      setUser(rawAuthUser);
-    },
-    [rawAuthUser]
-  );
-
-  const handleCancelTotpSignOut = React.useCallback(async () => {
-    await signOut(auth);
-  }, []);
-
-  const googleAuthenticatorGateModal =
-    rawAuthUser && totpGateState !== 'idle' && totpGateState !== 'verified' ? (
-      <GoogleAuthenticatorModal
-        authUser={rawAuthUser}
-        mode={totpGateState}
-        isExistingAccountWithout2fa={isExistingAccountWithout2fa}
-        statusError={totpGateError}
-        onRetryStatus={() => setTotpCheckNonce((n) => n + 1)}
-        onSwitchToVerifyRequired={() => {
-          setTotpGateError(null);
-          setTotpGateState('verify-required');
-        }}
-        onSwitchToSetupRequired={() => {
-          setTotpGateError(null);
-          setTotpGateState('setup-required');
-        }}
-        onVerified={handleTotpVerified}
-        onCancelSignOut={handleCancelTotpSignOut}
-      />
-    ) : null;
 
   // Boot Loading Gate: block wiki rendering until initial extension load succeeds (or Bureaucrat logs in)
   if (!isGovernanceSettled || (extensionsBootStatus === 'loading' && !isBureaucrat)) {
@@ -3218,7 +3092,6 @@ function WikiWorkspace() {
             <div className="h-2.5 w-3/4 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
           </div>
         </div>
-        {googleAuthenticatorGateModal}
       </div>
     );
   }
@@ -3299,7 +3172,6 @@ function WikiWorkspace() {
             )}
           </div>
         </div>
-        {googleAuthenticatorGateModal}
       </div>
     );
   }
@@ -5118,7 +4990,6 @@ function WikiWorkspace() {
                           }
                           trustProfile={currentUserTrustProfile}
                           verification={currentAccountVerification}
-                          totpStatus={totpStatusData}
                           isBlocked={isBlocked}
                           onVerificationUpdated={(updated) => {
                             setCurrentAccountVerification(updated);
@@ -5761,8 +5632,6 @@ function WikiWorkspace() {
           <span>Back to Top</span>
         </button>
       )}
-
-      {googleAuthenticatorGateModal}
     </div>
   );
 }

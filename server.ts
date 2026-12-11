@@ -9,17 +9,7 @@ import {
   getPopularEnglishArticles,
   ImporterValidationError,
 } from './src/lib/serverImporter.ts';
-import {
-  ServerAuthError,
-  verifyBureaucratBearerToken,
-  verifyUserBearerToken,
-} from './src/lib/serverAuth.ts';
-import {
-  createTotpSetupForAccount,
-  enrollTotpForAccount,
-  getTotpStatusForAccount,
-  verifyTotpForAccount,
-} from './src/lib/serverTotp.ts';
+import { ServerAuthError, verifyBureaucratBearerToken } from './src/lib/serverAuth.ts';
 import { detectWaybackRequest } from './src/lib/waybackGuard.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -268,78 +258,6 @@ async function startServer(): Promise<void> {
   app.use(antiChatbotMiddleware);
 
   app.use('/api', express.json({ limit: '32kb' }));
-
-  app.get('/api/totp/status', async (req, res) => {
-    try {
-      const account = await verifyUserBearerToken(req.headers.authorization);
-      const status = await getTotpStatusForAccount(account);
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json(status);
-    } catch (error) {
-      if (error instanceof ServerAuthError) {
-        res.status(error.status).json({ error: error.message, code: error.code });
-        return;
-      }
-      res.status(503).json({
-        error: 'Failed to check Google Authenticator status.',
-        code: 'TOTP_STATUS_FAILED',
-      });
-    }
-  });
-
-  app.post('/api/totp/setup', async (req, res) => {
-    try {
-      const account = await verifyUserBearerToken(req.headers.authorization);
-      const setup = await createTotpSetupForAccount(account);
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json(setup);
-    } catch (error) {
-      if (error instanceof ServerAuthError) {
-        res.status(error.status).json({ error: error.message, code: error.code });
-        return;
-      }
-      res.status(503).json({
-        error: 'Failed to generate Google Authenticator setup QR code.',
-        code: 'TOTP_SETUP_FAILED',
-      });
-    }
-  });
-
-  app.post('/api/totp/enroll', async (req, res) => {
-    try {
-      const account = await verifyUserBearerToken(req.headers.authorization);
-      const result = await enrollTotpForAccount(account, req.body?.setupToken, req.body?.code);
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json(result);
-    } catch (error) {
-      if (error instanceof ServerAuthError) {
-        res.status(error.status).json({ error: error.message, code: error.code });
-        return;
-      }
-      res.status(503).json({
-        error: 'Failed to activate Google Authenticator.',
-        code: 'TOTP_ENROLL_FAILED',
-      });
-    }
-  });
-
-  app.post('/api/totp/verify', async (req, res) => {
-    try {
-      const account = await verifyUserBearerToken(req.headers.authorization);
-      const result = await verifyTotpForAccount(account, req.body?.code);
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json(result);
-    } catch (error) {
-      if (error instanceof ServerAuthError) {
-        res.status(error.status).json({ error: error.message, code: error.code });
-        return;
-      }
-      res.status(503).json({
-        error: 'Failed to verify Google Authenticator code.',
-        code: 'TOTP_VERIFY_FAILED',
-      });
-    }
-  });
 
   app.get('/api/popular-english-articles', async (req, res) => {
     try {
