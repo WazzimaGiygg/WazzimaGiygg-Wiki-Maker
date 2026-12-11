@@ -23,8 +23,26 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerified() {
+    function isEmailVerified() {
       return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isTotpVerified() {
+      return isEmailVerified()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/security/totp)
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)/security/totp).data.enabled == true
+        && (request.auth.token.auth_time is int)
+        && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)/security/totp).data.verifiedAuthTime == request.auth.token.auth_time ||
+          (
+            ('verifiedAuthTimes' in get(/databases/$(database)/documents/users/$(request.auth.uid)/security/totp).data) &&
+            (request.auth.token.auth_time in get(/databases/$(database)/documents/users/$(request.auth.uid)/security/totp).data.verifiedAuthTimes)
+          )
+        );
+    }
+
+    function isVerified() {
+      return isTotpVerified();
     }
 
     function isOwner(userId) {
@@ -337,6 +355,43 @@ service cloud.firestore {
         && (!('authProvider' in data) || (data.authProvider is string && data.authProvider.size() <= 64))
         && (!('accountCreatedAt' in data) || (data.accountCreatedAt is string && data.accountCreatedAt.size() <= 64))
         && (!('lastSignInAt' in data) || (data.lastSignInAt is string && data.lastSignInAt.size() <= 64))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVerifiedAuthTimes(times) {
+      return times is list
+        && times.size() >= 1
+        && times.size() <= 5
+        && (times.size() <= 0 || (times[0] is int && times[0] >= 1000000000))
+        && (times.size() <= 1 || (times[1] is int && times[1] >= 1000000000))
+        && (times.size() <= 2 || (times[2] is int && times[2] >= 1000000000))
+        && (times.size() <= 3 || (times[3] is int && times[3] >= 1000000000))
+        && (times.size() <= 4 || (times[4] is int && times[4] >= 1000000000));
+    }
+
+    function isValidUserTotpSecurity(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'enabled', 'secret', 'issuer', 'accountLabel',
+          'digits', 'period', 'lastUsedStep', 'verifiedAuthTime',
+          'verifiedAuthTimes', 'enrolledAt', 'lastVerifiedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'enabled', 'secret', 'issuer', 'accountLabel',
+          'digits', 'period', 'lastUsedStep', 'verifiedAuthTime',
+          'verifiedAuthTimes', 'enrolledAt', 'lastVerifiedAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.enabled is bool
+        && data.secret is string && data.secret.size() >= 16 && data.secret.size() <= 128 && data.secret.matches('^[A-Z2-7=]+$')
+        && data.issuer is string && data.issuer.size() >= 1 && data.issuer.size() <= 80
+        && data.accountLabel is string && data.accountLabel.size() >= 1 && data.accountLabel.size() <= 200
+        && data.digits is int && data.digits == 6
+        && data.period is int && data.period == 30
+        && data.lastUsedStep is int && data.lastUsedStep >= 1 && data.lastUsedStep <= 1000000000
+        && data.verifiedAuthTime is int && data.verifiedAuthTime >= 1000000000
+        && isValidVerifiedAuthTimes(data.verifiedAuthTimes)
+        && data.enrolledAt is timestamp
+        && data.lastVerifiedAt is timestamp
         && data.updatedAt is timestamp;
     }
 
@@ -1457,6 +1512,50 @@ service cloud.firestore {
         );
 
       allow delete: if isValidId(userId) && isValidId(docId) && canModerateTarget(userId);
+    }
+
+    // Collection: /users/{userId}/security/{docId} (Strictly Owner-Only TOTP / Google Authenticator)
+    match /users/{userId}/security/{docId} {
+      allow get: if isValidId(userId) && docId == 'totp' && isEmailVerified() && isOwner(userId);
+      allow list: if isEmailVerified() && isOwner(userId) && resource.data.uid == request.auth.uid;
+
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && docId == 'totp'
+        && isOwner(userId)
+        && isValidUserTotpSecurity(incoming(), userId)
+        && incoming().enabled == true
+        && (request.auth.token.auth_time is int)
+        && incoming().verifiedAuthTime == request.auth.token.auth_time
+        && (request.auth.token.auth_time in incoming().verifiedAuthTimes)
+        && incoming().enrolledAt == request.time
+        && incoming().lastVerifiedAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && docId == 'totp'
+        && isOwner(userId)
+        && isValidUserTotpSecurity(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().enabled == existing().enabled
+        && incoming().secret == existing().secret
+        && incoming().issuer == existing().issuer
+        && incoming().accountLabel == existing().accountLabel
+        && incoming().digits == existing().digits
+        && incoming().period == existing().period
+        && incoming().enrolledAt == existing().enrolledAt
+        && (request.auth.token.auth_time is int)
+        && incoming().verifiedAuthTime == request.auth.token.auth_time
+        && (request.auth.token.auth_time in incoming().verifiedAuthTimes)
+        && incoming().lastUsedStep > existing().lastUsedStep
+        && incoming().lastVerifiedAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'verifiedAuthTime', 'verifiedAuthTimes', 'lastUsedStep', 'lastVerifiedAt', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && docId == 'totp' && isVerified() && canModerateTarget(userId);
     }
 
     // Collection: /admins/{userId} (Managed exclusively by Bureaucrats; Primary Bureaucrat protected)

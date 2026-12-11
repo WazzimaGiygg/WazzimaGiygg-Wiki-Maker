@@ -9,7 +9,7 @@ const BOOTSTRAPPED_BUREAUCRAT_EMAIL = 'mafersao1100@gmail.com';
 const AUTH_TIMEOUT_MS = 8000;
 const VALID_FIRESTORE_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
 
-interface FirebaseClientConfig {
+export interface FirebaseClientConfig {
   projectId: string;
   apiKey: string;
   firestoreDatabaseId: string;
@@ -27,6 +27,15 @@ export class ServerAuthError extends Error {
   }
 }
 
+export interface AuthenticatedAccount {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  displayName: string;
+  authTime: number;
+  idToken: string;
+}
+
 export interface AuthenticatedBureaucrat {
   uid: string;
   email: string;
@@ -37,7 +46,7 @@ export interface AuthenticatedBureaucrat {
 
 let cachedFirebaseConfig: FirebaseClientConfig | null = null;
 
-function getFirebaseConfig(): FirebaseClientConfig {
+export function getFirebaseServerConfig(): FirebaseClientConfig {
   if (cachedFirebaseConfig) {
     return cachedFirebaseConfig;
   }
@@ -67,7 +76,7 @@ function extractBearerToken(authorizationHeader?: string): string {
     throw new ServerAuthError(
       401,
       'AUTH_REQUIRED',
-      'Bureaucrat authentication is required to access the English article importer.'
+      'Authentication is required to access this endpoint.'
     );
   }
 
@@ -83,6 +92,32 @@ function extractBearerToken(authorizationHeader?: string): string {
   return match[1];
 }
 
+function decodeJwtPayloadUnsafe(jwt: string): Record<string, unknown> {
+  const parts = jwt.split('.');
+  if (parts.length !== 3 || !parts[1]) {
+    throw new ServerAuthError(
+      401,
+      'INVALID_TOKEN',
+      'Malformed Firebase authentication token.'
+    );
+  }
+
+  try {
+    const json = Buffer.from(parts[1], 'base64url').toString('utf8');
+    const parsed = JSON.parse(json) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Invalid payload');
+    }
+    return parsed as Record<string, unknown>;
+  } catch {
+    throw new ServerAuthError(
+      401,
+      'INVALID_TOKEN',
+      'Unable to parse Firebase authentication token claims.'
+    );
+  }
+}
+
 interface IdentityLookupUser {
   localId?: string;
   email?: string;
@@ -94,7 +129,13 @@ interface IdentityLookupUser {
 async function verifyFirebaseIdToken(
   idToken: string,
   apiKey: string
-): Promise<{ uid: string; email: string; emailVerified: boolean; displayName: string }> {
+): Promise<{
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  displayName: string;
+  authTime: number;
+}> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
 
@@ -135,22 +176,48 @@ async function verifyFirebaseIdToken(
     }
 
     if (user.disabled) {
+      throw new ServerAuthError(403, 'ACCOUNT_DISABLED', 'This account has been disabled.');
+    }
+
+    const tokenClaims = decodeJwtPayloadUnsafe(idToken);
+    const claimSubject =
+      typeof tokenClaims.user_id === 'string'
+        ? tokenClaims.user_id
+        : typeof tokenClaims.sub === 'string'
+        ? tokenClaims.sub
+        : '';
+    if (claimSubject !== user.localId) {
       throw new ServerAuthError(
-        403,
-        'ACCOUNT_DISABLED',
-        'This account has been disabled.'
+        401,
+        'INVALID_TOKEN',
+        'Authentication token subject mismatch.'
+      );
+    }
+
+    const rawAuthTime = tokenClaims.auth_time;
+    const authTime =
+      typeof rawAuthTime === 'number' && Number.isInteger(rawAuthTime) && rawAuthTime >= 1000000000
+        ? rawAuthTime
+        : 0;
+
+    if (!authTime) {
+      throw new ServerAuthError(
+        401,
+        'INVALID_TOKEN',
+        'Authentication token is missing a valid sign-in timestamp.'
       );
     }
 
     const email = (user.email || '').trim();
     const emailVerified = Boolean(user.emailVerified);
-    const displayName = (user.displayName || email.split('@')[0] || 'Bureaucrat').trim();
+    const displayName = (user.displayName || email.split('@')[0] || 'Collaborator').trim();
 
     return {
       uid: user.localId,
       email,
       emailVerified,
       displayName,
+      authTime,
     };
   } catch (error) {
     if (error instanceof ServerAuthError) {
@@ -166,24 +233,35 @@ async function verifyFirebaseIdToken(
   }
 }
 
-interface FirestoreDocumentResponse {
-  fields?: Record<string, { stringValue?: string }>;
+export interface FirestoreRestFieldValue {
+  stringValue?: string;
+  booleanValue?: boolean;
+  integerValue?: string;
+  timestampValue?: string;
+  arrayValue?: { values?: FirestoreRestFieldValue[] };
 }
 
-async function fetchFirestoreDocumentAsCaller(
-  collectionName: 'admins' | 'blocked_users',
-  docId: string,
+interface FirestoreDocumentResponse {
+  fields?: Record<string, FirestoreRestFieldValue>;
+}
+
+export async function fetchFirestoreDocumentPathAsCaller(
+  documentPath: string,
   idToken: string,
   config: FirebaseClientConfig
-): Promise<{ exists: boolean; fields?: Record<string, { stringValue?: string }> }> {
+): Promise<{ exists: boolean; fields?: Record<string, FirestoreRestFieldValue> }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
 
+  const normalizedPath = documentPath
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
     config.projectId
-  )}/databases/${encodeURIComponent(
-    config.firestoreDatabaseId
-  )}/documents/${collectionName}/${encodeURIComponent(docId)}`;
+  )}/databases/${encodeURIComponent(config.firestoreDatabaseId)}/documents/${normalizedPath}`;
 
   try {
     const res = await fetch(url, {
@@ -202,8 +280,8 @@ async function fetchFirestoreDocumentAsCaller(
     if (!res.ok) {
       throw new ServerAuthError(
         503,
-        'GOVERNANCE_CHECK_UNAVAILABLE',
-        'Could not verify Bureaucrat governance privileges from Firestore.'
+        'FIRESTORE_CHECK_UNAVAILABLE',
+        'Could not verify user security records from Firestore.'
       );
     }
 
@@ -215,30 +293,75 @@ async function fetchFirestoreDocumentAsCaller(
     }
     throw new ServerAuthError(
       503,
-      'GOVERNANCE_CHECK_UNAVAILABLE',
-      'Timed out while verifying Bureaucrat governance privileges.'
+      'FIRESTORE_CHECK_UNAVAILABLE',
+      'Timed out while reading user security records from Firestore.'
     );
   } finally {
     clearTimeout(timer);
   }
 }
 
+function isTotpDocVerifiedForAuthTime(
+  fields: Record<string, FirestoreRestFieldValue> | undefined,
+  authTime: number
+): boolean {
+  if (!fields || fields.enabled?.booleanValue !== true) {
+    return false;
+  }
+
+  const verifiedAuthTime = Number.parseInt(fields.verifiedAuthTime?.integerValue || '0', 10);
+  if (verifiedAuthTime === authTime) {
+    return true;
+  }
+
+  const rawTimes = fields.verifiedAuthTimes?.arrayValue?.values ?? [];
+  return rawTimes.some((entry) => Number.parseInt(entry.integerValue || '0', 10) === authTime);
+}
+
 /**
- * Verifies a Firebase Auth Bearer token and enforces strict Bureaucrat-only
- * access (matching `isBureaucrat()` in `firestore.rules`, fail-closed).
+ * Verifies a Firebase Auth Bearer token for a signed-in user (before or after 2FA).
  */
-export async function verifyBureaucratBearerToken(
+export async function verifyUserBearerToken(
   authorizationHeader?: string
-): Promise<AuthenticatedBureaucrat> {
+): Promise<AuthenticatedAccount> {
   const idToken = extractBearerToken(authorizationHeader);
-  const config = getFirebaseConfig();
+  const config = getFirebaseServerConfig();
   const account = await verifyFirebaseIdToken(idToken, config.apiKey);
 
   if (!account.emailVerified) {
     throw new ServerAuthError(
       403,
       'EMAIL_VERIFICATION_REQUIRED',
-      'A verified email address is required for Bureaucrat importer access.'
+      'A verified Google email address is required before using two-factor authentication.'
+    );
+  }
+
+  return {
+    ...account,
+    idToken,
+  };
+}
+
+/**
+ * Verifies a Firebase Auth Bearer token and enforces strict Google Authenticator
+ * 2FA + Bureaucrat-only access (matching `isBureaucrat()` in `firestore.rules`, fail-closed).
+ */
+export async function verifyBureaucratBearerToken(
+  authorizationHeader?: string
+): Promise<AuthenticatedBureaucrat> {
+  const account = await verifyUserBearerToken(authorizationHeader);
+  const config = getFirebaseServerConfig();
+
+  const totpDoc = await fetchFirestoreDocumentPathAsCaller(
+    `users/${account.uid}/security/totp`,
+    account.idToken,
+    config
+  );
+  if (!totpDoc.exists || !isTotpDocVerifiedForAuthTime(totpDoc.fields, account.authTime)) {
+    throw new ServerAuthError(
+      403,
+      'TOTP_REQUIRED',
+      'Google Authenticator two-factor verification is required for this login session.'
     );
   }
 
@@ -253,8 +376,8 @@ export async function verifyBureaucratBearerToken(
   }
 
   const [blockedDoc, adminDoc] = await Promise.all([
-    fetchFirestoreDocumentAsCaller('blocked_users', account.uid, idToken, config),
-    fetchFirestoreDocumentAsCaller('admins', account.uid, idToken, config),
+    fetchFirestoreDocumentPathAsCaller(`blocked_users/${account.uid}`, account.idToken, config),
+    fetchFirestoreDocumentPathAsCaller(`admins/${account.uid}`, account.idToken, config),
   ]);
 
   if (blockedDoc.exists) {
