@@ -635,26 +635,5 @@ export const DIRTY_DOZEN_PAYLOADS: DirtyDozenCase[] = [
     },
     expected: 'PERMISSION_DENIED',
   },
-  {
-    id: 33,
-    name: 'Admin Attempting to Read Another User TOTP Secret',
-    operation: 'get',
-    path: '/users/uid_victim/security/totp',
-    actorUid: 'uid_admin',
-    emailVerified: true,
-    expected: 'PERMISSION_DENIED',
-  },
-  {
-    id: 34,
-    name: 'TOTP Replay or Secret Tampering on /users/{uid}/security/totp',
-    operation: 'update',
-    path: '/users/uid_victim/security/totp',
-    actorUid: 'uid_victim',
-    emailVerified: true,
-    payload: {
-      secret: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-      lastUsedStep: 1,
-    },
-    expected: 'PERMISSION_DENIED',
-  },
 ];
+

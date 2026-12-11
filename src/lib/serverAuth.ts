@@ -27,15 +27,6 @@ export class ServerAuthError extends Error {
   }
 }
 
-export interface AuthenticatedAccount {
-  uid: string;
-  email: string;
-  emailVerified: boolean;
-  displayName: string;
-  authTime: number;
-  idToken: string;
-}
-
 export interface AuthenticatedBureaucrat {
   uid: string;
   email: string;
@@ -92,32 +83,6 @@ function extractBearerToken(authorizationHeader?: string): string {
   return match[1];
 }
 
-function decodeJwtPayloadUnsafe(jwt: string): Record<string, unknown> {
-  const parts = jwt.split('.');
-  if (parts.length !== 3 || !parts[1]) {
-    throw new ServerAuthError(
-      401,
-      'INVALID_TOKEN',
-      'Malformed Firebase authentication token.'
-    );
-  }
-
-  try {
-    const json = Buffer.from(parts[1], 'base64url').toString('utf8');
-    const parsed = JSON.parse(json) as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      throw new Error('Invalid payload');
-    }
-    return parsed as Record<string, unknown>;
-  } catch {
-    throw new ServerAuthError(
-      401,
-      'INVALID_TOKEN',
-      'Unable to parse Firebase authentication token claims.'
-    );
-  }
-}
-
 interface IdentityLookupUser {
   localId?: string;
   email?: string;
@@ -129,13 +94,7 @@ interface IdentityLookupUser {
 async function verifyFirebaseIdToken(
   idToken: string,
   apiKey: string
-): Promise<{
-  uid: string;
-  email: string;
-  emailVerified: boolean;
-  displayName: string;
-  authTime: number;
-}> {
+): Promise<{ uid: string; email: string; emailVerified: boolean; displayName: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
 
@@ -179,35 +138,6 @@ async function verifyFirebaseIdToken(
       throw new ServerAuthError(403, 'ACCOUNT_DISABLED', 'This account has been disabled.');
     }
 
-    const tokenClaims = decodeJwtPayloadUnsafe(idToken);
-    const claimSubject =
-      typeof tokenClaims.user_id === 'string'
-        ? tokenClaims.user_id
-        : typeof tokenClaims.sub === 'string'
-        ? tokenClaims.sub
-        : '';
-    if (claimSubject !== user.localId) {
-      throw new ServerAuthError(
-        401,
-        'INVALID_TOKEN',
-        'Authentication token subject mismatch.'
-      );
-    }
-
-    const rawAuthTime = tokenClaims.auth_time;
-    const authTime =
-      typeof rawAuthTime === 'number' && Number.isInteger(rawAuthTime) && rawAuthTime >= 1000000000
-        ? rawAuthTime
-        : 0;
-
-    if (!authTime) {
-      throw new ServerAuthError(
-        401,
-        'INVALID_TOKEN',
-        'Authentication token is missing a valid sign-in timestamp.'
-      );
-    }
-
     const email = (user.email || '').trim();
     const emailVerified = Boolean(user.emailVerified);
     const displayName = (user.displayName || email.split('@')[0] || 'Collaborator').trim();
@@ -217,7 +147,6 @@ async function verifyFirebaseIdToken(
       email,
       emailVerified,
       displayName,
-      authTime,
     };
   } catch (error) {
     if (error instanceof ServerAuthError) {
@@ -301,29 +230,13 @@ export async function fetchFirestoreDocumentPathAsCaller(
   }
 }
 
-function isTotpDocVerifiedForAuthTime(
-  fields: Record<string, FirestoreRestFieldValue> | undefined,
-  authTime: number
-): boolean {
-  if (!fields || fields.enabled?.booleanValue !== true) {
-    return false;
-  }
-
-  const verifiedAuthTime = Number.parseInt(fields.verifiedAuthTime?.integerValue || '0', 10);
-  if (verifiedAuthTime === authTime) {
-    return true;
-  }
-
-  const rawTimes = fields.verifiedAuthTimes?.arrayValue?.values ?? [];
-  return rawTimes.some((entry) => Number.parseInt(entry.integerValue || '0', 10) === authTime);
-}
-
 /**
- * Verifies a Firebase Auth Bearer token for a signed-in user (before or after 2FA).
+ * Verifies a Firebase Auth Bearer token and enforces Bureaucrat-only access
+ * (matching `isBureaucrat()` in `firestore.rules`, fail-closed).
  */
-export async function verifyUserBearerToken(
+export async function verifyBureaucratBearerToken(
   authorizationHeader?: string
-): Promise<AuthenticatedAccount> {
+): Promise<AuthenticatedBureaucrat> {
   const idToken = extractBearerToken(authorizationHeader);
   const config = getFirebaseServerConfig();
   const account = await verifyFirebaseIdToken(idToken, config.apiKey);
@@ -332,36 +245,7 @@ export async function verifyUserBearerToken(
     throw new ServerAuthError(
       403,
       'EMAIL_VERIFICATION_REQUIRED',
-      'A verified Google email address is required before using two-factor authentication.'
-    );
-  }
-
-  return {
-    ...account,
-    idToken,
-  };
-}
-
-/**
- * Verifies a Firebase Auth Bearer token and enforces strict Google Authenticator
- * 2FA + Bureaucrat-only access (matching `isBureaucrat()` in `firestore.rules`, fail-closed).
- */
-export async function verifyBureaucratBearerToken(
-  authorizationHeader?: string
-): Promise<AuthenticatedBureaucrat> {
-  const account = await verifyUserBearerToken(authorizationHeader);
-  const config = getFirebaseServerConfig();
-
-  const totpDoc = await fetchFirestoreDocumentPathAsCaller(
-    `users/${account.uid}/security/totp`,
-    account.idToken,
-    config
-  );
-  if (!totpDoc.exists || !isTotpDocVerifiedForAuthTime(totpDoc.fields, account.authTime)) {
-    throw new ServerAuthError(
-      403,
-      'TOTP_REQUIRED',
-      'Google Authenticator two-factor verification is required for this login session.'
+      'A verified email address is required to access the Bureaucrat article importer.'
     );
   }
 
@@ -376,8 +260,8 @@ export async function verifyBureaucratBearerToken(
   }
 
   const [blockedDoc, adminDoc] = await Promise.all([
-    fetchFirestoreDocumentPathAsCaller(`blocked_users/${account.uid}`, account.idToken, config),
-    fetchFirestoreDocumentPathAsCaller(`admins/${account.uid}`, account.idToken, config),
+    fetchFirestoreDocumentPathAsCaller(`blocked_users/${account.uid}`, idToken, config),
+    fetchFirestoreDocumentPathAsCaller(`admins/${account.uid}`, idToken, config),
   ]);
 
   if (blockedDoc.exists) {
