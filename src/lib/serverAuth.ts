@@ -62,6 +62,8 @@ export function getFirebaseServerConfig(): FirebaseClientConfig {
   return cachedFirebaseConfig;
 }
 
+const COMPACT_JWT_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
 function extractBearerToken(authorizationHeader?: string): string {
   if (!authorizationHeader || typeof authorizationHeader !== 'string') {
     throw new ServerAuthError(
@@ -72,7 +74,8 @@ function extractBearerToken(authorizationHeader?: string): string {
   }
 
   const match = authorizationHeader.match(/^\s*Bearer\s+([^\s]+)\s*$/i);
-  if (!match || !match[1] || match[1].length < 20 || match[1].length > 8192) {
+  const token = match?.[1];
+  if (!token || token.length < 20 || token.length > 8192 || !COMPACT_JWT_RE.test(token)) {
     throw new ServerAuthError(
       401,
       'INVALID_AUTH_HEADER',
@@ -80,7 +83,7 @@ function extractBearerToken(authorizationHeader?: string): string {
     );
   }
 
-  return match[1];
+  return token;
 }
 
 interface IdentityLookupUser {

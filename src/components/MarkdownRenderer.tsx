@@ -11,6 +11,7 @@ import {
   extractToc,
   parseMarkdownWithInfoboxes,
   preprocessWikiLinks,
+  sanitizeSafeImageSrc,
   scrollToWikiAnchor,
 } from '../lib/markdownUtils';
 import {
@@ -397,13 +398,15 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                     );
                   },
                   img: ({ src, alt, title }) => {
-                    if (!src) return null;
+                    const safeSrc = sanitizeSafeImageSrc(src);
+                    if (!safeSrc) return null;
                     return (
                       <img
-                        src={src}
+                        src={safeSrc}
                         alt={alt ?? ''}
                         title={title}
                         loading="lazy"
+                        referrerPolicy="no-referrer"
                         className="max-w-full h-auto rounded-lg border border-slate-200 dark:border-slate-800 my-3 block"
                       />
                     );

@@ -10,6 +10,52 @@ import {
 } from './diffLinks';
 import type { TemplateBlockVariant } from './templateEngine';
 
+/**
+ * Neutralizes dangerous link schemes (javascript:, vbscript:, data:, file:, etc.)
+ * while permitting standard web, anchor, relative, and internal wiki URLs.
+ */
+export function sanitizeSafeLinkHref(rawHref?: string | null): string {
+  if (!rawHref) return '#';
+  const trimmed = rawHref.trim();
+  if (!trimmed) return '#';
+  // Strip ASCII control characters and whitespace before inspecting scheme
+  const schemeProbe = trimmed.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+  if (
+    schemeProbe.startsWith('#') ||
+    (schemeProbe.startsWith('/') && !schemeProbe.startsWith('//'))
+  ) {
+    return trimmed;
+  }
+  if (
+    schemeProbe.startsWith('https://') ||
+    schemeProbe.startsWith('http://') ||
+    schemeProbe.startsWith('mailto:') ||
+    schemeProbe.startsWith('tel:')
+  ) {
+    return trimmed;
+  }
+  return '#';
+}
+
+/**
+ * Permits only HTTP(S), local /assets/ images, or raster base64 data URIs
+ * (blocking SVG/HTML data URIs and javascript: schemes).
+ */
+export function sanitizeSafeImageSrc(rawSrc?: string | null): string | null {
+  if (!rawSrc) return null;
+  const trimmed = rawSrc.trim();
+  if (!trimmed) return null;
+  const normalized = trimmed.replace(/[\u0000-\u0020]+/g, '');
+  if (
+    /^https?:\/\//i.test(normalized) ||
+    (normalized.startsWith('/assets/') && !normalized.includes('..')) ||
+    /^data:image\/(?:png|jpeg|jpg|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/i.test(normalized)
+  ) {
+    return trimmed;
+  }
+  return null;
+}
+
 export interface TocItem {
   id: string;
   text: string;
@@ -675,7 +721,13 @@ export type InfoboxType =
   | 'location'
   | 'item'
   | 'organization'
-  | 'project';
+  | 'project'
+  | 'event'
+  | 'media'
+  | 'species'
+  | 'science'
+  | 'vehicle'
+  | 'software';
 
 export type InfoboxLayout = 'right' | 'left' | 'full';
 
@@ -789,7 +841,7 @@ export const INFOBOX_TYPE_PRESETS: InfoboxPreset[] = [
   {
     type: 'project',
     label: 'Project / System',
-    description: 'Technical card for software modules, systems, or events.',
+    description: 'Technical card for software modules, systems, or initiatives.',
     defaultTitle: 'System Module',
     defaultSubtitle: 'Technical specification',
     suggestedFields: [
@@ -798,6 +850,89 @@ export const INFOBOX_TYPE_PRESETS: InfoboxPreset[] = [
       { key: 'Maintainer', value: 'Core Team' },
       { key: 'Stack', value: 'TypeScript, Firebase' },
       { key: 'License', value: 'Apache-2.0' },
+    ],
+  },
+  {
+    type: 'event',
+    label: 'Event / History',
+    description: 'Chronological card for historical events, elections, treaties, conflicts, or festivals.',
+    defaultTitle: 'Historical Event',
+    defaultSubtitle: 'Date & significance',
+    suggestedFields: [
+      { key: 'Date', value: '2026' },
+      { key: 'Location', value: 'São Paulo, Brazil' },
+      { key: 'Participants', value: 'Key figures or entities' },
+      { key: 'Outcome', value: 'Summary of resolution' },
+      { key: 'Significance', value: 'Primary historical impact' },
+    ],
+  },
+  {
+    type: 'media',
+    label: 'Media / Work',
+    description: 'Bibliographic & creative dossier for films, books, music albums, series, games, or comics.',
+    defaultTitle: 'Work Title',
+    defaultSubtitle: 'Film / Book / Album / Game',
+    suggestedFields: [
+      { key: 'Creator', value: 'Author or director' },
+      { key: 'Genre', value: 'Reference / Drama' },
+      { key: 'Release date', value: '2026' },
+      { key: 'Publisher / Studio', value: 'Independent Press' },
+      { key: 'Language', value: 'Portuguese / English' },
+    ],
+  },
+  {
+    type: 'species',
+    label: 'Species / Biology',
+    description: 'Taxonomic card for flora, fauna, fungi, microorganisms, and prehistoric life.',
+    defaultTitle: 'Binomial Name',
+    defaultSubtitle: 'Taxonomic classification',
+    suggestedFields: [
+      { key: 'Kingdom', value: 'Animalia / Plantae' },
+      { key: 'Phylum', value: 'Chordata' },
+      { key: 'Class', value: 'Mammalia' },
+      { key: 'Conservation status', value: 'Least Concern' },
+      { key: 'Habitat', value: 'Atlantic Forest' },
+    ],
+  },
+  {
+    type: 'science',
+    label: 'Science / Medicine',
+    description: 'Structured reference card for elements, compounds, astronomy, theorems, and health.',
+    defaultTitle: 'Scientific Subject',
+    defaultSubtitle: 'Physical / Chemical / Medical data',
+    suggestedFields: [
+      { key: 'Classification', value: 'Natural / Formal Science' },
+      { key: 'Formula / Symbol', value: 'E = mc²' },
+      { key: 'Discovery', value: 'Researcher & year' },
+      { key: 'Key Properties', value: 'Primary measurable traits' },
+    ],
+  },
+  {
+    type: 'vehicle',
+    label: 'Vehicle / Craft',
+    description: 'Engineering specs for aircraft, ships, spacecraft, trains, and automobiles.',
+    defaultTitle: 'Vehicle Model',
+    defaultSubtitle: 'Engineering class',
+    suggestedFields: [
+      { key: 'Type', value: 'Transport / Spacecraft' },
+      { key: 'Manufacturer', value: 'Builder name' },
+      { key: 'First flight / launch', value: 'Year' },
+      { key: 'Primary user', value: 'Operator or agency' },
+      { key: 'Status', value: 'In service' },
+    ],
+  },
+  {
+    type: 'software',
+    label: 'Software / Digital',
+    description: 'Specs for apps, operating systems, AI models, databases, browsers, and web platforms.',
+    defaultTitle: 'Software Name',
+    defaultSubtitle: 'Application / Platform',
+    suggestedFields: [
+      { key: 'Developer', value: 'Author or organization' },
+      { key: 'Written in', value: 'TypeScript, Rust' },
+      { key: 'Operating system', value: 'Cross-platform / Web' },
+      { key: 'Latest release', value: 'v1.0.0' },
+      { key: 'License', value: 'MIT / Apache-2.0' },
     ],
   },
 ];
@@ -810,6 +945,12 @@ const VALID_INFOBOX_TYPES = new Set<InfoboxType>([
   'item',
   'organization',
   'project',
+  'event',
+  'media',
+  'species',
+  'science',
+  'vehicle',
+  'software',
 ]);
 
 export interface PredefinicaoBlock {

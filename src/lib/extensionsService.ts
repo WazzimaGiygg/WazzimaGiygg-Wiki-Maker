@@ -1417,18 +1417,40 @@ export function applyExternalLinkPrefix(
 ): string | undefined {
   if (!rawHref) return rawHref;
   const trimmedHref = rawHref.trim();
-  const cleanPrefix = typeof prefix === 'string' ? prefix.trim() : '';
-  if (!cleanPrefix) return rawHref;
+  if (!trimmedHref) return '#';
+
+  const schemeProbe = trimmedHref.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+  const isInternalPseudo =
+    schemeProbe.startsWith('https://wiki.internal/') ||
+    schemeProbe.startsWith('https://wiki.ref/') ||
+    schemeProbe.startsWith('https://wiki.category/');
+  const isSafeRelative =
+    schemeProbe.startsWith('#') || (schemeProbe.startsWith('/') && !schemeProbe.startsWith('//'));
+  const isSafeProtocol =
+    schemeProbe.startsWith('https://') ||
+    schemeProbe.startsWith('http://') ||
+    schemeProbe.startsWith('mailto:') ||
+    schemeProbe.startsWith('tel:');
+
+  if (!isInternalPseudo && !isSafeRelative && !isSafeProtocol) {
+    return '#';
+  }
+
+  const rawPrefix = typeof prefix === 'string' ? prefix.trim() : '';
+  const cleanPrefix =
+    rawPrefix &&
+    (/^https?:\/\//i.test(rawPrefix) || (rawPrefix.startsWith('/') && !rawPrefix.startsWith('//')))
+      ? rawPrefix
+      : '';
+  if (!cleanPrefix) return trimmedHref;
 
   // Never alter internal wiki pseudo-URLs, anchors, relative paths, mailto, tel, or non-http(s) links
   if (
-    trimmedHref.startsWith('#') ||
-    trimmedHref.startsWith('/') ||
-    trimmedHref.startsWith('https://wiki.internal/') ||
-    trimmedHref.startsWith('https://wiki.ref/') ||
-    !/^https?:\/\//i.test(trimmedHref)
+    isSafeRelative ||
+    isInternalPseudo ||
+    !/^https?:\/\//i.test(schemeProbe)
   ) {
-    return rawHref;
+    return trimmedHref;
   }
 
   // Avoid double-prefixing URLs that already carry the configured redirect/parameter prefix

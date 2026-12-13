@@ -12917,6 +12917,541 @@ export const WIKI_TEMPLATE_CATALOG: WikiTemplateCatalogItem[] = [
       { key: 'admin', label: 'Blocking administrator', placeholder: 'Administration', defaultValue: 'Administration' },
     ],
   },
+  // --- Batch 21: Additional Unregistered Infoboxes (WMK.C.C.2148.7EA) ---
+  {
+    id: 'info-database',
+    name: 'Infobox database',
+    aliases: ['info/banco de dados', 'infobox database'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Software & data engineering infobox ({{Infobox database}}) for relational, document, and distributed database management systems.',
+    exampleSnippet: '{{Infobox database|title=PostgreSQL|Developer=PostgreSQL Global Development Group|Model=Object-relational|License=PostgreSQL License|Released=1996}}',
+    params: [
+      { key: 'title', label: 'Database name', placeholder: 'Database engine', defaultValue: 'Database System', required: true },
+      { key: 'Developer', label: 'Developer(s)', placeholder: 'Author or organization', defaultValue: '—' },
+      { key: 'Model', label: 'Data model', placeholder: 'Relational / Document / Graph', defaultValue: 'Relational' },
+      { key: 'License', label: 'License', placeholder: 'MIT / PostgreSQL / Apache-2.0', defaultValue: 'Open source' },
+      { key: 'Released', label: 'Initial release', placeholder: 'Year', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-web-browser',
+    name: 'Infobox web browser',
+    aliases: ['info/navegador', 'infobox web browser'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Software infobox ({{Infobox web browser}}) documenting rendering engine, developer, supported platforms, and release history.',
+    exampleSnippet: '{{Infobox web browser|title=Firefox|Developer=Mozilla Foundation|Engine=Gecko|License=MPL-2.0|Released=2002}}',
+    params: [
+      { key: 'title', label: 'Browser name', placeholder: 'Browser name', defaultValue: 'Web Browser', required: true },
+      { key: 'Developer', label: 'Developer(s)', placeholder: 'Organization', defaultValue: '—' },
+      { key: 'Engine', label: 'Rendering engine', placeholder: 'Gecko / Blink / WebKit', defaultValue: '—' },
+      { key: 'License', label: 'License', placeholder: 'MPL-2.0 / Proprietary', defaultValue: '—' },
+      { key: 'Released', label: 'Initial release', placeholder: 'Year', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-ai-model',
+    name: 'Infobox AI model',
+    aliases: ['info/modelo ia', 'info/inteligencia artificial', 'infobox ai model'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Technical infobox ({{Infobox AI model}}) for foundation models, neural architectures, context windows, and release lineage.',
+    exampleSnippet: '{{Infobox AI model|title=Foundation Model|Developer=Research Lab|Architecture=Transformer|Modality=Multimodal|Released=2026}}',
+    params: [
+      { key: 'title', label: 'Model name', placeholder: 'Model name', defaultValue: 'AI Model', required: true },
+      { key: 'Developer', label: 'Developer', placeholder: 'Organization / Lab', defaultValue: '—' },
+      { key: 'Architecture', label: 'Architecture', placeholder: 'Transformer / Diffusion / Hybrid', defaultValue: 'Transformer' },
+      { key: 'Modality', label: 'Modality', placeholder: 'Text / Multimodal / Audio', defaultValue: 'Multimodal' },
+      { key: 'Released', label: 'Release date', placeholder: 'Year or date', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-social-network',
+    name: 'Infobox social network',
+    aliases: ['info/rede social', 'infobox social network'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Digital platform infobox ({{Infobox social network}}) for community networks, protocols, registration policy, and launch history.',
+    exampleSnippet: '{{Infobox social network|title=Mastodon|Developer=Mastodon gGmbH|Protocol=ActivityPub|Launched=2016|Registration=Required}}',
+    params: [
+      { key: 'title', label: 'Platform name', placeholder: 'Social network name', defaultValue: 'Social Network', required: true },
+      { key: 'Developer', label: 'Owner / Developer', placeholder: 'Organization', defaultValue: '—' },
+      { key: 'Protocol', label: 'Protocol / Stack', placeholder: 'ActivityPub / Web', defaultValue: '—' },
+      { key: 'Launched', label: 'Launched', placeholder: 'Year', defaultValue: '—' },
+      { key: 'Registration', label: 'Registration', placeholder: 'Open / Required / Invite', defaultValue: 'Required' },
+    ],
+  },
+  {
+    id: 'info-mobile-app',
+    name: 'Infobox mobile app',
+    aliases: ['info/aplicativo movel', 'info/app', 'infobox mobile app'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Mobile software infobox ({{Infobox mobile app}}) covering developer, supported OS platforms, license, and initial release.',
+    exampleSnippet: '{{Infobox mobile app|title=Signal|Developer=Signal Foundation|Platform=Android, iOS|License=GPLv3|Released=2014}}',
+    params: [
+      { key: 'title', label: 'App name', placeholder: 'Mobile app name', defaultValue: 'Mobile App', required: true },
+      { key: 'Developer', label: 'Developer(s)', placeholder: 'Developer or studio', defaultValue: '—' },
+      { key: 'Platform', label: 'Platforms', placeholder: 'Android, iOS', defaultValue: 'Android, iOS' },
+      { key: 'License', label: 'License', placeholder: 'GPLv3 / Proprietary', defaultValue: '—' },
+      { key: 'Released', label: 'Initial release', placeholder: 'Year', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-streaming-service',
+    name: 'Infobox streaming service',
+    aliases: ['info/servico de streaming', 'infobox streaming service'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Digital media platform infobox ({{Infobox streaming service}}) for audio, video, and broadcast streaming platforms.',
+    exampleSnippet: '{{Infobox streaming service|title=Internet Archive Audio|Owner=Internet Archive|Headquarters=San Francisco|Launched=2001|Availability=Global}}',
+    params: [
+      { key: 'title', label: 'Service name', placeholder: 'Streaming service name', defaultValue: 'Streaming Service', required: true },
+      { key: 'Owner', label: 'Owner / Operator', placeholder: 'Parent organization', defaultValue: '—' },
+      { key: 'Headquarters', label: 'Headquarters', placeholder: 'City, Country', defaultValue: '—' },
+      { key: 'Launched', label: 'Launch date', placeholder: 'Year', defaultValue: '—' },
+      { key: 'Availability', label: 'Availability', placeholder: 'Global / Regional', defaultValue: 'Global' },
+    ],
+  },
+  {
+    id: 'info-dinosaur',
+    name: 'Infobox dinosaur',
+    aliases: ['info/dinossauro', 'infobox dinosaur'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Paleontology infobox ({{Infobox dinosaur}}) with geological epoch, clade classification, fossil range, and type species.',
+    exampleSnippet: '{{Infobox dinosaur|title=Irritator|Temporal_range=Early Cretaceous|Clade=Spinosauridae|Location=Santana Formation, Brazil|Species=I. challengeri}}',
+    params: [
+      { key: 'title', label: 'Genus / Taxon', placeholder: 'Dinosaur genus', defaultValue: 'Dinosauria', required: true },
+      { key: 'Temporal_range', label: 'Temporal range', placeholder: 'Late Jurassic / Cretaceous', defaultValue: '—' },
+      { key: 'Clade', label: 'Clade / Family', placeholder: 'Theropoda / Sauropoda', defaultValue: '—' },
+      { key: 'Location', label: 'Fossil formation', placeholder: 'Formation, Country', defaultValue: '—' },
+      { key: 'Species', label: 'Type species', placeholder: 'Binomial name', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-fossil',
+    name: 'Infobox fossil',
+    aliases: ['info/fossil', 'infobox fossil'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Paleontological specimen infobox ({{Infobox fossil}}) with age estimate, taxon, discovery site, and repository.',
+    exampleSnippet: '{{Infobox fossil|title=Luzia Woman|Species=Homo sapiens|Age=c. 11,500 BP|Discovered=Lapa Vermelha, Brazil|Repository=National Museum of Brazil}}',
+    params: [
+      { key: 'title', label: 'Specimen name', placeholder: 'Specimen title', defaultValue: 'Fossil Specimen', required: true },
+      { key: 'Species', label: 'Taxon / Species', placeholder: 'Taxon', defaultValue: '—' },
+      { key: 'Age', label: 'Estimated age', placeholder: 'Million years / BP', defaultValue: '—' },
+      { key: 'Discovered', label: 'Discovery site', placeholder: 'Site, Country', defaultValue: '—' },
+      { key: 'Repository', label: 'Current collection', placeholder: 'Museum / Institution', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-mammal',
+    name: 'Infobox mammal',
+    aliases: ['info/mamifero', 'infobox mammal'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Zoological species infobox ({{Infobox mammal}}) detailing binomial nomenclature, conservation status, habitat, and diet.',
+    exampleSnippet: '{{Infobox mammal|title=Maned wolf|Binomial=Chrysocyon brachyurus|Status=Near Threatened|Habitat=Cerrado grasslands|Diet=Omnivore}}',
+    params: [
+      { key: 'title', label: 'Common name', placeholder: 'Common name', defaultValue: 'Mammal Species', required: true },
+      { key: 'Binomial', label: 'Binomial name', placeholder: 'Genus species', defaultValue: '—' },
+      { key: 'Status', label: 'Conservation status', placeholder: 'Least Concern / Vulnerable / Endangered', defaultValue: '—' },
+      { key: 'Habitat', label: 'Native habitat', placeholder: 'Biome / Region', defaultValue: '—' },
+      { key: 'Diet', label: 'Diet', placeholder: 'Herbivore / Carnivore / Omnivore', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-bird',
+    name: 'Infobox bird',
+    aliases: ['info/ave', 'infobox bird'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Ornithology infobox ({{Infobox bird}}) detailing scientific classification, conservation status, wingspan, and migratory range.',
+    exampleSnippet: '{{Infobox bird|title=Harpy eagle|Binomial=Harpia harpyja|Status=Vulnerable|Range=Neotropical rainforests|Wingspan=176–224 cm}}',
+    params: [
+      { key: 'title', label: 'Common name', placeholder: 'Bird species', defaultValue: 'Avian Species', required: true },
+      { key: 'Binomial', label: 'Binomial name', placeholder: 'Genus species', defaultValue: '—' },
+      { key: 'Status', label: 'Conservation status', placeholder: 'IUCN status', defaultValue: '—' },
+      { key: 'Range', label: 'Geographic range', placeholder: 'Region', defaultValue: '—' },
+      { key: 'Wingspan', label: 'Wingspan', placeholder: 'cm', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-plant',
+    name: 'Infobox plant',
+    aliases: ['info/planta', 'info/flora', 'infobox plant'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Botanical infobox ({{Infobox plant}}) for vascular plants, trees, crops, and endemic flora.',
+    exampleSnippet: '{{Infobox plant|title=Araucaria angustifolia|Binomial=Araucaria angustifolia|Family=Araucariaceae|Status=Critically Endangered|Native_to=Southern Brazil}}',
+    params: [
+      { key: 'title', label: 'Common name', placeholder: 'Plant name', defaultValue: 'Botanical Species', required: true },
+      { key: 'Binomial', label: 'Binomial name', placeholder: 'Genus species', defaultValue: '—' },
+      { key: 'Family', label: 'Family', placeholder: 'Botanical family', defaultValue: '—' },
+      { key: 'Status', label: 'Conservation status', placeholder: 'IUCN status', defaultValue: '—' },
+      { key: 'Native_to', label: 'Native range', placeholder: 'Region / Biome', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-natural-satellite',
+    name: 'Infobox natural satellite',
+    aliases: ['info/satelite natural', 'info/lua', 'infobox natural satellite', 'infobox moon'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Planetary astronomy infobox ({{Infobox natural satellite}}) for moons, orbital periods, mean radius, and parent planet.',
+    exampleSnippet: '{{Infobox natural satellite|title=Titan|Orbits=Saturn|Discovered_by=Christiaan Huygens|Mean_radius=2,574.7 km|Orbital_period=15.945 d}}',
+    params: [
+      { key: 'title', label: 'Moon name', placeholder: 'Natural satellite name', defaultValue: 'Natural Satellite', required: true },
+      { key: 'Orbits', label: 'Primary body', placeholder: 'Planet name', defaultValue: '—' },
+      { key: 'Discovered_by', label: 'Discoverer', placeholder: 'Astronomer (Year)', defaultValue: '—' },
+      { key: 'Mean_radius', label: 'Mean radius', placeholder: 'km', defaultValue: '—' },
+      { key: 'Orbital_period', label: 'Orbital period', placeholder: 'Days', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-chemical-compound',
+    name: 'Infobox chemical compound',
+    aliases: ['info/composto quimico', 'infobox chemical compound'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Chemistry infobox ({{Infobox chemical compound}}) with IUPAC formula, molar mass, CAS number, and physical properties.',
+    exampleSnippet: '{{Infobox chemical compound|title=Water|Formula=H2O|Molar_mass=18.015 g/mol|CAS=7732-18-5|Boiling_point=100 °C}}',
+    params: [
+      { key: 'title', label: 'Compound name', placeholder: 'Chemical name', defaultValue: 'Chemical Compound', required: true },
+      { key: 'Formula', label: 'Chemical formula', placeholder: 'H2O / C6H12O6', defaultValue: '—' },
+      { key: 'Molar_mass', label: 'Molar mass', placeholder: 'g/mol', defaultValue: '—' },
+      { key: 'CAS', label: 'CAS Registry Number', placeholder: '0000-00-0', defaultValue: '—' },
+      { key: 'Boiling_point', label: 'Boiling point', placeholder: '°C / K', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-theorem',
+    name: 'Infobox theorem',
+    aliases: ['info/teorema', 'infobox theorem'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Mathematics and logic infobox ({{Infobox theorem}}) summarizing field, credited authors, formal statement, and proof year.',
+    exampleSnippet: '{{Infobox theorem|title=Fermat Last Theorem|Field=Number theory|Formulated_by=Pierre de Fermat|Proved_by=Andrew Wiles|Year_proved=1995}}',
+    params: [
+      { key: 'title', label: 'Theorem name', placeholder: 'Theorem title', defaultValue: 'Mathematical Theorem', required: true },
+      { key: 'Field', label: 'Field', placeholder: 'Number theory / Analysis / Topology', defaultValue: 'Mathematics' },
+      { key: 'Formulated_by', label: 'Conjectured by', placeholder: 'Mathematician', defaultValue: '—' },
+      { key: 'Proved_by', label: 'Proved by', placeholder: 'Mathematician', defaultValue: '—' },
+      { key: 'Year_proved', label: 'Year proved', placeholder: 'Year', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-physical-quantity',
+    name: 'Infobox physical quantity',
+    aliases: ['info/grandeza fisica', 'infobox physical quantity'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Physics metrology infobox ({{Infobox physical quantity}}) with standard symbol, SI unit, dimension formula, and definitions.',
+    exampleSnippet: '{{Infobox physical quantity|title=Magnetic flux density|Symbol=B|SI_unit=Tesla (T)|Dimension=M T⁻² I⁻¹|In_SI_base=kg⋅s⁻²⋅A⁻¹}}',
+    params: [
+      { key: 'title', label: 'Quantity name', placeholder: 'Physical quantity', defaultValue: 'Physical Quantity', required: true },
+      { key: 'Symbol', label: 'Common symbol', placeholder: 'E / F / B', defaultValue: '—' },
+      { key: 'SI_unit', label: 'SI unit', placeholder: 'Joule (J) / Tesla (T)', defaultValue: '—' },
+      { key: 'Dimension', label: 'Dimension', placeholder: 'M L² T⁻²', defaultValue: '—' },
+      { key: 'In_SI_base', label: 'In SI base units', placeholder: 'kg⋅m²⋅s⁻²', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-pandemic',
+    name: 'Infobox pandemic',
+    aliases: ['info/pandemia', 'info/surto', 'infobox pandemic', 'infobox outbreak'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Epidemiology & historical event infobox ({{Infobox pandemic}}) documenting pathogen, origin, timeframe, and public health scope.',
+    exampleSnippet: '{{Infobox pandemic|title=1918 influenza pandemic|Disease=Influenza A (H1N1)|Period=1918–1920|Location=Global|Status=Ended}}',
+    params: [
+      { key: 'title', label: 'Outbreak name', placeholder: 'Pandemic or outbreak name', defaultValue: 'Epidemic Event', required: true },
+      { key: 'Disease', label: 'Disease / Pathogen', placeholder: 'Pathogen name', defaultValue: '—' },
+      { key: 'Period', label: 'Timeframe', placeholder: 'Start – End', defaultValue: '—' },
+      { key: 'Location', label: 'Affected regions', placeholder: 'Global / Region', defaultValue: '—' },
+      { key: 'Status', label: 'Status', placeholder: 'Ongoing / Ended', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-olympic-games',
+    name: 'Infobox Olympic Games',
+    aliases: ['info/jogos olimpicos', 'info/olimpiadas', 'infobox olympic games'],
+    category: 'infobox',
+    language: 'en',
+    description: 'International multi-sport event infobox ({{Infobox Olympic Games}}) covering host city, dates, participating nations, and venues.',
+    exampleSnippet: '{{Infobox Olympic Games|title=2016 Summer Olympics|Host_city=Rio de Janeiro, Brazil|Nations=207|Events=306|Dates=5–21 August 2016}}',
+    params: [
+      { key: 'title', label: 'Games edition', placeholder: 'Year Summer/Winter Olympics', defaultValue: 'Olympic Games', required: true },
+      { key: 'Host_city', label: 'Host city', placeholder: 'City, Country', defaultValue: '—' },
+      { key: 'Nations', label: 'Participating nations', placeholder: 'Count', defaultValue: '—' },
+      { key: 'Events', label: 'Events', placeholder: 'Count', defaultValue: '—' },
+      { key: 'Dates', label: 'Dates', placeholder: 'Opening – Closing', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-motorsport-venue',
+    name: 'Infobox motorsport venue',
+    aliases: ['info/autodromo', 'infobox motorsport venue', 'infobox circuit'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Racing circuit infobox ({{Infobox motorsport venue}}) with location, circuit length, turns, lap record, and major series.',
+    exampleSnippet: '{{Infobox motorsport venue|title=Autódromo José Carlos Pace|Location=São Paulo, Brazil|Length=4.309 km|Turns=15|Opened=1940}}',
+    params: [
+      { key: 'title', label: 'Circuit name', placeholder: 'Circuit / Autódromo name', defaultValue: 'Motorsport Circuit', required: true },
+      { key: 'Location', label: 'Location', placeholder: 'City, Country', defaultValue: '—' },
+      { key: 'Length', label: 'Circuit length', placeholder: 'km', defaultValue: '—' },
+      { key: 'Turns', label: 'Turns', placeholder: 'Number of turns', defaultValue: '—' },
+      { key: 'Opened', label: 'Opened', placeholder: 'Year', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-forest',
+    name: 'Infobox forest',
+    aliases: ['info/floresta', 'info/bioma', 'infobox forest', 'infobox biome'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Ecological geography infobox ({{Infobox forest}}) documenting forest/biome expanse, country coverage, climate, and canopy type.',
+    exampleSnippet: '{{Infobox forest|title=Amazon rainforest|Countries=Brazil, Peru, Colombia, 6 others|Area=5,500,000 km²|Biome=Tropical moist broadleaf forest}}',
+    params: [
+      { key: 'title', label: 'Forest / Biome name', placeholder: 'Forest or biome name', defaultValue: 'Forest / Biome', required: true },
+      { key: 'Countries', label: 'Countries / Region', placeholder: 'Countries', defaultValue: '—' },
+      { key: 'Area', label: 'Area', placeholder: 'km²', defaultValue: '—' },
+      { key: 'Biome', label: 'Ecosystem type', placeholder: 'Tropical / Temperate / Boreal', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-volcano',
+    name: 'Infobox volcano',
+    aliases: ['infobox volcano'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Dedicated volcanology infobox ({{Infobox volcano}}) with elevation, volcano classification, mountain belt, and last eruption.',
+    exampleSnippet: '{{Infobox volcano|title=Mount Fuji|Elevation=3,776 m|Location=Honshu, Japan|Type=Stratovolcano|Last_eruption=1707–1708}}',
+    params: [
+      { key: 'title', label: 'Volcano name', placeholder: 'Volcano name', defaultValue: 'Volcano', required: true },
+      { key: 'Elevation', label: 'Elevation', placeholder: 'm', defaultValue: '—' },
+      { key: 'Location', label: 'Location', placeholder: 'Region, Country', defaultValue: '—' },
+      { key: 'Type', label: 'Volcano type', placeholder: 'Stratovolcano / Shield / Caldera', defaultValue: 'Stratovolcano' },
+      { key: 'Last_eruption', label: 'Last eruption', placeholder: 'Year', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-lake',
+    name: 'Infobox lake',
+    aliases: ['infobox lake'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Dedicated limnology infobox ({{Infobox lake}}) covering basin location, surface area, maximum depth, and primary inflows.',
+    exampleSnippet: '{{Infobox lake|title=Lagoa dos Patos|Location=Rio Grande do Sul, Brazil|Area=10,144 km²|Max_depth=5 m|Type=Coastal lagoon}}',
+    params: [
+      { key: 'title', label: 'Lake name', placeholder: 'Lake name', defaultValue: 'Lake', required: true },
+      { key: 'Location', label: 'Location', placeholder: 'Region, Country', defaultValue: '—' },
+      { key: 'Area', label: 'Surface area', placeholder: 'km²', defaultValue: '—' },
+      { key: 'Max_depth', label: 'Maximum depth', placeholder: 'm', defaultValue: '—' },
+      { key: 'Type', label: 'Lake type', placeholder: 'Tectonic / Glacial / Crater', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-library',
+    name: 'Infobox library',
+    aliases: ['infobox library'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Dedicated archival & library infobox ({{Infobox library}}) with founding year, collection size, legal deposit status, and city.',
+    exampleSnippet: '{{Infobox library|title=Biblioteca Nacional do Brasil|Location=Rio de Janeiro, Brazil|Established=1810|Collection_size=9+ million items}}',
+    params: [
+      { key: 'title', label: 'Library name', placeholder: 'Library name', defaultValue: 'Library', required: true },
+      { key: 'Location', label: 'Location', placeholder: 'City, Country', defaultValue: '—' },
+      { key: 'Established', label: 'Established', placeholder: 'Year', defaultValue: '—' },
+      { key: 'Collection_size', label: 'Collection size', placeholder: 'Volumes / Items', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-government-agency',
+    name: 'Infobox government agency',
+    aliases: ['info/agencia governamental', 'info/ministerio', 'infobox government agency'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Public administration infobox ({{Infobox government agency}}) covering jurisdiction, founding date, headquarters, and mandate.',
+    exampleSnippet: '{{Infobox government agency|title=IBGE|Jurisdiction=Federal Republic of Brazil|Formed=1936|Headquarters=Rio de Janeiro}}',
+    params: [
+      { key: 'title', label: 'Agency name', placeholder: 'Agency or ministry name', defaultValue: 'Government Agency', required: true },
+      { key: 'Jurisdiction', label: 'Jurisdiction', placeholder: 'Country / State', defaultValue: '—' },
+      { key: 'Formed', label: 'Formed', placeholder: 'Year', defaultValue: '—' },
+      { key: 'Headquarters', label: 'Headquarters', placeholder: 'City', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-trade-union',
+    name: 'Infobox trade union',
+    aliases: ['info/sindicato', 'infobox trade union'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Labor organization infobox ({{Infobox trade union}}) documenting foundation, membership, affiliation, and headquarters.',
+    exampleSnippet: '{{Infobox trade union|title=Central Única dos Trabalhadores|Founded=1983|Location=São Paulo, Brazil|Affiliation=ITUC}}',
+    params: [
+      { key: 'title', label: 'Union name', placeholder: 'Trade union name', defaultValue: 'Trade Union', required: true },
+      { key: 'Founded', label: 'Founded', placeholder: 'Year', defaultValue: '—' },
+      { key: 'Location', label: 'Headquarters', placeholder: 'City, Country', defaultValue: '—' },
+      { key: 'Affiliation', label: 'Affiliation', placeholder: 'Confederation', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-publisher',
+    name: 'Infobox publisher',
+    aliases: ['info/editora', 'infobox publisher'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Publishing house infobox ({{Infobox publisher}}) with founding year, headquarters, imprint focus, and distribution region.',
+    exampleSnippet: '{{Infobox publisher|title=Companhia das Letras|Founded=1986|Country=Brazil|Topics=Literature, Humanities, Essays}}',
+    params: [
+      { key: 'title', label: 'Publisher name', placeholder: 'Publisher name', defaultValue: 'Publisher', required: true },
+      { key: 'Founded', label: 'Founded', placeholder: 'Year', defaultValue: '—' },
+      { key: 'Country', label: 'Country', placeholder: 'Country', defaultValue: '—' },
+      { key: 'Topics', label: 'Publication focus', placeholder: 'Academic / Fiction / Reference', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-constitution',
+    name: 'Infobox constitution',
+    aliases: ['info/constituicao', 'infobox constitution'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Constitutional law infobox ({{Infobox constitution}}) documenting jurisdiction, promulgation date, authors, and amendment count.',
+    exampleSnippet: '{{Infobox constitution|title=Constitution of Brazil|Jurisdiction=Brazil|Created=1988|Ratified=5 October 1988|System=Federal presidential republic}}',
+    params: [
+      { key: 'title', label: 'Constitution title', placeholder: 'Constitution title', defaultValue: 'Constitution', required: true },
+      { key: 'Jurisdiction', label: 'Jurisdiction', placeholder: 'Country / State', defaultValue: '—' },
+      { key: 'Created', label: 'Drafted / Enacted', placeholder: 'Year', defaultValue: '—' },
+      { key: 'Ratified', label: 'Promulgated', placeholder: 'Date', defaultValue: '—' },
+      { key: 'System', label: 'System of government', placeholder: 'Republic / Parliamentary', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-judge',
+    name: 'Infobox judge',
+    aliases: ['info/juiz', 'info/magistrado', 'infobox judge'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Judicial biography infobox ({{Infobox judge}}) for magistrates, supreme court justices, court tenure, and appointing authority.',
+    exampleSnippet: '{{Infobox judge|title=Magistrate Profile|Court=Supreme Court|Assumed_office=2020|Appointed_by=Head of State|Nationality=Brazilian}}',
+    params: [
+      { key: 'title', label: 'Judge name', placeholder: 'Full name', defaultValue: 'Magistrate', required: true },
+      { key: 'Court', label: 'Court / Bench', placeholder: 'Court name', defaultValue: '—' },
+      { key: 'Assumed_office', label: 'Tenure', placeholder: 'Year – Present', defaultValue: '—' },
+      { key: 'Nationality', label: 'Nationality', placeholder: 'Nationality', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-diplomat',
+    name: 'Infobox diplomat',
+    aliases: ['info/diplomata', 'info/embaixador', 'infobox diplomat'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Foreign service biography infobox ({{Infobox diplomat}}) covering diplomatic post, accreditation, term, and state represented.',
+    exampleSnippet: '{{Infobox diplomat|title=Barão do Rio Branco|Office=Minister of Foreign Affairs|Term=1902–1912|Country=Brazil}}',
+    params: [
+      { key: 'title', label: 'Diplomat name', placeholder: 'Full name', defaultValue: 'Diplomat', required: true },
+      { key: 'Office', label: 'Diplomatic post', placeholder: 'Ambassador / Envoy / Minister', defaultValue: '—' },
+      { key: 'Term', label: 'In office', placeholder: 'Year – Year', defaultValue: '—' },
+      { key: 'Country', label: 'State represented', placeholder: 'Country', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-comics-character',
+    name: 'Infobox comics character',
+    aliases: ['info/personagem hq', 'infobox comics character'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Sequential art character infobox ({{Infobox comics character}}) with publisher, creators, first appearance, and abilities.',
+    exampleSnippet: '{{Infobox comics character|title=Monica|Publisher=Mauricio de Sousa Produções|Creators=Mauricio de Sousa|First_appearance=1963}}',
+    params: [
+      { key: 'title', label: 'Character name', placeholder: 'Character name', defaultValue: 'Comics Character', required: true },
+      { key: 'Publisher', label: 'Publisher', placeholder: 'Studio or publisher', defaultValue: '—' },
+      { key: 'Creators', label: 'Creators', placeholder: 'Writer / Artist', defaultValue: '—' },
+      { key: 'First_appearance', label: 'First appearance', placeholder: 'Issue / Year', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-television-episode',
+    name: 'Infobox television episode',
+    aliases: ['info/episodio', 'infobox television episode'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Broadcast media infobox ({{Infobox television episode}}) covering parent series, season/episode number, director, and air date.',
+    exampleSnippet: '{{Infobox television episode|title=Pilot|Series=Sample Series|Season=1|Episode=1|Directed_by=Director Name|Air_date=2025}}',
+    params: [
+      { key: 'title', label: 'Episode title', placeholder: 'Episode title', defaultValue: 'Television Episode', required: true },
+      { key: 'Series', label: 'Series', placeholder: 'Show title', defaultValue: '—' },
+      { key: 'Season', label: 'Season & Episode', placeholder: 'S01E01', defaultValue: '—' },
+      { key: 'Directed_by', label: 'Director', placeholder: 'Director name', defaultValue: '—' },
+      { key: 'Air_date', label: 'Original air date', placeholder: 'Date', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-video-game-series',
+    name: 'Infobox video game series',
+    aliases: ['info/serie de jogos', 'infobox video game series'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Interactive media franchise infobox ({{Infobox video game series}}) with genre, developer, publisher, and first release.',
+    exampleSnippet: '{{Infobox video game series|title=Chrono|Genre=Role-playing|Developer=Square|First_release=Chrono Trigger (1995)}}',
+    params: [
+      { key: 'title', label: 'Series title', placeholder: 'Game franchise title', defaultValue: 'Video Game Series', required: true },
+      { key: 'Genre', label: 'Genre(s)', placeholder: 'RPG / Platformer / Strategy', defaultValue: '—' },
+      { key: 'Developer', label: 'Developer(s)', placeholder: 'Studio', defaultValue: '—' },
+      { key: 'First_release', label: 'First release', placeholder: 'Title (Year)', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-music-genre',
+    name: 'Infobox music genre',
+    aliases: ['info/genero musical', 'infobox music genre'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Musicology infobox ({{Infobox music genre}}) summarizing stylistic origins, cultural roots, typical instruments, and derivatives.',
+    exampleSnippet: '{{Infobox music genre|title=Bossa nova|Stylistic_origins=Samba, Cool jazz|Cultural_origins=Late 1950s, Rio de Janeiro|Instruments=Classical guitar, piano}}',
+    params: [
+      { key: 'title', label: 'Genre name', placeholder: 'Music genre', defaultValue: 'Music Genre', required: true },
+      { key: 'Stylistic_origins', label: 'Stylistic origins', placeholder: 'Parent genres', defaultValue: '—' },
+      { key: 'Cultural_origins', label: 'Cultural origins', placeholder: 'Decade, Place', defaultValue: '—' },
+      { key: 'Instruments', label: 'Typical instruments', placeholder: 'Instruments', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-motorcycle',
+    name: 'Infobox motorcycle',
+    aliases: ['info/motocicleta', 'infobox motorcycle'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Two-wheeled vehicle infobox ({{Infobox motorcycle}}) covering manufacturer, engine displacement, class, and production years.',
+    exampleSnippet: '{{Infobox motorcycle|title=Honda CB750|Manufacturer=Honda|Production=1969–2003|Class=Standard / Superbike|Engine=736 cc inline-4}}',
+    params: [
+      { key: 'title', label: 'Model name', placeholder: 'Motorcycle model', defaultValue: 'Motorcycle', required: true },
+      { key: 'Manufacturer', label: 'Manufacturer', placeholder: 'Brand', defaultValue: '—' },
+      { key: 'Production', label: 'Production', placeholder: 'Years', defaultValue: '—' },
+      { key: 'Class', label: 'Class', placeholder: 'Sport / Cruiser / Touring', defaultValue: '—' },
+      { key: 'Engine', label: 'Engine', placeholder: 'Displacement & type', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-military-vehicle',
+    name: 'Infobox military vehicle',
+    aliases: ['info/veiculo militar', 'infobox military vehicle'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Defense engineering infobox ({{Infobox military vehicle}}) for armored, reconnaissance, and tactical utility vehicles.',
+    exampleSnippet: '{{Infobox military vehicle|title=EE-9 Cascavel|Origin=Brazil|Manufacturer=Engesa|In_service=1974–present|Type=Armoured car}}',
+    params: [
+      { key: 'title', label: 'Vehicle designation', placeholder: 'Model name', defaultValue: 'Military Vehicle', required: true },
+      { key: 'Origin', label: 'Place of origin', placeholder: 'Country', defaultValue: '—' },
+      { key: 'Manufacturer', label: 'Designer / Manufacturer', placeholder: 'Company', defaultValue: '—' },
+      { key: 'In_service', label: 'In service', placeholder: 'Years', defaultValue: '—' },
+      { key: 'Type', label: 'Type', placeholder: 'Main battle tank / APC / Recon', defaultValue: '—' },
+    ],
+  },
 ];
 
 function normalizeTemplateKey(raw: string): string {
@@ -22015,15 +22550,20 @@ function resolveBuiltinTemplate(
         'item',
         'organization',
         'project',
+        'event',
+        'media',
+        'species',
+        'science',
+        'vehicle',
+        'software',
       ]);
       if (validTypes.has(rawType as InfoboxType)) return rawType as InfoboxType;
       if (
-        rawType === 'projeto' ||
         rawType === 'software' ||
         rawType === 'aplicativo' ||
-        rawType === 'jogo' ||
-        rawType === 'game' ||
-        rawType === 'video game' ||
+        rawType === 'aplicativo movel' ||
+        rawType === 'app' ||
+        rawType === 'mobile app' ||
         rawType === 'site' ||
         rawType === 'website' ||
         rawType === 'sistema' ||
@@ -22031,7 +22571,6 @@ function resolveBuiltinTemplate(
         rawType === 'os' ||
         rawType === 'linguagem' ||
         rawType === 'programming language' ||
-        rawType === 'podcast' ||
         rawType === 'formato arquivo' ||
         rawType === 'file format' ||
         rawType === 'licenca de software' ||
@@ -22041,10 +22580,212 @@ function resolveBuiltinTemplate(
         rawType === 'protocol' ||
         rawType === 'algoritmo' ||
         rawType === 'algorithm' ||
+        rawType === 'banco de dados' ||
+        rawType === 'database' ||
+        rawType === 'navegador' ||
+        rawType === 'web browser' ||
+        rawType === 'modelo ia' ||
+        rawType === 'inteligencia artificial' ||
+        rawType === 'ai model' ||
+        rawType === 'rede social' ||
+        rawType === 'social network' ||
+        rawType === 'servico de streaming' ||
+        rawType === 'streaming service'
+      ) {
+        return 'software';
+      }
+      if (
+        rawType === 'projeto' ||
         rawType === 'fonte tipografica' ||
-        rawType === 'typeface'
+        rawType === 'typeface' ||
+        rawType === 'sistema de escrita' ||
+        rawType === 'writing system'
       ) {
         return 'project';
+      }
+      if (
+        rawType === 'evento' ||
+        rawType === 'acontecimento' ||
+        rawType === 'event' ||
+        rawType === 'campeonato' ||
+        rawType === 'torneio' ||
+        rawType === 'liga' ||
+        rawType === 'football league' ||
+        rawType === 'conflito' ||
+        rawType === 'batalha' ||
+        rawType === 'military conflict' ||
+        rawType === 'eleicao' ||
+        rawType === 'election' ||
+        rawType === 'sismo' ||
+        rawType === 'terremoto' ||
+        rawType === 'earthquake' ||
+        rawType === 'furacao' ||
+        rawType === 'ciclone' ||
+        rawType === 'tropical cyclone' ||
+        rawType === 'hurricane' ||
+        rawType === 'festival' ||
+        rawType === 'feriado' ||
+        rawType === 'holiday' ||
+        rawType === 'pandemia' ||
+        rawType === 'surto' ||
+        rawType === 'pandemic' ||
+        rawType === 'outbreak' ||
+        rawType === 'jogos olimpicos' ||
+        rawType === 'olimpiadas' ||
+        rawType === 'olympic games'
+      ) {
+        return 'event';
+      }
+      if (
+        rawType === 'livro' ||
+        rawType === 'obra' ||
+        rawType === 'book' ||
+        rawType === 'jogo' ||
+        rawType === 'game' ||
+        rawType === 'video game' ||
+        rawType === 'serie de jogos' ||
+        rawType === 'video game series' ||
+        rawType === 'hq' ||
+        rawType === 'manga' ||
+        rawType === 'comics' ||
+        rawType === 'comic' ||
+        rawType === 'quadrinhos' ||
+        rawType === 'comic book title' ||
+        rawType === 'filme' ||
+        rawType === 'serie' ||
+        rawType === 'tv' ||
+        rawType === 'anime' ||
+        rawType === 'film' ||
+        rawType === 'television' ||
+        rawType === 'episodio' ||
+        rawType === 'television episode' ||
+        rawType === 'musica' ||
+        rawType === 'album' ||
+        rawType === 'cancao' ||
+        rawType === 'single' ||
+        rawType === 'song' ||
+        rawType === 'podcast' ||
+        rawType === 'peca teatral' ||
+        rawType === 'play' ||
+        rawType === 'musical' ||
+        rawType === 'obra musical' ||
+        rawType === 'musical composition' ||
+        rawType === 'opera' ||
+        rawType === 'genero musical' ||
+        rawType === 'music genre' ||
+        rawType === 'obra de arte' ||
+        rawType === 'pintura' ||
+        rawType === 'artwork'
+      ) {
+        return 'media';
+      }
+      if (
+        rawType === 'taxonomia' ||
+        rawType === 'especie' ||
+        rawType === 'fungo' ||
+        rawType === 'fungus' ||
+        rawType === 'bacteria' ||
+        rawType === 'virus' ||
+        rawType === 'dinossauro' ||
+        rawType === 'dinosaur' ||
+        rawType === 'fossil' ||
+        rawType === 'mamifero' ||
+        rawType === 'mammal' ||
+        rawType === 'ave' ||
+        rawType === 'bird' ||
+        rawType === 'planta' ||
+        rawType === 'flora' ||
+        rawType === 'plant' ||
+        rawType === 'gene' ||
+        rawType === 'proteina' ||
+        rawType === 'protein' ||
+        rawType === 'enzima' ||
+        rawType === 'enzyme' ||
+        rawType === 'anatomia' ||
+        rawType === 'anatomy'
+      ) {
+        return 'species';
+      }
+      if (
+        rawType === 'quimica' ||
+        rawType === 'composto quimico' ||
+        rawType === 'chemical compound' ||
+        rawType === 'element' ||
+        rawType === 'elemento' ||
+        rawType === 'astro' ||
+        rawType === 'planeta' ||
+        rawType === 'planet' ||
+        rawType === 'exoplaneta' ||
+        rawType === 'exoplanet' ||
+        rawType === 'asteroide' ||
+        rawType === 'asteroid' ||
+        rawType === 'minor planet' ||
+        rawType === 'satelite natural' ||
+        rawType === 'lua' ||
+        rawType === 'natural satellite' ||
+        rawType === 'moon' ||
+        rawType === 'galaxia' ||
+        rawType === 'estrela' ||
+        rawType === 'galaxy' ||
+        rawType === 'star' ||
+        rawType === 'constelacao' ||
+        rawType === 'constellation' ||
+        rawType === 'nebulosa' ||
+        rawType === 'nebula' ||
+        rawType === 'cometa' ||
+        rawType === 'comet' ||
+        rawType === 'cratera' ||
+        rawType === 'crater' ||
+        rawType === 'mar lunar' ||
+        rawType === 'lunar mare' ||
+        rawType === 'doenca' ||
+        rawType === 'medical condition' ||
+        rawType === 'farmaco' ||
+        rawType === 'medicamento' ||
+        rawType === 'drug' ||
+        rawType === 'vacina' ||
+        rawType === 'vaccine' ||
+        rawType === 'mineral' ||
+        rawType === 'nuvem' ||
+        rawType === 'cloud type' ||
+        rawType === 'particula' ||
+        rawType === 'particle' ||
+        rawType === 'teorema' ||
+        rawType === 'theorem' ||
+        rawType === 'grandeza fisica' ||
+        rawType === 'physical quantity'
+      ) {
+        return 'science';
+      }
+      if (
+        rawType === 'veiculo' ||
+        rawType === 'automovel' ||
+        rawType === 'aviao' ||
+        rawType === 'automobile' ||
+        rawType === 'motocicleta' ||
+        rawType === 'motorcycle' ||
+        rawType === 'veiculo militar' ||
+        rawType === 'military vehicle' ||
+        rawType === 'missao espacial' ||
+        rawType === 'espaconave' ||
+        rawType === 'spacecraft' ||
+        rawType === 'aeronave' ||
+        rawType === 'aircraft' ||
+        rawType === 'navio' ||
+        rawType === 'embarcacao' ||
+        rawType === 'ship' ||
+        rawType === 'foguete' ||
+        rawType === 'rocket' ||
+        rawType === 'locomotiva' ||
+        rawType === 'locomotive' ||
+        rawType === 'estacao espacial' ||
+        rawType === 'space station' ||
+        rawType === 'telescopio espacial' ||
+        rawType === 'space telescope' ||
+        rawType === 'satelite' ||
+        rawType === 'artificial satellite'
+      ) {
+        return 'vehicle';
       }
       if (
         rawType === 'organizacao' ||
@@ -22070,6 +22811,8 @@ function resolveBuiltinTemplate(
         rawType === 'journal' ||
         rawType === 'revista impressa' ||
         rawType === 'magazine' ||
+        rawType === 'editora' ||
+        rawType === 'publisher' ||
         rawType === 'marca' ||
         rawType === 'brand' ||
         rawType === 'companhia aerea' ||
@@ -22080,8 +22823,6 @@ function resolveBuiltinTemplate(
         rawType === 'television channel' ||
         rawType === 'religiao' ||
         rawType === 'religion' ||
-        rawType === 'eleicao' ||
-        rawType === 'election' ||
         rawType === 'caso judicial' ||
         rawType === 'court case' ||
         rawType === 'tratado' ||
@@ -22090,13 +22831,32 @@ function resolveBuiltinTemplate(
         rawType === 'legislacao' ||
         rawType === 'estatuto' ||
         rawType === 'legislation' ||
-        rawType === 'feriado' ||
-        rawType === 'holiday'
+        rawType === 'constituicao' ||
+        rawType === 'constitution' ||
+        rawType === 'agencia governamental' ||
+        rawType === 'ministerio' ||
+        rawType === 'government agency' ||
+        rawType === 'sindicato' ||
+        rawType === 'trade union' ||
+        rawType === 'cervejaria' ||
+        rawType === 'brewery' ||
+        rawType === 'unidade militar' ||
+        rawType === 'military unit' ||
+        rawType === 'partido politico' ||
+        rawType === 'political party' ||
+        rawType === 'gravadora' ||
+        rawType === 'record label' ||
+        rawType === 'restaurante' ||
+        rawType === 'restaurant' ||
+        rawType === 'vinicola' ||
+        rawType === 'winery'
       ) {
         return 'organization';
       }
       if (
         rawType === 'personagem' ||
+        rawType === 'personagem hq' ||
+        rawType === 'comics character' ||
         rawType === 'biografia' ||
         rawType === 'pessoa' ||
         rawType === 'person' ||
@@ -22118,6 +22878,12 @@ function resolveBuiltinTemplate(
         rawType === 'football biography' ||
         rawType === 'politico' ||
         rawType === 'officeholder' ||
+        rawType === 'juiz' ||
+        rawType === 'magistrado' ||
+        rawType === 'judge' ||
+        rawType === 'diplomata' ||
+        rawType === 'embaixador' ||
+        rawType === 'diplomat' ||
         rawType === 'cientista' ||
         rawType === 'scientist' ||
         rawType === 'monarca' ||
@@ -22160,26 +22926,26 @@ function resolveBuiltinTemplate(
         rawType === 'state' ||
         rawType === 'rio' ||
         rawType === 'lago' ||
+        rawType === 'lake' ||
         rawType === 'river' ||
         rawType === 'montanha' ||
         rawType === 'vulcao' ||
+        rawType === 'volcano' ||
         rawType === 'mountain' ||
         rawType === 'rodovia' ||
         rawType === 'estrada' ||
         rawType === 'road' ||
         rawType === 'museu' ||
         rawType === 'biblioteca' ||
+        rawType === 'library' ||
         rawType === 'museum' ||
         rawType === 'parque' ||
         rawType === 'reserva' ||
         rawType === 'protected area' ||
-        rawType === 'evento' ||
-        rawType === 'acontecimento' ||
-        rawType === 'event' ||
-        rawType === 'campeonato' ||
-        rawType === 'torneio' ||
-        rawType === 'liga' ||
-        rawType === 'football league' ||
+        rawType === 'floresta' ||
+        rawType === 'bioma' ||
+        rawType === 'forest' ||
+        rawType === 'biome' ||
         rawType === 'edificio' ||
         rawType === 'construcao' ||
         rawType === 'building' ||
@@ -22187,9 +22953,6 @@ function resolveBuiltinTemplate(
         rawType === 'estacao' ||
         rawType === 'airport' ||
         rawType === 'station' ||
-        rawType === 'conflito' ||
-        rawType === 'batalha' ||
-        rawType === 'military conflict' ||
         rawType === 'ponte' ||
         rawType === 'ilha' ||
         rawType === 'bridge' ||
@@ -22198,38 +22961,27 @@ function resolveBuiltinTemplate(
         rawType === 'arena' ||
         rawType === 'stadium' ||
         rawType === 'venue' ||
+        rawType === 'autodromo' ||
+        rawType === 'motorsport venue' ||
+        rawType === 'circuit' ||
         rawType === 'ferrovia' ||
         rawType === 'metro' ||
         rawType === 'rail line' ||
-        rawType === 'sismo' ||
-        rawType === 'terremoto' ||
-        rawType === 'earthquake' ||
-        rawType === 'furacao' ||
-        rawType === 'ciclone' ||
-        rawType === 'tropical cyclone' ||
-        rawType === 'hurricane' ||
         rawType === 'telescopio' ||
         rawType === 'observatorio' ||
         rawType === 'telescope' ||
         rawType === 'observatory' ||
-        rawType === 'festival' ||
-        rawType === 'constelacao' ||
-        rawType === 'constellation' ||
         rawType === 'sitio arqueologico' ||
         rawType === 'ancient site' ||
         rawType === 'barragem' ||
         rawType === 'usina' ||
         rawType === 'dam' ||
-        rawType === 'nebulosa' ||
-        rawType === 'nebula' ||
         rawType === 'farol' ||
         rawType === 'lighthouse' ||
         rawType === 'cachoeira' ||
         rawType === 'waterfall' ||
         rawType === 'caverna' ||
         rawType === 'cave' ||
-        rawType === 'cometa' ||
-        rawType === 'comet' ||
         rawType === 'zoologico' ||
         rawType === 'zoo' ||
         rawType === 'geleira' ||
@@ -22244,8 +22996,6 @@ function resolveBuiltinTemplate(
         rawType === 'castle' ||
         rawType === 'templo' ||
         rawType === 'religious building' ||
-        rawType === 'cratera' ||
-        rawType === 'crater' ||
         rawType === 'teatro' ||
         rawType === 'theater' ||
         rawType === 'theatre' ||
@@ -22281,8 +23031,6 @@ function resolveBuiltinTemplate(
         rawType === 'botanical garden' ||
         rawType === 'sistema metro' ||
         rawType === 'rapid transit' ||
-        rawType === 'mar lunar' ||
-        rawType === 'lunar mare' ||
         rawType === 'lagoa' ||
         rawType === 'lagoon' ||
         rawType === 'canion' ||
@@ -22304,43 +23052,7 @@ function resolveBuiltinTemplate(
         return 'location';
       }
       if (
-        rawType === 'cervejaria' ||
-        rawType === 'brewery' ||
-        rawType === 'unidade militar' ||
-        rawType === 'military unit' ||
-        rawType === 'partido politico' ||
-        rawType === 'political party' ||
-        rawType === 'gravadora' ||
-        rawType === 'record label'
-      ) {
-        return 'organization';
-      }
-      if (
-        rawType === 'livro' ||
-        rawType === 'obra' ||
-        rawType === 'book' ||
-        rawType === 'hq' ||
-        rawType === 'manga' ||
-        rawType === 'comics' ||
-        rawType === 'comic' ||
-        rawType === 'quadrinhos' ||
-        rawType === 'comic book title' ||
-        rawType === 'filme' ||
-        rawType === 'serie' ||
-        rawType === 'tv' ||
-        rawType === 'anime' ||
-        rawType === 'film' ||
-        rawType === 'television' ||
-        rawType === 'musica' ||
-        rawType === 'album' ||
-        rawType === 'cancao' ||
-        rawType === 'single' ||
-        rawType === 'song' ||
         rawType === 'objeto' ||
-        rawType === 'veiculo' ||
-        rawType === 'automovel' ||
-        rawType === 'aviao' ||
-        rawType === 'automobile' ||
         rawType === 'arma' ||
         rawType === 'equipamento' ||
         rawType === 'weapon' ||
@@ -22354,93 +23066,20 @@ function resolveBuiltinTemplate(
         rawType === 'prato' ||
         rawType === 'bebida' ||
         rawType === 'food' ||
-        rawType === 'taxonomia' ||
-        rawType === 'especie' ||
-        rawType === 'quimica' ||
-        rawType === 'element' ||
-        rawType === 'elemento' ||
-        rawType === 'astro' ||
-        rawType === 'planeta' ||
-        rawType === 'planet' ||
-        rawType === 'doenca' ||
-        rawType === 'medical condition' ||
         rawType === 'premio' ||
         rawType === 'award' ||
         rawType === 'idioma' ||
         rawType === 'language' ||
-        rawType === 'obra de arte' ||
-        rawType === 'pintura' ||
-        rawType === 'artwork' ||
-        rawType === 'missao espacial' ||
-        rawType === 'espaconave' ||
-        rawType === 'spacecraft' ||
-        rawType === 'aeronave' ||
-        rawType === 'aircraft' ||
-        rawType === 'navio' ||
-        rawType === 'embarcacao' ||
-        rawType === 'ship' ||
-        rawType === 'farmaco' ||
-        rawType === 'medicamento' ||
-        rawType === 'drug' ||
-        rawType === 'mineral' ||
-        rawType === 'peca teatral' ||
-        rawType === 'play' ||
-        rawType === 'musical' ||
-        rawType === 'gene' ||
-        rawType === 'proteina' ||
-        rawType === 'protein' ||
-        rawType === 'galaxia' ||
-        rawType === 'estrela' ||
-        rawType === 'galaxy' ||
-        rawType === 'star' ||
-        rawType === 'foguete' ||
-        rawType === 'rocket' ||
         rawType === 'instrumento musical' ||
         rawType === 'instrument' ||
         rawType === 'arte marcial' ||
         rawType === 'martial art' ||
-        rawType === 'anatomia' ||
-        rawType === 'anatomy' ||
         rawType === 'jogo de tabuleiro' ||
         rawType === 'board game' ||
-        rawType === 'nuvem' ||
-        rawType === 'cloud type' ||
-        rawType === 'particula' ||
-        rawType === 'particle' ||
         rawType === 'economia' ||
         rawType === 'economy' ||
-        rawType === 'locomotiva' ||
-        rawType === 'locomotive' ||
-        rawType === 'obra musical' ||
-        rawType === 'musical composition' ||
-        rawType === 'opera' ||
-        rawType === 'sistema de escrita' ||
-        rawType === 'writing system' ||
-        rawType === 'restaurante' ||
-        rawType === 'restaurant' ||
-        rawType === 'vinicola' ||
-        rawType === 'winery' ||
         rawType === 'cultura arqueologica' ||
         rawType === 'archaeological culture' ||
-        rawType === 'vacina' ||
-        rawType === 'vaccine' ||
-        rawType === 'estacao espacial' ||
-        rawType === 'space station' ||
-        rawType === 'telescopio espacial' ||
-        rawType === 'space telescope' ||
-        rawType === 'exoplaneta' ||
-        rawType === 'exoplanet' ||
-        rawType === 'asteroide' ||
-        rawType === 'asteroid' ||
-        rawType === 'minor planet' ||
-        rawType === 'satelite' ||
-        rawType === 'artificial satellite' ||
-        rawType === 'fungo' ||
-        rawType === 'fungus' ||
-        rawType === 'bacteria' ||
-        rawType === 'virus' ||
-        rawType === 'enzima' ||
-        rawType === 'enzyme' ||
         rawType === 'reator nuclear' ||
         rawType === 'nuclear reactor' ||
         rawType === 'sintetizador' ||

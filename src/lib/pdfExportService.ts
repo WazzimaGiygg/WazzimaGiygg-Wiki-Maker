@@ -94,6 +94,12 @@ const LIGHT_THEME: PdfThemePalette = {
     item: { bg: [255, 251, 235], border: [253, 230, 138], label: [146, 64, 14] },
     organization: { bg: [255, 241, 242], border: [254, 205, 211], label: [159, 18, 57] },
     project: { bg: [238, 242, 255], border: [199, 210, 254], label: [55, 48, 163] },
+    event: { bg: [255, 247, 237], border: [254, 215, 170], label: [154, 52, 18] },
+    media: { bg: [250, 245, 255], border: [233, 213, 255], label: [107, 33, 168] },
+    species: { bg: [247, 254, 231], border: [217, 249, 157], label: [63, 98, 18] },
+    science: { bg: [240, 253, 250], border: [153, 246, 228], label: [17, 94, 89] },
+    vehicle: { bg: [236, 254, 255], border: [165, 243, 252], label: [21, 94, 117] },
+    software: { bg: [245, 243, 255], border: [221, 214, 254], label: [91, 33, 182] },
   },
 };
 
@@ -120,6 +126,12 @@ const DARK_THEME: PdfThemePalette = {
     item: { bg: [69, 26, 3], border: [120, 53, 15], label: [252, 211, 77] },
     organization: { bg: [76, 5, 25], border: [136, 19, 55], label: [253, 164, 175] },
     project: { bg: [30, 27, 75], border: [49, 46, 129], label: [165, 180, 252] },
+    event: { bg: [67, 20, 7], border: [124, 45, 18], label: [253, 186, 116] },
+    media: { bg: [59, 7, 100], border: [107, 33, 168], label: [216, 180, 254] },
+    species: { bg: [26, 46, 5], border: [63, 98, 18], label: [190, 242, 100] },
+    science: { bg: [4, 47, 46], border: [17, 94, 89], label: [94, 234, 212] },
+    vehicle: { bg: [8, 51, 68], border: [21, 94, 117], label: [103, 232, 249] },
+    software: { bg: [46, 16, 101], border: [91, 33, 182], label: [196, 181, 253] },
   },
 };
 
@@ -131,6 +143,12 @@ const INFOBOX_LABELS: Record<InfoboxType, string> = {
   item: 'ITEM / ARTIFACT',
   organization: 'ORGANIZATION',
   project: 'PROJECT / SYSTEM',
+  event: 'EVENT / HISTORY',
+  media: 'MEDIA / WORK',
+  species: 'SPECIES / BIOLOGY',
+  science: 'SCIENCE / MEDICINE',
+  vehicle: 'VEHICLE / CRAFT',
+  software: 'SOFTWARE / DIGITAL',
 };
 
 const PAGE_WIDTH = 595.28; // A4 pt

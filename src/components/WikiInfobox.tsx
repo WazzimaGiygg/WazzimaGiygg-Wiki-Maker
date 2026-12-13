@@ -5,13 +5,19 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import {
   Building2,
+  Calendar,
+  Cpu,
   ExternalLink,
   FilePlus2,
+  Film,
+  FlaskConical,
   ImageOff,
   Info,
   Layers,
+  Leaf,
   MapPin,
   Package,
+  Rocket,
   User,
   UserCheck,
 } from 'lucide-react';
@@ -19,6 +25,7 @@ import {
   type InfoboxBlock,
   type InfoboxType,
   preprocessWikiLinks,
+  sanitizeSafeImageSrc,
 } from '../lib/markdownUtils';
 import {
   applyExternalLinkPrefix,
@@ -93,16 +100,52 @@ const TYPE_STYLES: Record<
     labelClass: 'text-indigo-800 dark:text-indigo-300',
     icon: Layers,
   },
+  event: {
+    label: 'Event / History',
+    headerClass:
+      'bg-orange-50 dark:bg-orange-950/45 border-b border-orange-200/80 dark:border-orange-900/70',
+    labelClass: 'text-orange-800 dark:text-orange-300',
+    icon: Calendar,
+  },
+  media: {
+    label: 'Media / Work',
+    headerClass:
+      'bg-purple-50 dark:bg-purple-950/45 border-b border-purple-200/80 dark:border-purple-900/70',
+    labelClass: 'text-purple-800 dark:text-purple-300',
+    icon: Film,
+  },
+  species: {
+    label: 'Species / Biology',
+    headerClass:
+      'bg-lime-50 dark:bg-lime-950/40 border-b border-lime-200/80 dark:border-lime-900/70',
+    labelClass: 'text-lime-800 dark:text-lime-300',
+    icon: Leaf,
+  },
+  science: {
+    label: 'Science / Medicine',
+    headerClass:
+      'bg-teal-50 dark:bg-teal-950/45 border-b border-teal-200/80 dark:border-teal-900/70',
+    labelClass: 'text-teal-800 dark:text-teal-300',
+    icon: FlaskConical,
+  },
+  vehicle: {
+    label: 'Vehicle / Craft',
+    headerClass:
+      'bg-cyan-50 dark:bg-cyan-950/45 border-b border-cyan-200/80 dark:border-cyan-900/70',
+    labelClass: 'text-cyan-800 dark:text-cyan-300',
+    icon: Rocket,
+  },
+  software: {
+    label: 'Software / Digital',
+    headerClass:
+      'bg-violet-50 dark:bg-violet-950/45 border-b border-violet-200/80 dark:border-violet-900/70',
+    labelClass: 'text-violet-800 dark:text-violet-300',
+    icon: Cpu,
+  },
 };
 
-function isSafeImageUrl(url?: string): boolean {
-  if (!url) return false;
-  const trimmed = url.trim();
-  return (
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('/assets/')
-  );
+function getSafeImageUrl(url?: string): string | null {
+  return sanitizeSafeImageSrc(url);
 }
 
 export const WikiInfobox: React.FC<WikiInfoboxProps> = ({
@@ -131,7 +174,8 @@ export const WikiInfobox: React.FC<WikiInfoboxProps> = ({
     ? 'w-full md:w-80 md:float-left md:mr-6 md:mb-4 my-4'
     : 'w-full md:w-80 md:float-right md:ml-6 md:mb-4 my-4';
 
-  const hasValidImage = isSafeImageUrl(infobox.image);
+  const safeImageUrl = getSafeImageUrl(infobox.image);
+  const hasValidImage = Boolean(safeImageUrl);
 
   return (
     <aside
@@ -157,11 +201,11 @@ export const WikiInfobox: React.FC<WikiInfoboxProps> = ({
       </div>
 
       {/* Optional Media */}
-      {hasValidImage && (
+      {hasValidImage && safeImageUrl && (
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0d131f]">
           {!imageFailed ? (
             <img
-              src={infobox.image}
+              src={safeImageUrl}
               alt={infobox.imageCaption || infobox.title}
               referrerPolicy="no-referrer"
               onError={() => setImageFailed(true)}

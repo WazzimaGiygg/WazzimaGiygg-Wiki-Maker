@@ -22,7 +22,9 @@ const PORT = Number(process.env.PORT || 3000);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
 const FRAME_ANCESTORS_CSP =
-  "frame-ancestors 'self' https://aistudio.google.com https://*.aistudio.google.com https://ai.studio https://*.ai.studio https://makersuite.google.com";
+  "base-uri 'self'; object-src 'none'; frame-ancestors 'self' https://aistudio.google.com https://*.aistudio.google.com https://ai.studio https://*.ai.studio https://makersuite.google.com";
+const PERMISSIONS_POLICY =
+  'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()';
 
 const BLOCKED_CHATBOT_HTML = `<!doctype html>
 <html lang="en">
@@ -147,12 +149,85 @@ const BLOCKED_WAYBACK_HTML = `<!doctype html>
   </body>
 </html>`;
 
-function setBaselineSecurityHeaders(res: Response): void {
+function setBaselineSecurityHeaders(req: Request, res: Response): void {
   res.setHeader('Content-Security-Policy', FRAME_ANCESTORS_CSP);
+  res.setHeader('Permissions-Policy', PERMISSIONS_POLICY);
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('Origin-Agent-Cluster', '?1');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Robots-Tag', 'noarchive, noai, noimageai');
+
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  if (IS_PRODUCTION || req.secure || forwardedProto === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
 }
+
+interface RateLimitBucket {
+  timestamps: number[];
+}
+
+function createApiRateLimiter(options: {
+  windowMs: number;
+  maxRequests: number;
+  keyPrefix: string;
+}) {
+  const buckets = new Map<string, RateLimitBucket>();
+  const MAX_TRACKED_KEYS = 2000;
+
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const now = Date.now();
+    const cutoff = now - options.windowMs;
+    const clientIp = (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 128);
+    const key = `${options.keyPrefix}:${clientIp}`;
+
+    if (buckets.size > MAX_TRACKED_KEYS) {
+      for (const [entryKey, bucket] of buckets) {
+        bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff);
+        if (bucket.timestamps.length === 0) {
+          buckets.delete(entryKey);
+        }
+      }
+      if (buckets.size > MAX_TRACKED_KEYS) {
+        const oldestKey = buckets.keys().next().value;
+        if (oldestKey) buckets.delete(oldestKey);
+      }
+    }
+
+    const existing = buckets.get(key) ?? { timestamps: [] };
+    existing.timestamps = existing.timestamps.filter((ts) => ts > cutoff);
+
+    if (existing.timestamps.length >= options.maxRequests) {
+      const oldestActive = existing.timestamps[0] ?? now;
+      const retryAfterSec = Math.max(1, Math.ceil((oldestActive + options.windowMs - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({
+        error: 'Too many requests from this client. Please wait before retrying.',
+        code: 'RATE_LIMIT_EXCEEDED',
+        retryAfterSeconds: retryAfterSec,
+      });
+      return;
+    }
+
+    existing.timestamps.push(now);
+    buckets.set(key, existing);
+    next();
+  };
+}
+
+const popularArticlesRateLimiter = createApiRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 30,
+  keyPrefix: 'popular-articles',
+});
+
+const importArticleRateLimiter = createApiRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 12,
+  keyPrefix: 'import-article',
+});
 
 function waybackProtectionMiddleware(req: Request, res: Response, next: NextFunction): void {
   // Always allow health checks and explicit crawler policy files (robots.txt disallows ia_archiver)
@@ -243,8 +318,8 @@ async function startServer(): Promise<void> {
   app.disable('x-powered-by');
   app.set('trust proxy', true);
 
-  app.use((_req, res, next) => {
-    setBaselineSecurityHeaders(res);
+  app.use((req, res, next) => {
+    setBaselineSecurityHeaders(req, res);
     next();
   });
 
@@ -262,7 +337,7 @@ async function startServer(): Promise<void> {
 
   app.use('/api', express.json({ limit: '32kb' }));
 
-  app.get('/api/popular-english-articles', async (req, res) => {
+  app.get('/api/popular-english-articles', popularArticlesRateLimiter, async (req, res) => {
     try {
       await verifyBureaucratBearerToken(req.headers.authorization);
       const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
@@ -295,10 +370,17 @@ async function startServer(): Promise<void> {
     }
   });
 
-  app.post('/api/import-article', async (req, res) => {
+  app.post('/api/import-article', importArticleRateLimiter, async (req, res) => {
     try {
       const bureaucrat = await verifyBureaucratBearerToken(req.headers.authorization);
-      const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+      if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+        res.status(400).json({
+          error: 'A JSON object payload is required.',
+          code: 'INVALID_BODY',
+        });
+        return;
+      }
+      const rawUrl = typeof req.body.url === 'string' ? req.body.url.trim() : '';
       if (!rawUrl) {
         res.status(400).json({
           error: 'Article URL is required.',

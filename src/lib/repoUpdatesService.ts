@@ -76,6 +76,64 @@ export interface RepoUpdatesSnapshot {
   rateLimitRemaining: number | null;
 }
 
+export interface SystemUpdateRecord {
+  order: number;
+  id: string;
+  projectTab: string;
+  projectCode: string;
+  description: string;
+  category: 'Sistema';
+  status: 'Publicado';
+  registeredAtLabel: string;
+  registeredAtIso: string;
+  highlights: string[];
+}
+
+export const SYSTEM_UPDATES_REPORT_META = {
+  title: 'Central de Updates — Relatório de Atualizações',
+  period: 'Dia 12/12/2026',
+  projectLabel: 'WikiMaker (WMK)',
+  generatedAtLabel: '13/12/2026, 11:29',
+  totalRecords: 2,
+  totalProjects: 1,
+  categoryDistribution: 'Sistema: 2',
+} as const;
+
+export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
+  {
+    order: 1,
+    id: 'WMK.C.C.2148.7EA',
+    projectTab: 'WikiMaker',
+    projectCode: 'WMK',
+    description: 'Implementação de mais infobox ainda não cadastrados',
+    category: 'Sistema',
+    status: 'Publicado',
+    registeredAtLabel: '12/12/2026, 21:53',
+    registeredAtIso: '2026-12-12T21:53:00-03:00',
+    highlights: [
+      'Novos tipos visuais e presets no Construtor de Infobox: event, media, species, science, vehicle e software (com suporte em renderização, modal e exportação PDF).',
+      'Cadastro de 34 novos infoboxes enciclopédicos na engine de predefinições (Batch 21), incluindo bancos de dados, navegadores, modelos de IA, redes sociais, apps móveis, serviços de streaming, dinossauros, fósseis, mamíferos, aves, plantas, satélites naturais, compostos químicos, teoremas, grandezas físicas, pandemias, Jogos Olímpicos, autódromos, florestas, vulcões, lagos, bibliotecas, agências governamentais, sindicatos, editoras, constituições, juízes, diplomatas, personagens de HQ, episódios de TV, séries de jogos, gêneros musicais, motocicletas e veículos militares.',
+      'Mapeamento semântico completo de aliases em português e inglês na resolução automática de tokens de infobox.',
+    ],
+  },
+  {
+    order: 2,
+    id: 'WMK.C.C.2144.7EA',
+    projectTab: 'WikiMaker',
+    projectCode: 'WMK',
+    description: 'Amadurecimento na segurança da Wiki',
+    category: 'Sistema',
+    status: 'Publicado',
+    registeredAtLabel: '12/12/2026, 21:50',
+    registeredAtIso: '2026-12-12T21:50:00-03:00',
+    highlights: [
+      'Sanitização estrita de URLs e imagens em Markdown, infoboxes, blocos de predefinição e referências bibliográficas via allowlist de protocolos seguros e bloqueio de payloads SVG/script.',
+      'Fortalecimento dos cabeçalhos HTTP no servidor (CSP com base-uri/object-src, Permissions-Policy, Cross-Origin-Opener-Policy, Origin-Agent-Cluster, X-Permitted-Cross-Domain-Policies e HSTS).',
+      'Limitação de taxa por IP (HTTP 429) e validação de corpo JSON nas rotas administrativas /api/popular-english-articles e /api/import-article, além de pré-validação estrutural de JWT antes da consulta ao Identity Toolkit.',
+    ],
+  },
+];
+
 interface GitHubRepoApiResponse {
   full_name: string;
   description: string | null;
