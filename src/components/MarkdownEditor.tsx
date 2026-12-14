@@ -304,9 +304,11 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   );
   const hasForbiddenCategoryCodeTag = categoryCodeTagsInCategoryPage.length > 0;
 
+  const [directoryRefreshTick, setDirectoryRefreshTick] = React.useState(0);
+
   const mentionDirectory = React.useMemo(
     () => buildUserMentionDirectory(wikiPages ?? [], blockedUids),
-    [wikiPages, blockedUids]
+    [wikiPages, blockedUids, directoryRefreshTick]
   );
 
   const blockedUserPageInfo = React.useMemo(
@@ -832,6 +834,30 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       const cursorStart = start + before.length;
       const cursorEnd = cursorStart + selected.length;
       el.setSelectionRange(cursorStart, cursorEnd);
+    });
+  };
+
+  const insertUserMentionTrigger = () => {
+    const el = textareaRef.current;
+    const currentVal = contentRef.current;
+    if (!el) {
+      const prefix = currentVal && !/\s$/.test(currentVal) ? ' @' : '@';
+      commitContentChange(`${currentVal}${prefix}`, true);
+      return;
+    }
+
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = currentVal.slice(start, end);
+    const needsLeadingSpace = start > 0 && !/[\s(>\[,;:—–-]/.test(currentVal[start - 1]);
+    const inserted = `${needsLeadingSpace ? ' @' : '@'}${selected}`;
+    const next = currentVal.slice(0, start) + inserted + currentVal.slice(end);
+    const nextCaret = start + inserted.length;
+    commitContentChange(next, true);
+
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(nextCaret, nextCaret);
     });
   };
 
@@ -2243,11 +2269,11 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                 </button>
                 <button
                   type="button"
-                  title="Citar colaborador usando caractere especial @"
+                  title="Citar colaborador usando caractere especial @ (busca ID automaticamente)"
                   onMouseDown={(e) => {
                     if (targetIsFormatted) e.preventDefault();
                   }}
-                  onClick={() => insertSnippet('@', '', 'usuario')}
+                  onClick={insertUserMentionTrigger}
                   className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   <AtSign className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
@@ -2561,6 +2587,9 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                   text={content}
                   textareaRef={textareaRef}
                   directory={mentionDirectory}
+                  isSignedIn={Boolean(currentUser)}
+                  blockedUids={blockedUids}
+                  onDirectoryExpanded={() => setDirectoryRefreshTick((n) => n + 1)}
                   onApplyText={(nextText) => commitContentChange(nextText, true)}
                 />
               </div>
@@ -2724,6 +2753,9 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                     text={content}
                     textareaRef={textareaRef}
                     directory={mentionDirectory}
+                    isSignedIn={Boolean(currentUser)}
+                    blockedUids={blockedUids}
+                    onDirectoryExpanded={() => setDirectoryRefreshTick((n) => n + 1)}
                     onApplyText={(nextText) => commitContentChange(nextText, true)}
                   />
                 </div>

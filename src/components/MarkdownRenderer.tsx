@@ -367,8 +367,8 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                           onClick={() => onNavigateSlug(targetSlug)}
                           title={
                             isBlockedMention
-                              ? `Usuário bloqueado (${entry?.displayName ?? decodedToken}) — evite citações que possam gerar discussão sem resposta`
-                              : `Abrir página pessoal :${targetSlug}`
+                              ? `Usuário bloqueado (${entry?.displayName ?? decodedToken}${entry?.uid ? ` · ID: ${entry.uid}` : ''}) — evite citações que possam gerar discussão sem resposta`
+                              : `Abrir página pessoal :${targetSlug}${entry?.uid ? ` · ID: ${entry.uid}` : ''}`
                           }
                           className={`inline-flex items-baseline gap-1 px-1.5 py-0.5 mx-0.5 rounded-md border font-medium transition-colors cursor-pointer ${
                             isBlockedMention

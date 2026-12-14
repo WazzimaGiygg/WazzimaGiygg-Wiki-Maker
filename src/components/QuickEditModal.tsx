@@ -141,9 +141,11 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
   );
   const hasForbiddenCategoryCodeTag = categoryCodeTagsInCategoryPage.length > 0;
 
+  const [directoryRefreshTick, setDirectoryRefreshTick] = React.useState(0);
+
   const mentionDirectory = React.useMemo(
     () => buildUserMentionDirectory(wikiPages, blockedUids),
-    [wikiPages, blockedUids]
+    [wikiPages, blockedUids, directoryRefreshTick]
   );
 
   const blockedUserPageInfo = React.useMemo(
@@ -192,6 +194,26 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
       el.focus();
       const cursorStart = start + before.length;
       el.setSelectionRange(cursorStart, cursorStart + selected.length);
+    });
+  };
+
+  const insertUserMentionTrigger = () => {
+    const el = textareaRef.current;
+    if (!el) {
+      setContent((prev) => `${prev}${prev && !/\s$/.test(prev) ? ' @' : '@'}`);
+      return;
+    }
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = content.slice(start, end);
+    const needsLeadingSpace = start > 0 && !/[\s(>\[,;:—–-]/.test(content[start - 1]);
+    const inserted = `${needsLeadingSpace ? ' @' : '@'}${selected}`;
+    const next = content.slice(0, start) + inserted + content.slice(end);
+    const nextCaret = start + inserted.length;
+    setContent(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(nextCaret, nextCaret);
     });
   };
 
@@ -544,8 +566,8 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => insertSnippet('@', '', 'usuario')}
-                title="Citar colaborador usando @"
+                onClick={insertUserMentionTrigger}
+                title="Citar colaborador usando @ (busca ID automaticamente)"
                 className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <AtSign className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
@@ -595,6 +617,9 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                   text={content}
                   textareaRef={textareaRef}
                   directory={mentionDirectory}
+                  isSignedIn={Boolean(currentUser)}
+                  blockedUids={blockedUids}
+                  onDirectoryExpanded={() => setDirectoryRefreshTick((n) => n + 1)}
                   onApplyText={(nextText) => setContent(nextText)}
                 />
               </div>

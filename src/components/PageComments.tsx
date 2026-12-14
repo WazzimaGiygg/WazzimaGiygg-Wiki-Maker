@@ -59,8 +59,8 @@ function renderCommentBodyWithMentions(
         }}
         title={
           mention.isBlocked
-            ? `Usuário bloqueado (${displayLabel}) — evite citar usuários que não podem responder`
-            : `Abrir página pessoal :${targetSlug}`
+            ? `Usuário bloqueado (${displayLabel}${mention.entry?.uid ? ` · ID: ${mention.entry.uid}` : ''}) — evite citar usuários que não podem responder`
+            : `Abrir página pessoal :${targetSlug}${mention.entry?.uid ? ` · ID: ${mention.entry.uid}` : ''}`
         }
         className={`inline-flex items-baseline gap-1 px-1.5 py-0.5 mx-0.5 rounded-md border text-xs font-medium transition-colors cursor-pointer ${
           mention.isBlocked
@@ -102,9 +102,11 @@ export const PageComments: React.FC<PageCommentsProps> = ({
   const [error, setError] = React.useState<string | null>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
 
+  const [directoryRefreshTick, setDirectoryRefreshTick] = React.useState(0);
+
   const mentionDirectory = React.useMemo(
     () => buildUserMentionDirectory(wikiPages, blockedUids),
-    [wikiPages, blockedUids]
+    [wikiPages, blockedUids, directoryRefreshTick]
   );
 
   const blockedUserPageInfo = React.useMemo(
@@ -188,6 +190,9 @@ export const PageComments: React.FC<PageCommentsProps> = ({
               text={body}
               textareaRef={textareaRef}
               directory={mentionDirectory}
+              isSignedIn={isSignedIn}
+              blockedUids={blockedUids}
+              onDirectoryExpanded={() => setDirectoryRefreshTick((n) => n + 1)}
               onApplyText={(nextText) => setBody(nextText)}
             />
           </div>

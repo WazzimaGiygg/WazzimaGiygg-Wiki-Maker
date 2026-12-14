@@ -1188,7 +1188,11 @@ service cloud.firestore {
     // Collection: /collaborators/{userId} (Non-PII public profile)
     match /collaborators/{userId} {
       allow get: if isValidId(userId);
-      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.uid >= '' ||
+        isAdmin()
+      );
 
       allow create: if isVerified()
         && isValidId(userId)

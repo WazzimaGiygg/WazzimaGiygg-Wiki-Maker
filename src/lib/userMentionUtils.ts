@@ -1,3 +1,13 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query as firestoreQuery,
+  where,
+} from 'firebase/firestore';
+import { db } from './firebase';
 import { toWikiSlug } from './markdownUtils';
 import { buildPersonalSlugs } from './wikiService';
 import type { WikiPage } from '../types/wiki';
@@ -10,6 +20,15 @@ export interface UserMentionDirectoryEntry {
   discussionPageSlug: string;
   isBlocked: boolean;
   blockReason?: string;
+  photoURL?: string;
+  source?: 'page' | 'collaborator' | 'presence' | 'direct-id';
+}
+
+export interface LiveUserSearchResult {
+  matches: UserMentionDirectoryEntry[];
+  mergedDirectory: UserMentionDirectoryEntry[];
+  exactMatch: UserMentionDirectoryEntry | null;
+  searchedRemote: boolean;
 }
 
 export interface ExtractedUserMention {
@@ -173,6 +192,24 @@ export function buildUserMentionDirectory(
         personalPageSlug: slugs.personalPageSlug,
         discussionPageSlug: slugs.discussionPageSlug,
         isBlocked: adminBlockedSet.has(c.uid),
+        source: 'page',
+      });
+    }
+  }
+
+  // Pass 4: Cached live system collaborators resolved from Firestore
+  for (const cached of liveSystemCollaboratorCache.values()) {
+    const existing = byUid.get(cached.uid);
+    if (!existing) {
+      byUid.set(cached.uid, {
+        ...cached,
+        isBlocked: cached.isBlocked || adminBlockedSet.has(cached.uid),
+      });
+    } else if (cached.photoURL && !existing.photoURL) {
+      byUid.set(cached.uid, {
+        ...existing,
+        photoURL: cached.photoURL,
+        isBlocked: existing.isBlocked || cached.isBlocked || adminBlockedSet.has(cached.uid),
       });
     }
   }
@@ -181,6 +218,389 @@ export function buildUserMentionDirectory(
     if (a.isBlocked !== b.isBlocked) return a.isBlocked ? 1 : -1;
     return a.displayName.localeCompare(b.displayName, 'pt-BR', { sensitivity: 'base' });
   });
+}
+
+const LIVE_DIRECTORY_CACHE_TTL_MS = 45_000;
+const liveSystemCollaboratorCache = new Map<string, UserMentionDirectoryEntry>();
+let lastLiveDirectoryFetchAt = 0;
+let inflightLiveDirectoryFetch: Promise<void> | null = null;
+
+function normalizeSearchText(value: string): string {
+  return (value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+export function clearLiveSystemUsersCache(): void {
+  liveSystemCollaboratorCache.clear();
+  lastLiveDirectoryFetchAt = 0;
+  inflightLiveDirectoryFetch = null;
+}
+
+export function getCachedSystemCollaborators(): UserMentionDirectoryEntry[] {
+  return Array.from(liveSystemCollaboratorCache.values());
+}
+
+export function mergeLiveSystemUsersIntoCache(entries: UserMentionDirectoryEntry[]): void {
+  for (const entry of entries) {
+    if (!entry.uid || entry.uid === 'builtin-editorial' || entry.uid === 'lgpd-anonymized') {
+      continue;
+    }
+    const prev = liveSystemCollaboratorCache.get(entry.uid);
+    if (!prev) {
+      liveSystemCollaboratorCache.set(entry.uid, entry);
+      continue;
+    }
+    liveSystemCollaboratorCache.set(entry.uid, {
+      ...prev,
+      ...entry,
+      displayName: entry.displayName || prev.displayName,
+      personalPageSlug: entry.personalPageSlug || prev.personalPageSlug,
+      discussionPageSlug: entry.discussionPageSlug || prev.discussionPageSlug,
+      photoURL: entry.photoURL ?? prev.photoURL,
+      isBlocked: prev.isBlocked || entry.isBlocked,
+      blockReason: entry.blockReason ?? prev.blockReason,
+    });
+  }
+}
+
+export function mergeMentionDirectories(
+  ...lists: UserMentionDirectoryEntry[][]
+): UserMentionDirectoryEntry[] {
+  const byUid = new Map<string, UserMentionDirectoryEntry>();
+  for (const list of lists) {
+    for (const entry of list) {
+      if (!entry.uid) continue;
+      const existing = byUid.get(entry.uid);
+      if (!existing) {
+        byUid.set(entry.uid, entry);
+      } else {
+        byUid.set(entry.uid, {
+          ...existing,
+          displayName: existing.displayName || entry.displayName,
+          personalPageSlug: existing.personalPageSlug || entry.personalPageSlug,
+          discussionPageSlug: existing.discussionPageSlug || entry.discussionPageSlug,
+          photoURL: existing.photoURL ?? entry.photoURL,
+          isBlocked: existing.isBlocked || entry.isBlocked,
+          blockReason: existing.blockReason ?? entry.blockReason,
+          source: existing.source ?? entry.source,
+        });
+      }
+    }
+  }
+  return Array.from(byUid.values()).sort((a, b) => {
+    if (a.isBlocked !== b.isBlocked) return a.isBlocked ? 1 : -1;
+    return a.displayName.localeCompare(b.displayName, 'pt-BR', { sensitivity: 'base' });
+  });
+}
+
+export function filterMentionDirectory(
+  directory: UserMentionDirectoryEntry[],
+  queryText: string,
+  maxResults = 7
+): UserMentionDirectoryEntry[] {
+  const rawQ = queryText.trim().replace(/^@+/, '');
+  if (!rawQ) {
+    return directory.slice(0, maxResults);
+  }
+
+  const qLower = rawQ.toLowerCase();
+  const qNorm = normalizeSearchText(rawQ);
+
+  const scored: Array<{ entry: UserMentionDirectoryEntry; score: number }> = [];
+  for (const entry of directory) {
+    const uidLower = entry.uid.toLowerCase();
+    const nameLower = entry.displayName.toLowerCase();
+    const nameNorm = normalizeSearchText(entry.displayName);
+    const handleLower = entry.handle.toLowerCase();
+    const slugLower = entry.personalPageSlug.toLowerCase();
+
+    let score = 0;
+    if (uidLower === qLower) {
+      score = 120;
+    } else if (uidLower.startsWith(qLower)) {
+      score = 100;
+    } else if (nameLower === qLower || nameNorm === qNorm) {
+      score = 95;
+    } else if (slugLower === qLower || handleLower === qLower) {
+      score = 90;
+    } else if (nameLower.startsWith(qLower) || nameNorm.startsWith(qNorm)) {
+      score = 80;
+    } else if (slugLower.startsWith(qLower) || slugLower.startsWith(`user-${qLower}`)) {
+      score = 70;
+    } else if (
+      nameLower.includes(qLower) ||
+      nameNorm.includes(qNorm) ||
+      handleLower.includes(qLower) ||
+      slugLower.includes(qLower) ||
+      uidLower.includes(qLower)
+    ) {
+      score = 50;
+    }
+
+    if (score > 0) {
+      scored.push({ entry, score });
+    }
+  }
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.entry.isBlocked !== b.entry.isBlocked) return a.entry.isBlocked ? 1 : -1;
+    return a.entry.displayName.localeCompare(b.entry.displayName, 'pt-BR', { sensitivity: 'base' });
+  });
+
+  return scored.slice(0, maxResults).map((item) => item.entry);
+}
+
+export function resolveExactOrBestUserMatch(
+  queryText: string,
+  entries: UserMentionDirectoryEntry[]
+): UserMentionDirectoryEntry | null {
+  const rawQ = queryText.trim().replace(/^@+/, '');
+  if (!rawQ || entries.length === 0) return null;
+  const qLower = rawQ.toLowerCase();
+  const qNorm = normalizeSearchText(rawQ);
+
+  const exactUid = entries.find((e) => e.uid.toLowerCase() === qLower);
+  if (exactUid) return exactUid;
+
+  const exactName = entries.find(
+    (e) => e.displayName.toLowerCase() === qLower || normalizeSearchText(e.displayName) === qNorm
+  );
+  if (exactName) return exactName;
+
+  const exactSlug = entries.find(
+    (e) =>
+      e.personalPageSlug.toLowerCase() === qLower ||
+      e.handle.toLowerCase() === qLower ||
+      e.personalPageSlug.toLowerCase() === `user-${qLower}`
+  );
+  if (exactSlug) return exactSlug;
+
+  if (rawQ.length >= 2 && entries.length === 1) {
+    return entries[0];
+  }
+
+  if (rawQ.length >= 4) {
+    const uidPrefixMatches = entries.filter((e) => e.uid.toLowerCase().startsWith(qLower));
+    if (uidPrefixMatches.length === 1) return uidPrefixMatches[0];
+  }
+
+  return null;
+}
+
+function mapCollaboratorDocToEntry(
+  rawData: Record<string, unknown>,
+  fallbackDocId: string,
+  adminBlockedSet: Set<string>,
+  source: 'collaborator' | 'direct-id'
+): UserMentionDirectoryEntry | null {
+  const uid =
+    typeof rawData.uid === 'string' && rawData.uid.trim() ? rawData.uid.trim() : fallbackDocId;
+  if (!uid || uid === 'builtin-editorial' || uid === 'lgpd-anonymized') return null;
+  const displayName =
+    typeof rawData.displayName === 'string' && rawData.displayName.trim()
+      ? rawData.displayName.trim()
+      : 'Collaborator';
+  const fallbackSlugs = buildPersonalSlugs(displayName, uid);
+  const personalPageSlug =
+    typeof rawData.personalPageSlug === 'string' && rawData.personalPageSlug.trim()
+      ? rawData.personalPageSlug.trim()
+      : fallbackSlugs.personalPageSlug;
+  const discussionPageSlug =
+    typeof rawData.discussionPageSlug === 'string' && rawData.discussionPageSlug.trim()
+      ? rawData.discussionPageSlug.trim()
+      : fallbackSlugs.discussionPageSlug;
+  const photoURL =
+    typeof rawData.photoURL === 'string' && rawData.photoURL.trim()
+      ? rawData.photoURL.trim()
+      : undefined;
+
+  return {
+    uid,
+    displayName,
+    handle: personalPageSlug,
+    personalPageSlug,
+    discussionPageSlug,
+    photoURL,
+    isBlocked: adminBlockedSet.has(uid),
+    source,
+  };
+}
+
+/**
+ * Queries Firestore (`/collaborators` and `/live_presence`) in real time while typing
+ * to resolve matching collaborators and their system IDs (`uid`), using a short TTL cache
+ * plus targeted UID prefix/direct lookups to remain quota-safe.
+ */
+export async function searchSystemUsersLive(params: {
+  query: string;
+  localDirectory: UserMentionDirectoryEntry[];
+  isSignedIn: boolean;
+  blockedUids?: Set<string> | string[];
+  maxResults?: number;
+}): Promise<LiveUserSearchResult> {
+  const { query, localDirectory, isSignedIn, blockedUids, maxResults = 7 } = params;
+  const adminBlockedSet =
+    blockedUids instanceof Set
+      ? blockedUids
+      : new Set((blockedUids ?? []).filter(Boolean));
+
+  const trimmedQuery = query.trim().replace(/^@+/, '');
+  let searchedRemote = false;
+
+  // 1. Refresh bounded directory cache if signed in and TTL expired
+  if (isSignedIn && Date.now() - lastLiveDirectoryFetchAt > LIVE_DIRECTORY_CACHE_TTL_MS) {
+    searchedRemote = true;
+    if (!inflightLiveDirectoryFetch) {
+      inflightLiveDirectoryFetch = (async () => {
+        try {
+          const [collabRes, presenceRes] = await Promise.allSettled([
+            getDocs(
+              firestoreQuery(
+                collection(db, 'collaborators'),
+                where('uid', '>=', ''),
+                limit(100)
+              )
+            ),
+            getDocs(
+              firestoreQuery(
+                collection(db, 'live_presence'),
+                where('scope', '==', 'site'),
+                limit(50)
+              )
+            ),
+          ]);
+
+          const discovered: UserMentionDirectoryEntry[] = [];
+          if (collabRes.status === 'fulfilled') {
+            for (const snapDoc of collabRes.value.docs) {
+              const entry = mapCollaboratorDocToEntry(
+                snapDoc.data() as Record<string, unknown>,
+                snapDoc.id,
+                adminBlockedSet,
+                'collaborator'
+              );
+              if (entry) discovered.push(entry);
+            }
+          }
+          if (presenceRes.status === 'fulfilled') {
+            for (const snapDoc of presenceRes.value.docs) {
+              const data = snapDoc.data() as Record<string, unknown>;
+              const uid =
+                typeof data.uid === 'string' && data.uid.trim() ? data.uid.trim() : snapDoc.id;
+              if (!uid || uid === 'builtin-editorial' || uid === 'lgpd-anonymized') continue;
+              const displayName =
+                typeof data.displayName === 'string' && data.displayName.trim()
+                  ? data.displayName.trim()
+                  : 'Collaborator';
+              const slugs = buildPersonalSlugs(displayName, uid);
+              discovered.push({
+                uid,
+                displayName,
+                handle: slugs.personalPageSlug,
+                personalPageSlug: slugs.personalPageSlug,
+                discussionPageSlug: slugs.discussionPageSlug,
+                isBlocked: adminBlockedSet.has(uid),
+                source: 'presence',
+              });
+            }
+          }
+
+          if (discovered.length > 0) {
+            mergeLiveSystemUsersIntoCache(discovered);
+          }
+          lastLiveDirectoryFetchAt = Date.now();
+        } catch {
+          // Graceful fallback to local directory when offline or restricted
+        } finally {
+          inflightLiveDirectoryFetch = null;
+        }
+      })();
+    }
+    await inflightLiveDirectoryFetch;
+  }
+
+  // 2. Targeted UID prefix / exact document lookup while typing an ID
+  if (/^[a-zA-Z0-9_-]{4,128}$/.test(trimmedQuery)) {
+    const preMerged = mergeMentionDirectories(localDirectory, getCachedSystemCollaborators());
+    const alreadyHasUidMatch = preMerged.some((e) =>
+      e.uid.toLowerCase().startsWith(trimmedQuery.toLowerCase())
+    );
+
+    if (!alreadyHasUidMatch) {
+      searchedRemote = true;
+      const tasks: Promise<void>[] = [];
+
+      if (isSignedIn) {
+        tasks.push(
+          getDocs(
+            firestoreQuery(
+              collection(db, 'collaborators'),
+              where('uid', '>=', trimmedQuery),
+              where('uid', '<=', `${trimmedQuery}\uf8ff`),
+              limit(10)
+            )
+          )
+            .then((snap) => {
+              const found: UserMentionDirectoryEntry[] = [];
+              for (const snapDoc of snap.docs) {
+                const entry = mapCollaboratorDocToEntry(
+                  snapDoc.data() as Record<string, unknown>,
+                  snapDoc.id,
+                  adminBlockedSet,
+                  'direct-id'
+                );
+                if (entry) found.push(entry);
+              }
+              if (found.length > 0) mergeLiveSystemUsersIntoCache(found);
+            })
+            .catch(() => undefined)
+        );
+      }
+
+      if (trimmedQuery.length >= 12) {
+        tasks.push(
+          getDoc(doc(db, 'collaborators', trimmedQuery))
+            .then((snap) => {
+              if (!snap.exists()) return;
+              const entry = mapCollaboratorDocToEntry(
+                snap.data() as Record<string, unknown>,
+                snap.id,
+                adminBlockedSet,
+                'direct-id'
+              );
+              if (entry) mergeLiveSystemUsersIntoCache([entry]);
+            })
+            .catch(() => undefined)
+        );
+      }
+
+      if (tasks.length > 0) {
+        await Promise.all(tasks);
+      }
+    }
+  }
+
+  const mergedDirectory = mergeMentionDirectories(
+    localDirectory,
+    getCachedSystemCollaborators()
+  ).map((entry) => ({
+    ...entry,
+    isBlocked: entry.isBlocked || adminBlockedSet.has(entry.uid),
+  }));
+
+  const matches = filterMentionDirectory(mergedDirectory, query, maxResults);
+  const exactMatch = resolveExactOrBestUserMatch(query, matches);
+
+  return {
+    matches,
+    mergedDirectory,
+    exactMatch,
+    searchedRemote,
+  };
 }
 
 function buildLookupIndex(directory: UserMentionDirectoryEntry[]): {
@@ -406,9 +826,12 @@ export function getActiveMentionAutocompleteQuery(
 } | null {
   if (caretPos < 1 || caretPos > text.length) return null;
   const beforeCaret = text.slice(0, caretPos);
-  const match = /(^|[\s(>\[,;:—–-])@([^\s@\]\[()]{0,40})$/.exec(beforeCaret);
+  const match = /(^|[\s(>\[,;:—–-])@([^\r\n\t@\]\[()]{0,48})$/.exec(beforeCaret);
   if (!match) return null;
   const query = match[2];
+  if (query.includes('  ')) return null;
+  if ((query.match(/ /g) ?? []).length > 3) return null;
+  if (/[.,;:!?]\s/.test(query)) return null;
   const replaceStart = caretPos - query.length - 1;
   return {
     query,
