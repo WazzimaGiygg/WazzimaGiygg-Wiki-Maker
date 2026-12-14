@@ -1,11 +1,14 @@
 import React from 'react';
-import { ExternalLink, Link2, Unlink, X } from 'lucide-react';
+import { AtSign, ExternalLink, Link2, Unlink, X } from 'lucide-react';
 import {
+  createFormattedUserMentionHtml,
   editorElementToMarkdown,
   markdownToEditorHtml,
   wikiSnippetToEditorHtml,
 } from '../lib/markdownRichBridge';
 import { toWikiSlug } from '../lib/markdownUtils';
+import { getActiveMentionAutocompleteQuery } from '../lib/userMentionUtils';
+import type { ExternalMentionTrigger, UserCitationInsertMode } from './UserMentionControls';
 
 export type RichFormatCommand =
   | 'bold'
@@ -35,12 +38,22 @@ export interface FormattedEditorHandle {
   focus: () => void;
   applyFormat: (command: RichFormatCommand) => void;
   insertRawWikiSnippet: (rawSnippet: string) => void;
+  insertUserCitation: (
+    entry: { displayName: string; personalPageSlug: string; uid?: string },
+    mode: UserCitationInsertMode
+  ) => void;
+  replaceActiveMentionWithUser: (
+    entry: { displayName: string; personalPageSlug: string; uid?: string },
+    mode: UserCitationInsertMode
+  ) => void;
 }
 
 interface FormattedMarkdownPaneProps {
   value: string;
   onChange: (nextMarkdown: string) => void;
   onActiveFormatsChange?: (formats: ActiveRichFormats) => void;
+  onMentionTriggerChange?: (trigger: ExternalMentionTrigger | null) => void;
+  onMentionKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => boolean;
   placeholder?: string;
   roundedClassName?: string;
   minHeightClassName?: string;
@@ -48,7 +61,7 @@ interface FormattedMarkdownPaneProps {
 
 interface SelectedLinkEditState {
   anchor: HTMLAnchorElement;
-  kind: 'wiki' | 'external';
+  kind: 'wiki' | 'external' | 'user';
   target: string;
   label: string;
 }
@@ -62,6 +75,8 @@ export const FormattedMarkdownPane = React.forwardRef<
       value,
       onChange,
       onActiveFormatsChange,
+      onMentionTriggerChange,
+      onMentionKeyDown,
       placeholder = 'Write directly in formatted mode...',
       roundedClassName = 'rounded-xl',
       minHeightClassName = 'min-h-[420px]',
@@ -71,6 +86,11 @@ export const FormattedMarkdownPane = React.forwardRef<
     const editorRef = React.useRef<HTMLDivElement | null>(null);
     const lastSyncedMarkdownRef = React.useRef<string>(value);
     const savedRangeRef = React.useRef<Range | null>(null);
+    const activeMentionTargetRef = React.useRef<{
+      node: Text;
+      replaceStart: number;
+      replaceEnd: number;
+    } | null>(null);
     const [isEmpty, setIsEmpty] = React.useState(!value.trim());
     const [selectedLink, setSelectedLink] = React.useState<SelectedLinkEditState | null>(null);
 
@@ -112,6 +132,57 @@ export const FormattedMarkdownPane = React.forwardRef<
       lastSyncedMarkdownRef.current = value;
       setIsEmpty(!value.trim());
     }, [value]);
+
+    const detectMentionTriggerAtSelection = React.useCallback(() => {
+      if (!onMentionTriggerChange) return;
+      const el = editorRef.current;
+      const sel = window.getSelection();
+      if (!el || document.activeElement !== el || !sel || sel.rangeCount === 0) {
+        activeMentionTargetRef.current = null;
+        onMentionTriggerChange(null);
+        return;
+      }
+      const range = sel.getRangeAt(0);
+      if (!range.collapsed || !el.contains(range.startContainer)) {
+        activeMentionTargetRef.current = null;
+        onMentionTriggerChange(null);
+        return;
+      }
+      if (range.startContainer.nodeType !== Node.TEXT_NODE) {
+        activeMentionTargetRef.current = null;
+        onMentionTriggerChange(null);
+        return;
+      }
+      const textNode = range.startContainer as Text;
+      // Do not trigger inside an existing anchor or code element
+      const parentEl = textNode.parentElement;
+      if (parentEl && parentEl.closest('a, code, pre, [contenteditable="false"]')) {
+        activeMentionTargetRef.current = null;
+        onMentionTriggerChange(null);
+        return;
+      }
+
+      const nodeText = textNode.textContent ?? '';
+      const caretOffset = range.startOffset;
+      const trigger = getActiveMentionAutocompleteQuery(nodeText, caretOffset);
+      if (!trigger) {
+        activeMentionTargetRef.current = null;
+        onMentionTriggerChange(null);
+        return;
+      }
+
+      activeMentionTargetRef.current = {
+        node: textNode,
+        replaceStart: trigger.replaceStart,
+        replaceEnd: trigger.replaceEnd,
+      };
+      onMentionTriggerChange({
+        query: trigger.query,
+        replaceStart: trigger.replaceStart,
+        replaceEnd: trigger.replaceEnd,
+        triggerKey: `rich:${trigger.replaceStart}:${trigger.query}`,
+      });
+    }, [onMentionTriggerChange]);
 
     const saveSelection = React.useCallback(() => {
       const el = editorRef.current;
@@ -165,10 +236,11 @@ export const FormattedMarkdownPane = React.forwardRef<
       const handleSelectionChange = () => {
         saveSelection();
         updateActiveFormats();
+        detectMentionTriggerAtSelection();
       };
       document.addEventListener('selectionchange', handleSelectionChange);
       return () => document.removeEventListener('selectionchange', handleSelectionChange);
-    }, [saveSelection, updateActiveFormats]);
+    }, [saveSelection, updateActiveFormats, detectMentionTriggerAtSelection]);
 
     const insertHtmlAtSelection = React.useCallback(
       (html: string) => {
@@ -200,11 +272,46 @@ export const FormattedMarkdownPane = React.forwardRef<
       [restoreSelection, syncFromDom]
     );
 
+    const buildUserCitationHtml = React.useCallback(
+      (
+        entry: { displayName: string; personalPageSlug: string; uid?: string },
+        mode: UserCitationInsertMode
+      ): string => {
+        if (mode === 'id') {
+          const safeUid = (entry.uid || entry.personalPageSlug || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+          return `${safeUid} `;
+        }
+        return `${createFormattedUserMentionHtml(
+          entry.displayName,
+          entry.personalPageSlug,
+          mode === 'formatted' ? 'formatted' : 'mention'
+        )} `;
+      },
+      []
+    );
+
     const openAnchorEditor = React.useCallback((anchor: HTMLAnchorElement) => {
+      const wikiUser = anchor.getAttribute('data-wiki-user');
       const wikiSlug = anchor.getAttribute('data-wiki-slug');
       const href = anchor.getAttribute('href') || '';
       const label = anchor.textContent ?? '';
-      if (wikiSlug) {
+      if (wikiUser || href.startsWith('https://wiki.user/')) {
+        let slug = wikiUser || href.slice('https://wiki.user/'.length);
+        try {
+          slug = decodeURIComponent(slug);
+        } catch {
+          // Keep raw slug if malformed URI component
+        }
+        setSelectedLink({
+          anchor,
+          kind: 'user',
+          target: slug,
+          label: (label || slug).replace(/^@+/, ''),
+        });
+      } else if (wikiSlug) {
         setSelectedLink({
           anchor,
           kind: 'wiki',
@@ -341,8 +448,39 @@ export const FormattedMarkdownPane = React.forwardRef<
           const isBlock = rawSnippet.trim().startsWith(':::');
           insertHtmlAtSelection(isBlock ? `${fragmentHtml}<p><br /></p>` : `${fragmentHtml} `);
         },
+        insertUserCitation: (entry, mode) => {
+          insertHtmlAtSelection(buildUserCitationHtml(entry, mode));
+          activeMentionTargetRef.current = null;
+          onMentionTriggerChange?.(null);
+        },
+        replaceActiveMentionWithUser: (entry, mode) => {
+          const el = editorRef.current;
+          const target = activeMentionTargetRef.current;
+          if (el && target && el.contains(target.node)) {
+            const nodeLen = target.node.textContent?.length ?? 0;
+            const start = Math.max(0, Math.min(target.replaceStart, nodeLen));
+            const end = Math.max(start, Math.min(target.replaceEnd, nodeLen));
+            const range = document.createRange();
+            range.setStart(target.node, start);
+            range.setEnd(target.node, end);
+            const sel = window.getSelection();
+            if (sel) {
+              sel.removeAllRanges();
+              sel.addRange(range);
+              savedRangeRef.current = range.cloneRange();
+            }
+          }
+          insertHtmlAtSelection(buildUserCitationHtml(entry, mode));
+          activeMentionTargetRef.current = null;
+          onMentionTriggerChange?.(null);
+        },
       }),
-      [applyRichCommand, insertHtmlAtSelection]
+      [
+        applyRichCommand,
+        buildUserCitationHtml,
+        insertHtmlAtSelection,
+        onMentionTriggerChange,
+      ]
     );
 
     const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -372,6 +510,10 @@ export const FormattedMarkdownPane = React.forwardRef<
     };
 
     const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (onMentionKeyDown?.(e)) {
+        return;
+      }
+
       const isMod = e.metaKey || e.ctrlKey;
       const keyLower = e.key.toLowerCase();
 
@@ -475,8 +617,18 @@ export const FormattedMarkdownPane = React.forwardRef<
       const { anchor, kind, target, label } = selectedLink;
       const cleanedLabel = label.trim() || target.trim() || 'Link';
 
-      if (kind === 'wiki') {
+      if (kind === 'user') {
+        const cleanedSlug = target.trim().replace(/^@+/, '') || 'start';
+        const cleanDisplay = cleanedLabel.replace(/^@+/, '').trim() || cleanedSlug;
+        anchor.removeAttribute('data-wiki-slug');
+        anchor.setAttribute('data-wiki-user', cleanedSlug);
+        anchor.setAttribute('href', `https://wiki.user/${encodeURIComponent(cleanedSlug)}`);
+        anchor.className = 'wiki-rich-usermark';
+        anchor.textContent = `@${cleanDisplay}`;
+      } else if (kind === 'wiki') {
         const cleanedSlug = toWikiSlug(target) || 'start';
+        anchor.removeAttribute('data-wiki-user');
+        anchor.removeAttribute('data-wiki-user-format');
         anchor.setAttribute('data-wiki-slug', cleanedSlug);
         anchor.setAttribute('href', `https://wiki.internal/${cleanedSlug}`);
         anchor.className = 'wiki-rich-wikilink';
@@ -487,6 +639,8 @@ export const FormattedMarkdownPane = React.forwardRef<
           ? trimmedUrl
           : 'https://example.com';
         anchor.removeAttribute('data-wiki-slug');
+        anchor.removeAttribute('data-wiki-user');
+        anchor.removeAttribute('data-wiki-user-format');
         anchor.removeAttribute('class');
         anchor.setAttribute('href', safeUrl);
         anchor.textContent = cleanedLabel;
@@ -515,7 +669,12 @@ export const FormattedMarkdownPane = React.forwardRef<
             className="mb-2 p-2.5 rounded-lg border border-blue-200 dark:border-blue-800/80 bg-blue-50/90 dark:bg-blue-950/40 flex flex-wrap items-center gap-2 text-xs"
           >
             <span className="inline-flex items-center gap-1 font-semibold text-blue-900 dark:text-blue-200 shrink-0">
-              {selectedLink.kind === 'wiki' ? (
+              {selectedLink.kind === 'user' ? (
+                <>
+                  <AtSign className="w-3.5 h-3.5" />
+                  <span>User citation</span>
+                </>
+              ) : selectedLink.kind === 'wiki' ? (
                 <>
                   <Link2 className="w-3.5 h-3.5" />
                   <span>Internal link</span>
@@ -533,8 +692,20 @@ export const FormattedMarkdownPane = React.forwardRef<
               onChange={(e) =>
                 setSelectedLink((prev) => (prev ? { ...prev, target: e.target.value } : null))
               }
-              placeholder={selectedLink.kind === 'wiki' ? 'page-slug' : 'https://...'}
-              aria-label={selectedLink.kind === 'wiki' ? 'Page slug' : 'External URL'}
+              placeholder={
+                selectedLink.kind === 'user'
+                  ? 'user-slug'
+                  : selectedLink.kind === 'wiki'
+                  ? 'page-slug'
+                  : 'https://...'
+              }
+              aria-label={
+                selectedLink.kind === 'user'
+                  ? 'User personal page slug'
+                  : selectedLink.kind === 'wiki'
+                  ? 'Page slug'
+                  : 'External URL'
+              }
               className="flex-1 min-w-[140px] px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 font-mono text-xs focus:outline-none focus:border-blue-700"
             />
             <input
@@ -597,6 +768,7 @@ export const FormattedMarkdownPane = React.forwardRef<
               }
               syncFromDom();
               updateActiveFormats();
+              detectMentionTriggerAtSelection();
             }}
             onClick={handleEditorClick}
             onKeyDown={handleEditorKeyDown}
@@ -604,8 +776,13 @@ export const FormattedMarkdownPane = React.forwardRef<
             onBlur={() => {
               saveSelection();
               syncFromDom();
+              window.setTimeout(() => {
+                if (document.activeElement !== editorRef.current) {
+                  onMentionTriggerChange?.(null);
+                }
+              }, 150);
             }}
-            className={`${minHeightClassName} max-h-[680px] overflow-y-auto p-4 sm:p-5 text-sm leading-relaxed ${roundedClassName} border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 [&_h1]:font-display [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-left [&_h1]:mt-4 [&_h1]:mb-2 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-left [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:pb-1 [&_h2]:border-b [&_h2]:border-slate-200 dark:[&_h2]:border-slate-800 [&_h3]:font-display [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-left [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:my-2 [&_p]:text-justify [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2 [&_ul[data-task-list]]:list-none [&_ul[data-task-list]]:pl-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2 [&_li]:my-1 [&_li]:text-justify [&_blockquote]:border-l-3 [&_blockquote]:border-blue-600/70 [&_blockquote]:pl-3.5 [&_blockquote]:py-0.5 [&_blockquote]:my-3 [&_blockquote]:text-slate-600 dark:[&_blockquote]:text-slate-300 [&_blockquote]:italic [&_blockquote]:text-justify [&_code]:font-mono [&_code]:text-xs [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-slate-100 dark:[&_code]:bg-slate-800 [&_pre]:font-mono [&_pre]:text-xs [&_pre]:text-left [&_pre]:p-3 [&_pre]:my-3 [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-slate-200 dark:[&_pre]:border-slate-800 [&_pre]:bg-slate-50 dark:[&_pre]:bg-[#0f1623] [&_pre]:overflow-x-auto [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-blue-700 dark:[&_a]:text-blue-400 [&_a]:underline [&_a]:decoration-blue-500/60 [&_a]:underline-offset-2 [&_a.wiki-rich-wikilink]:font-medium [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded-lg [&_img]:border [&_img]:border-slate-200 dark:[&_img]:border-slate-800 [&_img]:my-2 [&_hr]:my-4 [&_hr]:border-slate-200 dark:[&_hr]:border-slate-800 [&_table]:w-full [&_table]:my-3 [&_table]:border-collapse [&_table]:text-xs [&_th]:border [&_th]:border-slate-300 dark:[&_th]:border-slate-700 [&_th]:bg-slate-100 dark:[&_th]:bg-slate-800/80 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_td]:border [&_td]:border-slate-300 dark:[&_td]:border-slate-700 [&_td]:px-2.5 [&_td]:py-1.5 [&_.wiki-rich-token-inline]:inline-flex [&_.wiki-rich-token-inline]:items-center [&_.wiki-rich-token-inline]:px-1.5 [&_.wiki-rich-token-inline]:py-0.5 [&_.wiki-rich-token-inline]:mx-0.5 [&_.wiki-rich-token-inline]:rounded [&_.wiki-rich-token-inline]:border [&_.wiki-rich-token-inline]:border-blue-200 dark:[&_span.wiki-rich-token-inline]:border-blue-800 [&_.wiki-rich-token-inline]:bg-blue-50/80 dark:[&_.wiki-rich-token-inline]:bg-blue-950/40 [&_.wiki-rich-token-inline]:font-mono [&_.wiki-rich-token-inline]:text-[11px] [&_.wiki-rich-token-inline]:text-blue-800 dark:[&_.wiki-rich-token-inline]:text-blue-300 [&_.wiki-rich-token-inline]:select-none [&_.wiki-rich-token-block]:my-2.5 [&_.wiki-rich-token-block]:px-3 [&_.wiki-rich-token-block]:py-2 [&_.wiki-rich-token-block]:rounded-lg [&_.wiki-rich-token-block]:border [&_.wiki-rich-token-block]:border-blue-200 dark:[&_.wiki-rich-token-block]:border-blue-800 [&_.wiki-rich-token-block]:bg-blue-50/60 dark:[&_.wiki-rich-token-block]:bg-blue-950/30 [&_.wiki-rich-token-block]:font-mono [&_.wiki-rich-token-block]:text-xs [&_.wiki-rich-token-block]:text-blue-900 dark:[&_.wiki-rich-token-block]:text-blue-200 [&_.wiki-rich-token-block]:select-none`}
+            className={`${minHeightClassName} max-h-[680px] overflow-y-auto p-4 sm:p-5 text-sm leading-relaxed ${roundedClassName} border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 [&_h1]:font-display [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-left [&_h1]:mt-4 [&_h1]:mb-2 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-left [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:pb-1 [&_h2]:border-b [&_h2]:border-slate-200 dark:[&_h2]:border-slate-800 [&_h3]:font-display [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-left [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:my-2 [&_p]:text-justify [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2 [&_ul[data-task-list]]:list-none [&_ul[data-task-list]]:pl-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2 [&_li]:my-1 [&_li]:text-justify [&_blockquote]:border-l-3 [&_blockquote]:border-blue-600/70 [&_blockquote]:pl-3.5 [&_blockquote]:py-0.5 [&_blockquote]:my-3 [&_blockquote]:text-slate-600 dark:[&_blockquote]:text-slate-300 [&_blockquote]:italic [&_blockquote]:text-justify [&_code]:font-mono [&_code]:text-xs [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-slate-100 dark:[&_code]:bg-slate-800 [&_pre]:font-mono [&_pre]:text-xs [&_pre]:text-left [&_pre]:p-3 [&_pre]:my-3 [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-slate-200 dark:[&_pre]:border-slate-800 [&_pre]:bg-slate-50 dark:[&_pre]:bg-[#0f1623] [&_pre]:overflow-x-auto [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-blue-700 dark:[&_a]:text-blue-400 [&_a]:underline [&_a]:decoration-blue-500/60 [&_a]:underline-offset-2 [&_a.wiki-rich-wikilink]:font-medium [&_a.wiki-rich-usermark]:inline-flex [&_a.wiki-rich-usermark]:items-baseline [&_a.wiki-rich-usermark]:px-1.5 [&_a.wiki-rich-usermark]:py-0.5 [&_a.wiki-rich-usermark]:mx-0.5 [&_a.wiki-rich-usermark]:rounded-md [&_a.wiki-rich-usermark]:border [&_a.wiki-rich-usermark]:border-blue-200 dark:[&_a.wiki-rich-usermark]:border-blue-800/70 [&_a.wiki-rich-usermark]:bg-blue-50/85 dark:[&_a.wiki-rich-usermark]:bg-blue-950/40 [&_a.wiki-rich-usermark]:text-blue-800 dark:[&_a.wiki-rich-usermark]:text-blue-200 [&_a.wiki-rich-usermark]:no-underline [&_a.wiki-rich-usermark]:font-medium [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded-lg [&_img]:border [&_img]:border-slate-200 dark:[&_img]:border-slate-800 [&_img]:my-2 [&_hr]:my-4 [&_hr]:border-slate-200 dark:[&_hr]:border-slate-800 [&_table]:w-full [&_table]:my-3 [&_table]:border-collapse [&_table]:text-xs [&_th]:border [&_th]:border-slate-300 dark:[&_th]:border-slate-700 [&_th]:bg-slate-100 dark:[&_th]:bg-slate-800/80 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_td]:border [&_td]:border-slate-300 dark:[&_td]:border-slate-700 [&_td]:px-2.5 [&_td]:py-1.5 [&_.wiki-rich-token-inline]:inline-flex [&_.wiki-rich-token-inline]:items-center [&_.wiki-rich-token-inline]:px-1.5 [&_.wiki-rich-token-inline]:py-0.5 [&_.wiki-rich-token-inline]:mx-0.5 [&_.wiki-rich-token-inline]:rounded [&_.wiki-rich-token-inline]:border [&_.wiki-rich-token-inline]:border-blue-200 dark:[&_span.wiki-rich-token-inline]:border-blue-800 [&_.wiki-rich-token-inline]:bg-blue-50/80 dark:[&_.wiki-rich-token-inline]:bg-blue-950/40 [&_.wiki-rich-token-inline]:font-mono [&_.wiki-rich-token-inline]:text-[11px] [&_.wiki-rich-token-inline]:text-blue-800 dark:[&_.wiki-rich-token-inline]:text-blue-300 [&_.wiki-rich-token-inline]:select-none [&_.wiki-rich-token-block]:my-2.5 [&_.wiki-rich-token-block]:px-3 [&_.wiki-rich-token-block]:py-2 [&_.wiki-rich-token-block]:rounded-lg [&_.wiki-rich-token-block]:border [&_.wiki-rich-token-block]:border-blue-200 dark:[&_.wiki-rich-token-block]:border-blue-800 [&_.wiki-rich-token-block]:bg-blue-50/60 dark:[&_.wiki-rich-token-block]:bg-blue-950/30 [&_.wiki-rich-token-block]:font-mono [&_.wiki-rich-token-block]:text-xs [&_.wiki-rich-token-block]:text-blue-900 dark:[&_.wiki-rich-token-block]:text-blue-200 [&_.wiki-rich-token-block]:select-none`}
           />
         </div>
       </div>

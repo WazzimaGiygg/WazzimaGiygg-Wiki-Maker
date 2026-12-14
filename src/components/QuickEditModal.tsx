@@ -28,6 +28,9 @@ import {
   buildUserMentionDirectory,
   detectBlockedUserPage,
   extractUserMentions,
+  formatFormattedUserMentionSnippet,
+  formatUserMentionSnippet,
+  type UserMentionDirectoryEntry,
 } from '../lib/userMentionUtils';
 import { VALIDATION_LIMITS, type WikiPage } from '../types/wiki';
 import { ArticleViewer } from './ArticleViewer';
@@ -35,7 +38,9 @@ import { ImageUploadModal } from './ImageUploadModal';
 import {
   EditorialGovernanceAlerts,
   removeBlockedMentionsFromText,
+  type UserCitationInsertMode,
   UserMentionAutocompletePopover,
+  WikiUserCitationSearchModal,
 } from './UserMentionControls';
 
 type QuickEditPaneMode = 'write' | 'split' | 'preview';
@@ -108,6 +113,7 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
   const [localError, setLocalError] = React.useState<string | null>(null);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = React.useState(false);
   const [imageModalOpen, setImageModalOpen] = React.useState(false);
+  const [userMentionModalOpen, setUserMentionModalOpen] = React.useState(false);
 
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
   const titleInputId = React.useId();
@@ -198,16 +204,28 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
   };
 
   const insertUserMentionTrigger = () => {
+    setUserMentionModalOpen(true);
+  };
+
+  const handleSelectUserFromCitationModal = (
+    entry: UserMentionDirectoryEntry,
+    insertMode: UserCitationInsertMode
+  ) => {
+    const snippet =
+      insertMode === 'formatted'
+        ? `${formatFormattedUserMentionSnippet(entry)} `
+        : insertMode === 'id'
+        ? `${entry.uid} `
+        : `${formatUserMentionSnippet(entry)} `;
     const el = textareaRef.current;
     if (!el) {
-      setContent((prev) => `${prev}${prev && !/\s$/.test(prev) ? ' @' : '@'}`);
+      setContent((prev) => `${prev}${prev && !/\s$/.test(prev) ? ' ' : ''}${snippet}`);
       return;
     }
     const start = el.selectionStart;
     const end = el.selectionEnd;
-    const selected = content.slice(start, end);
     const needsLeadingSpace = start > 0 && !/[\s(>\[,;:—–-]/.test(content[start - 1]);
-    const inserted = `${needsLeadingSpace ? ' @' : '@'}${selected}`;
+    const inserted = `${needsLeadingSpace ? ' ' : ''}${snippet}`;
     const next = content.slice(0, start) + inserted + content.slice(end);
     const nextCaret = start + inserted.length;
     setContent(next);
@@ -273,7 +291,7 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
 
   // Handle Esc to close and Ctrl/Cmd+S or Ctrl/Cmd+Enter to save inside modal
   React.useEffect(() => {
-    if (!isOpen || imageModalOpen) return;
+    if (!isOpen || imageModalOpen || userMentionModalOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing) return;
       if (e.key === 'Escape') {
@@ -297,7 +315,15 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [isOpen, imageModalOpen, confirmDiscardOpen, requestClose, isSaving, handleSubmit]);
+  }, [
+    isOpen,
+    imageModalOpen,
+    userMentionModalOpen,
+    confirmDiscardOpen,
+    requestClose,
+    isSaving,
+    handleSubmit,
+  ]);
 
   if (!isOpen) return null;
 
@@ -740,6 +766,17 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
           insertSnippet(`\n${markdownSnippet}\n`, '', '');
         }}
         onClose={() => setImageModalOpen(false)}
+      />
+
+      <WikiUserCitationSearchModal
+        isOpen={userMentionModalOpen}
+        directory={mentionDirectory}
+        isSignedIn={Boolean(currentUser)}
+        blockedUids={blockedUids}
+        initialFormat="formatted"
+        onDirectoryExpanded={() => setDirectoryRefreshTick((n) => n + 1)}
+        onSelectUser={handleSelectUserFromCitationModal}
+        onClose={() => setUserMentionModalOpen(false)}
       />
     </div>
   );

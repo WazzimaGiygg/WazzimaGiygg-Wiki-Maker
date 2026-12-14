@@ -7,12 +7,16 @@ import {
   buildUserMentionDirectory,
   detectBlockedUserPage,
   extractUserMentions,
+  formatFormattedUserMentionSnippet,
+  formatUserMentionSnippet,
   type UserMentionDirectoryEntry,
 } from '../lib/userMentionUtils';
 import {
   EditorialGovernanceAlerts,
   removeBlockedMentionsFromText,
+  type UserCitationInsertMode,
   UserMentionAutocompletePopover,
+  WikiUserCitationSearchModal,
 } from './UserMentionControls';
 
 interface PageCommentsProps {
@@ -100,6 +104,7 @@ export const PageComments: React.FC<PageCommentsProps> = ({
   const [body, setBody] = React.useState('');
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [userMentionModalOpen, setUserMentionModalOpen] = React.useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
 
   const [directoryRefreshTick, setDirectoryRefreshTick] = React.useState(0);
@@ -157,18 +162,7 @@ export const PageComments: React.FC<PageCommentsProps> = ({
             </label>
             <button
               type="button"
-              onClick={() => {
-                const el = textareaRef.current;
-                const pos = el?.selectionStart ?? body.length;
-                const prefix = pos > 0 && !/\s/.test(body[pos - 1]) ? ' @' : '@';
-                const next = body.slice(0, pos) + prefix + body.slice(pos);
-                const nextPos = pos + prefix.length;
-                setBody(next);
-                requestAnimationFrame(() => {
-                  el?.focus();
-                  el?.setSelectionRange(nextPos, nextPos);
-                });
-              }}
+              onClick={() => setUserMentionModalOpen(true)}
               className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <AtSign className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
@@ -196,6 +190,34 @@ export const PageComments: React.FC<PageCommentsProps> = ({
               onApplyText={(nextText) => setBody(nextText)}
             />
           </div>
+          <WikiUserCitationSearchModal
+            isOpen={userMentionModalOpen}
+            directory={mentionDirectory}
+            isSignedIn={isSignedIn}
+            blockedUids={blockedUids}
+            initialFormat="formatted"
+            onDirectoryExpanded={() => setDirectoryRefreshTick((n) => n + 1)}
+            onSelectUser={(entry, insertMode: UserCitationInsertMode) => {
+              const snippet =
+                insertMode === 'formatted'
+                  ? `${formatFormattedUserMentionSnippet(entry)} `
+                  : insertMode === 'id'
+                  ? `${entry.uid} `
+                  : `${formatUserMentionSnippet(entry)} `;
+              const el = textareaRef.current;
+              const pos = el?.selectionStart ?? body.length;
+              const needsSpace = pos > 0 && !/[\s(>\[,;:—–-]/.test(body[pos - 1]);
+              const inserted = `${needsSpace ? ' ' : ''}${snippet}`;
+              const next = body.slice(0, pos) + inserted + body.slice(pos);
+              const nextPos = pos + inserted.length;
+              setBody(next);
+              requestAnimationFrame(() => {
+                el?.focus();
+                el?.setSelectionRange(nextPos, nextPos);
+              });
+            }}
+            onClose={() => setUserMentionModalOpen(false)}
+          />
           {error && <p className="text-xs text-red-700 dark:text-red-400">{error}</p>}
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">

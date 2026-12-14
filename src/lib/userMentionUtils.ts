@@ -55,6 +55,9 @@ const LEADING_BLOCK_TEMPLATE_MATCH_REGEX =
 const BRACKET_MENTION_EXACT_REGEX =
   /^@\[([^\]\r\n]{1,80})\]\(([a-zA-Z0-9_-]{2,128})\)$/;
 
+const WIKI_USER_LINK_EXACT_REGEX =
+  /^\[@?([^\]\r\n]{1,80})\]\(https:\/\/wiki\.user\/([^)\s]+)\)$/i;
+
 const CODE_OR_LINK_OR_URL_REGEX =
   /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|<!--[\s\S]*?-->|\$\$[\s\S]*?\$\$|@\[[^\]\r\n]{1,80}\]\([a-zA-Z0-9_-]{2,128}\)|\[[^\]]*\]\([^)]+\)|https?:\/\/[^\s)>\]]+)/g;
 
@@ -441,8 +444,16 @@ export async function searchSystemUsersLive(params: {
   isSignedIn: boolean;
   blockedUids?: Set<string> | string[];
   maxResults?: number;
+  forceRefresh?: boolean;
 }): Promise<LiveUserSearchResult> {
-  const { query, localDirectory, isSignedIn, blockedUids, maxResults = 7 } = params;
+  const {
+    query,
+    localDirectory,
+    isSignedIn,
+    blockedUids,
+    maxResults = 7,
+    forceRefresh = false,
+  } = params;
   const adminBlockedSet =
     blockedUids instanceof Set
       ? blockedUids
@@ -451,8 +462,9 @@ export async function searchSystemUsersLive(params: {
   const trimmedQuery = query.trim().replace(/^@+/, '');
   let searchedRemote = false;
 
-  // 1. Refresh bounded directory cache if signed in and TTL expired
-  if (isSignedIn && Date.now() - lastLiveDirectoryFetchAt > LIVE_DIRECTORY_CACHE_TTL_MS) {
+  // 1. Refresh bounded directory cache if signed in and TTL expired (or forceRefresh when <10s old cache not fresh)
+  const effectiveTtl = forceRefresh ? 8_000 : LIVE_DIRECTORY_CACHE_TTL_MS;
+  if (isSignedIn && Date.now() - lastLiveDirectoryFetchAt > effectiveTtl) {
     searchedRemote = true;
     if (!inflightLiveDirectoryFetch) {
       inflightLiveDirectoryFetch = (async () => {
@@ -462,7 +474,7 @@ export async function searchSystemUsersLive(params: {
               firestoreQuery(
                 collection(db, 'collaborators'),
                 where('uid', '>=', ''),
-                limit(100)
+                limit(200)
               )
             ),
             getDocs(
@@ -512,7 +524,9 @@ export async function searchSystemUsersLive(params: {
           if (discovered.length > 0) {
             mergeLiveSystemUsersIntoCache(discovered);
           }
-          lastLiveDirectoryFetchAt = Date.now();
+          if (collabRes.status === 'fulfilled' || presenceRes.status === 'fulfilled') {
+            lastLiveDirectoryFetchAt = Date.now();
+          }
         } catch {
           // Graceful fallback to local directory when offline or restricted
         } finally {
@@ -661,14 +675,22 @@ export function formatUserMentionSnippet(entry: UserMentionDirectoryEntry): stri
 }
 
 /**
- * Extracts all `@` user mentions from Markdown/comment text, ignoring code blocks,
- * Markdown link targets, raw URLs, and email addresses (`user@domain.com`).
+ * Formats a collaborator mention as a formatted Wiki-user Markdown link (`[@Nome](https://wiki.user/slug)`).
+ */
+export function formatFormattedUserMentionSnippet(entry: UserMentionDirectoryEntry): string {
+  const safeLabel = entry.displayName.replace(/[\[\]\r\n]/g, '').trim() || entry.handle;
+  return `[@${safeLabel}](https://wiki.user/${encodeURIComponent(entry.personalPageSlug)})`;
+}
+
+/**
+ * Extracts all `@` user mentions (including formatted `https://wiki.user/...` citations) from Markdown/comment text,
+ * ignoring code blocks, unrelated Markdown link targets, raw URLs, and email addresses (`user@domain.com`).
  */
 export function extractUserMentions(
   text: string,
   directory: UserMentionDirectoryEntry[]
 ): ExtractedUserMention[] {
-  if (!text || !text.includes('@')) return [];
+  if (!text || (!text.includes('@') && !text.includes('https://wiki.user/'))) return [];
 
   const mentions: ExtractedUserMention[] = [];
   const parts = text.split(CODE_OR_LINK_OR_URL_REGEX);
@@ -693,6 +715,28 @@ export function extractUserMentions(
           entry,
           isBlocked: Boolean(entry?.isBlocked),
         });
+      } else {
+        const wl = WIKI_USER_LINK_EXACT_REGEX.exec(segment);
+        if (wl) {
+          const label = wl[1].trim();
+          let target = wl[2].trim();
+          try {
+            target = decodeURIComponent(target);
+          } catch {
+            // Keep raw target if malformed URI component
+          }
+          const entry =
+            resolveMentionEntry(target, directory) ?? resolveMentionEntry(label, directory);
+          mentions.push({
+            raw: segment,
+            token: target,
+            label,
+            start: offset,
+            end: offset + segment.length,
+            entry,
+            isBlocked: Boolean(entry?.isBlocked),
+          });
+        }
       }
       offset += segment.length;
       continue;
@@ -741,6 +785,17 @@ export function preprocessUserMentionsInMarkdown(markdown: string): string {
         if (bm) {
           const cleanName = bm[1].trim();
           const cleanSlug = bm[2].trim();
+          return `[@${cleanName}](https://wiki.user/${encodeURIComponent(cleanSlug)})`;
+        }
+        const wl = WIKI_USER_LINK_EXACT_REGEX.exec(segment);
+        if (wl) {
+          const cleanName = wl[1].trim().replace(/^@+/, '');
+          let cleanSlug = wl[2].trim();
+          try {
+            cleanSlug = decodeURIComponent(cleanSlug);
+          } catch {
+            // Keep raw target if malformed URI component
+          }
           return `[@${cleanName}](https://wiki.user/${encodeURIComponent(cleanSlug)})`;
         }
         return segment;

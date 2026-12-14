@@ -94,11 +94,17 @@ import {
   buildUserMentionDirectory,
   detectBlockedUserPage,
   extractUserMentions,
+  formatFormattedUserMentionSnippet,
+  formatUserMentionSnippet,
+  type UserMentionDirectoryEntry,
 } from '../lib/userMentionUtils';
 import {
   EditorialGovernanceAlerts,
+  type ExternalMentionTrigger,
   removeBlockedMentionsFromText,
+  type UserCitationInsertMode,
   UserMentionAutocompletePopover,
+  WikiUserCitationSearchModal,
 } from './UserMentionControls';
 
 const DEFAULT_IMAGE_UPLOAD_CONFIG: ImageUploadExtensionConfig = {
@@ -283,6 +289,11 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   const [templateModalInitialView, setTemplateModalInitialView] = React.useState<'picker' | 'all-list'>('picker');
   const [templateManagerOpen, setTemplateManagerOpen] = React.useState(false);
   const [citationModalOpen, setCitationModalOpen] = React.useState(false);
+  const [userMentionModalOpen, setUserMentionModalOpen] = React.useState(false);
+  const [richMentionTrigger, setRichMentionTrigger] = React.useState<ExternalMentionTrigger | null>(null);
+  const richMentionKeyHandlerRef = React.useRef<
+    ((e: React.KeyboardEvent | KeyboardEvent) => boolean) | null
+  >(null);
   const deferredPreviewContent = React.useDeferredValue(content);
 
   const totalTemplatesCount = React.useMemo(
@@ -838,21 +849,39 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   };
 
   const insertUserMentionTrigger = () => {
+    setUserMentionModalOpen(true);
+  };
+
+  const handleSelectUserFromCitationModal = (
+    entry: UserMentionDirectoryEntry,
+    insertMode: UserCitationInsertMode
+  ) => {
+    if (targetIsFormatted) {
+      formattedPaneRef.current?.insertUserCitation(entry, insertMode);
+      return;
+    }
+
+    const snippet =
+      insertMode === 'formatted'
+        ? `${formatFormattedUserMentionSnippet(entry)} `
+        : insertMode === 'id'
+        ? `${entry.uid} `
+        : `${formatUserMentionSnippet(entry)} `;
+
     const el = textareaRef.current;
     const currentVal = contentRef.current;
     if (!el) {
-      const prefix = currentVal && !/\s$/.test(currentVal) ? ' @' : '@';
-      commitContentChange(`${currentVal}${prefix}`, true);
+      const needsSpace = currentVal.length > 0 && !/\s$/.test(currentVal);
+      commitContentChange(`${currentVal}${needsSpace ? ' ' : ''}${snippet}`, true);
       return;
     }
 
     const start = el.selectionStart;
     const end = el.selectionEnd;
-    const selected = currentVal.slice(start, end);
     const needsLeadingSpace = start > 0 && !/[\s(>\[,;:—–-]/.test(currentVal[start - 1]);
-    const inserted = `${needsLeadingSpace ? ' @' : '@'}${selected}`;
-    const next = currentVal.slice(0, start) + inserted + currentVal.slice(end);
-    const nextCaret = start + inserted.length;
+    const finalSnippet = `${needsLeadingSpace ? ' ' : ''}${snippet}`;
+    const next = currentVal.slice(0, start) + finalSnippet + currentVal.slice(end);
+    const nextCaret = start + finalSnippet.length;
     commitContentChange(next, true);
 
     requestAnimationFrame(() => {
@@ -1141,7 +1170,15 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   // Capture Ctrl+H (Find & Replace), Ctrl+Z (Undo), Ctrl+R (Redo) safely so browser defaults (history/reload) never fire while editing
   React.useEffect(() => {
     const handleCaptureShortcuts = (e: KeyboardEvent) => {
-      if (e.isComposing || infoboxModalOpen || templateModalOpen || citationModalOpen) return;
+      if (
+        e.isComposing ||
+        infoboxModalOpen ||
+        templateModalOpen ||
+        citationModalOpen ||
+        userMentionModalOpen
+      ) {
+        return;
+      }
       const isMod = e.metaKey || e.ctrlKey;
       if (!isMod || e.altKey) return;
 
@@ -1183,10 +1220,26 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
 
     window.addEventListener('keydown', handleCaptureShortcuts, true);
     return () => window.removeEventListener('keydown', handleCaptureShortcuts, true);
-  }, [infoboxModalOpen, templateModalOpen, citationModalOpen, openFindReplace, handleUndo, handleRedo]);
+  }, [
+    infoboxModalOpen,
+    templateModalOpen,
+    citationModalOpen,
+    userMentionModalOpen,
+    openFindReplace,
+    handleUndo,
+    handleRedo,
+  ]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.nativeEvent.isComposing || infoboxModalOpen || templateModalOpen || citationModalOpen) return;
+    if (
+      e.nativeEvent.isComposing ||
+      infoboxModalOpen ||
+      templateModalOpen ||
+      citationModalOpen ||
+      userMentionModalOpen
+    ) {
+      return;
+    }
 
     const isMod = e.metaKey || e.ctrlKey;
     const keyLower = e.key.toLowerCase();
@@ -2269,7 +2322,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                 </button>
                 <button
                   type="button"
-                  title="Citar colaborador usando caractere especial @ (busca ID automaticamente)"
+                  title="Buscar usuário do Wiki-site para citar (@ ou versão formatada)"
                   onMouseDown={(e) => {
                     if (targetIsFormatted) e.preventDefault();
                   }}
@@ -2782,8 +2835,23 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                     value={content}
                     onChange={(nextMarkdown) => commitContentChange(nextMarkdown, false)}
                     onActiveFormatsChange={setActiveRichFormats}
+                    onMentionTriggerChange={setRichMentionTrigger}
+                    onMentionKeyDown={(e) => richMentionKeyHandlerRef.current?.(e) ?? false}
                     roundedClassName={
                       paneMode === 'split' || enableVisualToolbar ? 'rounded-b-xl' : 'rounded-xl'
+                    }
+                  />
+                  <UserMentionAutocompletePopover
+                    externalTrigger={richMentionTrigger}
+                    onDismissExternalTrigger={() => setRichMentionTrigger(null)}
+                    keyHandlerRef={richMentionKeyHandlerRef}
+                    directory={mentionDirectory}
+                    isSignedIn={Boolean(currentUser)}
+                    blockedUids={blockedUids}
+                    defaultInsertMode="formatted"
+                    onDirectoryExpanded={() => setDirectoryRefreshTick((n) => n + 1)}
+                    onSelectCitation={(entry, insertMode) =>
+                      formattedPaneRef.current?.replaceActiveMentionWithUser(entry, insertMode)
                     }
                   />
                 </div>
@@ -3026,6 +3094,18 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
           handleInsertWikiStructure(markdownSnippet);
         }}
         onClose={() => setImageModalOpen(false)}
+      />
+
+      <WikiUserCitationSearchModal
+        isOpen={userMentionModalOpen}
+        directory={mentionDirectory}
+        isSignedIn={Boolean(currentUser)}
+        blockedUids={blockedUids}
+        initialFormat="formatted"
+        isFormattedEditorActive={targetIsFormatted}
+        onDirectoryExpanded={() => setDirectoryRefreshTick((n) => n + 1)}
+        onSelectUser={handleSelectUserFromCitationModal}
+        onClose={() => setUserMentionModalOpen(false)}
       />
     </div>
   );

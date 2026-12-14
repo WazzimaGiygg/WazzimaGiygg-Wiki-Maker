@@ -34,9 +34,10 @@ const NOINCLUDE_TAG_REGEX = /<\/?(?:noinclude|includeonly|onlyinclude)\s*>/gi;
 
 interface ProtectedWikiToken {
   raw: string;
-  kind: 'infobox' | 'template' | 'ref' | 'wikilink' | 'category' | 'directive';
+  kind: 'infobox' | 'template' | 'ref' | 'wikilink' | 'category' | 'directive' | 'usermention';
   label: string;
   slug?: string;
+  mentionFormat?: 'mention' | 'link';
 }
 
 function escapeHtml(text: string): string {
@@ -174,6 +175,42 @@ function protectWikiConstructs(markdown: string): {
         }
       );
 
+      // 4.7. Protect formatted [@Nome](https://wiki.user/slug) user citations
+      next = next.replace(
+        /\[@?([^\]\r\n]{1,80})\]\(https:\/\/wiki\.user\/([^)\s]+)\)/gi,
+        (match, rawLabel: string, rawSlug: string) => {
+          let decodedSlug = rawSlug.trim();
+          try {
+            decodedSlug = decodeURIComponent(decodedSlug);
+          } catch {
+            // Keep rawSlug if malformed URI component
+          }
+          const cleanLabel = rawLabel.replace(/^@+/, '').trim() || decodedSlug;
+          return createToken({
+            raw: match,
+            kind: 'usermention',
+            slug: decodedSlug,
+            label: cleanLabel,
+            mentionFormat: 'link',
+          });
+        }
+      );
+
+      // 4.8. Protect @[Nome](slug) user citations
+      next = next.replace(
+        /@\[([^\]\r\n]{1,80})\]\(([a-zA-Z0-9_-]{2,128})\)/g,
+        (match, rawLabel: string, rawSlug: string) => {
+          const cleanLabel = rawLabel.replace(/^@+/, '').trim() || rawSlug.trim();
+          return createToken({
+            raw: match,
+            kind: 'usermention',
+            slug: rawSlug.trim(),
+            label: cleanLabel,
+            mentionFormat: 'mention',
+          });
+        }
+      );
+
       // 5. Protect [[slug]] and [[slug|Label]]
       next = next.replace(
         /\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g,
@@ -196,11 +233,30 @@ function protectWikiConstructs(markdown: string): {
   return { protectedMarkdown, tokens };
 }
 
+export function createFormattedUserMentionHtml(
+  displayName: string,
+  personalPageSlug: string,
+  format: 'mention' | 'formatted' = 'formatted'
+): string {
+  const safeSlug = escapeHtml(personalPageSlug || 'start');
+  const safeLabel = escapeHtml((displayName || personalPageSlug || 'user').replace(/^@+/, '').trim());
+  const formatAttr = format === 'formatted' ? ' data-wiki-user-format="link"' : '';
+  return `<a href="https://wiki.user/${encodeURIComponent(personalPageSlug || '')}" data-wiki-user="${safeSlug}"${formatAttr} class="wiki-rich-usermark">@${safeLabel}</a>`;
+}
+
 function renderProtectedTokenHtml(
   token: ProtectedWikiToken,
   asBlock: boolean
 ): string {
   const encodedRaw = encodeURIComponent(token.raw);
+
+  if (token.kind === 'usermention') {
+    return createFormattedUserMentionHtml(
+      token.label,
+      token.slug || 'start',
+      token.mentionFormat === 'link' ? 'formatted' : 'mention'
+    );
+  }
 
   if (token.kind === 'wikilink') {
     const safeSlug = escapeHtml(token.slug || 'start');
@@ -510,14 +566,28 @@ function serializeInlineNode(node: Node): string {
       return serializeInlineCode(text);
     }
     case 'a': {
+      const wikiUser = el.getAttribute('data-wiki-user');
       const wikiSlug = el.getAttribute('data-wiki-slug');
       const inner = serializeInlineChildren(el).trim();
+      const href = (el.getAttribute('href') || '').trim();
+      if (wikiUser || href.startsWith('https://wiki.user/')) {
+        let userSlug = wikiUser || href.slice('https://wiki.user/'.length);
+        try {
+          userSlug = decodeURIComponent(userSlug);
+        } catch {
+          // Keep raw slug if malformed URI component
+        }
+        const cleanLabel = inner.replace(/^@+/, '').trim() || userSlug;
+        if (el.getAttribute('data-wiki-user-format') === 'link') {
+          return `[@${cleanLabel}](https://wiki.user/${encodeURIComponent(userSlug)})`;
+        }
+        return `@[${cleanLabel}](${userSlug})`;
+      }
       if (wikiSlug) {
         return inner && inner !== wikiSlug
           ? `[[${wikiSlug}|${inner}]]`
           : `[[${wikiSlug}]]`;
       }
-      const href = (el.getAttribute('href') || '').trim();
       if (href.startsWith('https://wiki.internal/')) {
         const extractedSlug = href.slice('https://wiki.internal/'.length);
         return inner && inner !== extractedSlug
