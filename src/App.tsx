@@ -161,12 +161,17 @@ import {
   ENGLISH_COMMUNITY_TEMPLATES,
   expandTemplatesInWikitext,
   extractSpeedyDeletionTemplate,
+  isTemplatePage,
   STARTER_TEMPLATE_CATEGORY,
   STARTER_TEMPLATE_CONTENT,
   STARTER_TEMPLATE_SLUG,
   STARTER_TEMPLATE_TAGS,
   STARTER_TEMPLATE_TITLE,
 } from './services/templateService';
+import {
+  fetchGovernanceBots,
+  verifyNewArticleWithBots,
+} from './lib/governanceBotsService';
 import {
   TEMPLATE_EXAMPLE_PAGE_CATEGORY,
   TEMPLATE_EXAMPLE_PAGE_CONTENT,
@@ -2104,6 +2109,93 @@ function WikiWorkspace() {
       unsub();
     };
   }, [authReady, isWikiBootReady, user, isAdmin, isBootstrappedBureaucrat, pushToast, navigateToAdminTab]);
+
+  // Real-time Bureaucrat automatic verification when new articles are added by any collaborator
+  const knownPublicSlugsRef = React.useRef<Set<string> | null>(null);
+  React.useEffect(() => {
+    if (!authReady || !isWikiBootReady || !pagesLoaded || !user || !isBureaucrat) {
+      knownPublicSlugsRef.current = null;
+      return;
+    }
+
+    if (!knownPublicSlugsRef.current) {
+      knownPublicSlugsRef.current = new Set(publicPages.map((p) => p.slug));
+      return;
+    }
+
+    const newlyAddedArticles = publicPages.filter((p) => {
+      if (knownPublicSlugsRef.current!.has(p.slug)) return false;
+      knownPublicSlugsRef.current!.add(p.slug);
+      return (
+        p.version === 1 &&
+        p.authorId !== user.uid &&
+        p.authorId !== 'builtin-editorial' &&
+        p.authorId !== 'lgpd-anonymized' &&
+        !isUserOrDiscussionPage(p) &&
+        !isTemplatePage(p)
+      );
+    });
+
+    if (newlyAddedArticles.length === 0) return;
+
+    let cancelled = false;
+    void fetchGovernanceBots()
+      .then(async (bots) => {
+        if (cancelled) return;
+        for (const page of newlyAddedArticles) {
+          const report = await verifyNewArticleWithBots({
+            article: {
+              slug: page.slug,
+              title: page.title,
+              content: page.content,
+              category: page.category,
+              tags: page.tags,
+              visibility: page.visibility,
+              authorId: page.authorId,
+              authorName: page.authorName,
+              isCertified: page.isCertified,
+              certificationLevel: page.certificationLevel,
+              certifiedBy: page.certifiedBy,
+              certifiedByName: page.certifiedByName,
+              certifiedSourceUrl: page.certifiedSourceUrl,
+            },
+            actor: user,
+            actorIsBureaucrat: true,
+            wikiPages: allPages,
+            bots,
+          });
+          if (!cancelled && report.checked && !report.passed) {
+            pushToast({
+              tone: report.highestSeverity === 'critical' ? 'warning' : 'info',
+              title: `Bot auditou novo artigo :${page.slug}`,
+              description: `${report.issues.length} apontamento(s): ${report.issues
+                .map((i) => i.title)
+                .slice(0, 2)
+                .join(' · ')}`,
+              meta: `Autor: ${page.authorName}`,
+              actionLabel: 'Auditoria',
+              onAction: () => navigateToAdminTab('bots'),
+              durationMs: 9000,
+            });
+          }
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    authReady,
+    isWikiBootReady,
+    pagesLoaded,
+    user,
+    isBureaucrat,
+    publicPages,
+    allPages,
+    pushToast,
+    navigateToAdminTab,
+  ]);
   const isActiveUserOrDiscussionPage = Boolean(
     activePage && isUserOrDiscussionPage(activePage)
   );
@@ -2337,6 +2429,80 @@ function WikiWorkspace() {
     requestTabChange,
   ]);
 
+  const runAutoNewArticleBotVerification = React.useCallback(
+    async (article: {
+      slug: string;
+      title: string;
+      content: string;
+      category: string;
+      tags: string[];
+      visibility: PageVisibility;
+      certification?: PageCertificationInput;
+    }) => {
+      if (!user) return;
+      const actorName = user.displayName || user.email?.split('@')[0] || 'Collaborator';
+      try {
+        const report = await verifyNewArticleWithBots({
+          article: {
+            slug: article.slug,
+            title: article.title,
+            content: article.content,
+            category: article.category,
+            tags: article.tags,
+            visibility: article.visibility,
+            authorId: user.uid,
+            authorName: actorName,
+            isCertified: article.certification?.isCertified,
+            certificationLevel: article.certification?.certificationLevel,
+            certifiedBy: article.certification?.isCertified ? user.uid : undefined,
+            certifiedByName: article.certification?.isCertified ? actorName : undefined,
+            certifiedSourceUrl: article.certification?.certifiedSourceUrl,
+          },
+          actor: user,
+          actorIsBureaucrat: isBureaucrat,
+          wikiPages: allPages,
+        });
+        if (!report.checked) return;
+
+        if (report.passed) {
+          pushToast({
+            tone: 'success',
+            title: 'Verificação automática por bots aprovada',
+            description: `O artigo ":${article.slug}" passou nas verificações automáticas de fontes, links e integridade editorial.`,
+            durationMs: 4200,
+          });
+        } else {
+          const summaryLabels = report.issues
+            .map((i) => i.title)
+            .slice(0, 2)
+            .join(' · ');
+          pushToast({
+            tone: 'warning',
+            title: `Bot detectou ${report.issues.length} apontamento(s) em :${article.slug}`,
+            description:
+              summaryLabels +
+              (report.findingsPersisted > 0
+                ? ` (${report.findingsPersisted} registro(s) salvo(s) na auditoria de bots)`
+                : ''),
+            actionLabel: isBureaucrat ? 'Ver auditoria' : 'Revisar artigo',
+            onAction: () => {
+              if (isBureaucrat && report.findingsPersisted > 0) {
+                navigateToAdminTab('bots');
+              } else {
+                navigateToPage(article.slug);
+                setActiveTab('edit');
+              }
+            },
+            durationMs: 8500,
+          });
+        }
+      } catch (err) {
+        console.warn('Non-fatal new-article bot verification skip:', err);
+      }
+    },
+    [user, isBureaucrat, allPages, pushToast, navigateToAdminTab, navigateToPage]
+  );
+
   const handleCreateSave = async (data: {
     slug: string;
     title: string;
@@ -2354,10 +2520,15 @@ function WikiWorkspace() {
     setSaveError(null);
     try {
       const createdSlug = await createWikiPage(data, user);
+      knownPublicSlugsRef.current?.add(createdSlug);
       hasUnsavedChangesRef.current = false;
       setHasUnsavedChanges(false);
       notifiedDirtySessionRef.current = false;
       navigateToPage(createdSlug);
+      void runAutoNewArticleBotVerification({
+        ...data,
+        slug: createdSlug,
+      });
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Failed to create page.');
     } finally {
@@ -2387,7 +2558,12 @@ function WikiWorkspace() {
     setSaveError(null);
     try {
       if (activePage.authorId === 'builtin-editorial') {
-        await createWikiPage({ ...data, slug: activePage.slug }, user);
+        const createdSlug = await createWikiPage({ ...data, slug: activePage.slug }, user);
+        knownPublicSlugsRef.current?.add(createdSlug);
+        void runAutoNewArticleBotVerification({
+          ...data,
+          slug: createdSlug,
+        });
       } else {
         await updateWikiPage(activePage, data, user, canManageActiveMeta);
 
@@ -2541,7 +2717,12 @@ function WikiWorkspace() {
       };
 
       if (activePage.authorId === 'builtin-editorial') {
-        await createWikiPage(payload, user);
+        const createdSlug = await createWikiPage(payload, user);
+        knownPublicSlugsRef.current?.add(createdSlug);
+        void runAutoNewArticleBotVerification({
+          ...payload,
+          slug: createdSlug,
+        });
       } else {
         await updateWikiPage(activePage, payload, user, canManageActiveMeta);
 

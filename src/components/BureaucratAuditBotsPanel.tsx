@@ -358,8 +358,9 @@ export const BureaucratAuditBotsPanel: React.FC<BureaucratAuditBotsPanelProps> =
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400 max-w-2xl">
               Activate specific verification bots below and run scans across moderation logs,
-              LGPD timelines, SPI conflicts, and certification provenance. Both bot activation and
-              detected findings are restricted exclusively to Bureaucrats.
+              LGPD timelines, SPI conflicts, certification provenance, and newly added articles.
+              The New Articles Verification Bot also checks new articles automatically upon
+              publication or import.
             </p>
           </div>
 
@@ -447,7 +448,7 @@ export const BureaucratAuditBotsPanel: React.FC<BureaucratAuditBotsPanelProps> =
             <span>Verification Bot Fleet ({bots.length})</span>
           </h3>
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            Bots only inspect records when enabled by a Bureaucrat
+            New articles are verified automatically on creation when enabled
           </span>
         </div>
 

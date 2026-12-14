@@ -57,6 +57,7 @@ import {
   fetchGovernanceBotFindings,
   fetchGovernanceBots,
   type ResolvedGovernanceBot,
+  syncNewArticleFindingsForBureaucrat,
 } from '../lib/governanceBotsService';
 import { updateWikiPage } from '../lib/wikiService';
 import { isTemplatePage } from '../services/templateService';
@@ -271,6 +272,37 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
       actor: currentUser,
     });
   }, [snapshot, sockpuppetCases, currentUser]);
+
+  const autoNewArticlesBotSigRef = React.useRef<string>('');
+  React.useEffect(() => {
+    if (!isBureaucrat || !snapshot || governanceBots.length === 0) return;
+    const newArticlesBot = governanceBots.find((b) => b.id === 'bot-new-articles-audit');
+    if (!newArticlesBot?.enabled) return;
+
+    const v1Slugs = snapshot.pages
+      .filter((p) => p.version === 1)
+      .map((p) => p.slug)
+      .sort()
+      .join(',');
+    const sig = `${newArticlesBot.enabled}:${newArticlesBot.severityThreshold}:${v1Slugs}`;
+    if (autoNewArticlesBotSigRef.current === sig) return;
+    autoNewArticlesBotSigRef.current = sig;
+
+    let cancelled = false;
+    void syncNewArticleFindingsForBureaucrat({
+      bots: governanceBots,
+      existingFindings: botFindings,
+      snapshot,
+      actor: currentUser,
+    }).then((res) => {
+      if (!cancelled && res.newFindingsCount > 0) {
+        void reloadBotsData();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isBureaucrat, snapshot, governanceBots, botFindings, currentUser, reloadBotsData]);
 
   const pagesBySlug = React.useMemo(() => {
     const map = new Map<string, WikiPage>();

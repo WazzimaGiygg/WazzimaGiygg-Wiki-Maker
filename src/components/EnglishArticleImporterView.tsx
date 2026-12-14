@@ -29,6 +29,11 @@ import {
   normalizeImporterSlug,
   type PopularEnglishArticleItem,
 } from '../lib/articleImporter';
+import {
+  fetchGovernanceBots,
+  type ResolvedGovernanceBot,
+  verifyNewArticleWithBots,
+} from '../lib/governanceBotsService';
 import { createWikiPage } from '../lib/wikiService';
 import {
   type PageVisibility,
@@ -367,10 +372,42 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
         user
       );
       setLastSavedSlug(savedSlug);
+
+      const actorName = user.displayName || user.email?.split('@')[0] || 'Bureaucrat';
+      const botReport = await verifyNewArticleWithBots({
+        article: {
+          slug: savedSlug,
+          title: draftTitle.trim() || draft.title,
+          content: draftContent,
+          category: draftCategory.trim() || 'reference',
+          tags: cleanTags,
+          visibility: draftVisibility,
+          authorId: user.uid,
+          authorName: actorName,
+          isCertified: true,
+          certificationLevel: 'imported-certified',
+          certifiedBy: user.uid,
+          certifiedByName: actorName,
+          certifiedSourceUrl: draft.sourceUrl,
+        },
+        actor: user,
+        actorIsBureaucrat: isBureaucrat,
+        wikiPages,
+      });
+
+      const botNote = !botReport.checked
+        ? ''
+        : botReport.passed
+        ? ' Automatic bot verification passed.'
+        : ` Bot flagged ${botReport.issues.length} item(s): ${botReport.issues
+            .map((i) => i.title)
+            .slice(0, 2)
+            .join(' · ')}.`;
+
       onNotify?.({
-        tone: 'success',
+        tone: botReport.checked && !botReport.passed ? 'warning' : 'success',
         title: 'Certified English article imported to Wiki DB',
-        description: `"${draftTitle}" saved and certified as :${savedSlug} with full source references.`,
+        description: `"${draftTitle}" saved and certified as :${savedSlug} with full source references.${botNote}`,
       });
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Failed to save certified imported article.');
@@ -399,6 +436,14 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
 
     const usedSlugs = new Set<string>(existingSlugs);
     const results: BatchImportResult[] = [];
+    const actorName = user.displayName || user.email?.split('@')[0] || 'Bureaucrat';
+    let cachedBots: ResolvedGovernanceBot[] | undefined;
+    try {
+      cachedBots = await fetchGovernanceBots();
+    } catch {
+      cachedBots = undefined;
+    }
+    let totalBotIssues = 0;
 
     for (let i = 0; i < selectedItems.length; i++) {
       const item = selectedItems[i];
@@ -433,6 +478,29 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
           user
         );
 
+        const botReport = await verifyNewArticleWithBots({
+          article: {
+            slug,
+            title: converted.title,
+            content: converted.wikiContent,
+            category: converted.category || 'reference',
+            tags: certifiedTags,
+            visibility: 'public',
+            authorId: user.uid,
+            authorName: actorName,
+            isCertified: true,
+            certificationLevel: 'imported-certified',
+            certifiedBy: user.uid,
+            certifiedByName: actorName,
+            certifiedSourceUrl: converted.sourceUrl,
+          },
+          actor: user,
+          actorIsBureaucrat: isBureaucrat,
+          wikiPages,
+          bots: cachedBots,
+        });
+        totalBotIssues += botReport.issues.length;
+
         results.push({
           url: item.url,
           title: converted.title,
@@ -454,12 +522,18 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
     setSelectedFeedUrls(new Set());
 
     const okCount = results.filter((r) => r.status === 'imported').length;
+    const botSummarySuffix =
+      okCount > 0
+        ? totalBotIssues > 0
+          ? ` Bots detected ${totalBotIssues} audit item(s) across imported articles.`
+          : ' All imported articles passed automatic bot verification.'
+        : '';
     onNotify?.({
-      tone: okCount > 0 ? 'success' : 'warning',
+      tone: okCount > 0 ? (totalBotIssues > 0 ? 'warning' : 'success') : 'warning',
       title: `Certified batch import finished (${okCount}/${results.length})`,
       description:
         okCount > 0
-          ? `${okCount} Certified English article${okCount === 1 ? '' : 's'} imported into the wiki database with verified citations.`
+          ? `${okCount} Certified English article${okCount === 1 ? '' : 's'} imported into the wiki database with verified citations.${botSummarySuffix}`
           : 'No selected articles could be imported.',
     });
   };

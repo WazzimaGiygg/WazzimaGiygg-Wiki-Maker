@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   serverTimestamp,
   updateDoc,
@@ -19,7 +20,9 @@ import {
   type LgpdRequest,
   type SockpuppetCase,
   VALIDATION_LIMITS,
+  type WikiPage,
 } from '../types/wiki';
+import { isTemplatePage } from '../services/templateService';
 import { analyzeSockpuppetSignals } from './adminGovernanceService';
 import {
   type AdminDashboardSnapshot,
@@ -27,7 +30,10 @@ import {
   type NoticePresetId,
   notifyUserDiscussionPage,
 } from './adminService';
+import { isBlockedWikipediaUrl } from './articleImporter';
 import { db, handleFirestoreError, OperationType } from './firebase';
+import { checkArticleProfanity } from './profanityFilter';
+import { buildUserMentionDirectory, extractUserMentions } from './userMentionUtils';
 import { isUserOrDiscussionPage } from './wikiService';
 
 export interface GovernanceBotCatalogItem {
@@ -35,6 +41,7 @@ export interface GovernanceBotCatalogItem {
   name: string;
   description: string;
   category: GovernanceBotCategory;
+  defaultEnabled?: boolean;
   defaultSeverityThreshold: GovernanceBotSeverity;
   defaultAutoAlertOnScan: boolean;
   checksSummary: string[];
@@ -128,6 +135,22 @@ export const GOVERNANCE_BOT_CATALOG: GovernanceBotCatalogItem[] = [
       'Zero-contribution administrators or accounts inactive for over 90 days',
     ],
   },
+  {
+    id: 'bot-new-articles-audit',
+    name: 'New Articles Verification Bot',
+    description:
+      'Automatically audits newly added articles for missing citations, stub content, Wikipedia/Wikimedia links, blocked-user mentions, profanity, and category rule compliance.',
+    category: 'editorial-integrity',
+    defaultEnabled: true,
+    defaultSeverityThreshold: 'info',
+    defaultAutoAlertOnScan: true,
+    checksSummary: [
+      'Automatic scan on every new article creation or import (excluding user/template utility pages)',
+      'Missing independent references (<ref>, {{Reflist}}, bibliography section, or external sources)',
+      'Stub or minimal-substance newly added articles (< 120 chars or < 18 words of prose)',
+      'Prohibited Wikipedia/Wikimedia links, profanity, blocked-user @ citations, and category tag violations',
+    ],
+  },
 ];
 
 const SEVERITY_RANK: Record<GovernanceBotSeverity, number> = {
@@ -180,7 +203,7 @@ function buildDefaultBotRecord(item: GovernanceBotCatalogItem): ResolvedGovernan
     name: item.name,
     description: item.description,
     category: item.category,
-    enabled: false,
+    enabled: Boolean(item.defaultEnabled),
     severityThreshold: item.defaultSeverityThreshold,
     autoAlertOnScan: item.defaultAutoAlertOnScan,
     lastRunBy: '',
@@ -194,6 +217,10 @@ function buildDefaultBotRecord(item: GovernanceBotCatalogItem): ResolvedGovernan
     persisted: false,
     checksSummary: item.checksSummary,
   };
+}
+
+export function getDefaultGovernanceBots(): ResolvedGovernanceBot[] {
+  return GOVERNANCE_BOT_CATALOG.map((item) => buildDefaultBotRecord(item));
 }
 
 export async function fetchGovernanceBots(): Promise<ResolvedGovernanceBot[]> {
@@ -908,14 +935,739 @@ function evaluateBotFindings(
     }
   }
 
+  if (bot.id === 'bot-new-articles-audit') {
+    const mentionDirectory = buildUserMentionDirectory(
+      snapshot.pages,
+      snapshot.users.filter((u) => Boolean(u.blocked)).map((u) => u.uid)
+    );
+    for (const page of snapshot.pages) {
+      if (page.version !== 1) continue;
+      const checks = evaluateNewArticleBotChecks(
+        {
+          slug: page.slug,
+          title: page.title,
+          content: page.content,
+          category: page.category,
+          tags: page.tags,
+          visibility: page.visibility,
+          authorId: page.authorId,
+          authorName: page.authorName,
+          isCertified: page.isCertified,
+          certificationLevel: page.certificationLevel,
+          certifiedBy: page.certifiedBy,
+          certifiedByName: page.certifiedByName,
+          certifiedSourceUrl: page.certifiedSourceUrl,
+        },
+        {
+          mentionDirectory,
+          bureaucratUids,
+        }
+      );
+      for (const issue of checks) {
+        push({
+          severity: issue.severity,
+          fingerprint: issue.fingerprint,
+          title: issue.title,
+          summary: issue.summary,
+          evidence: issue.evidence,
+          adminUid: issue.adminUid,
+          adminName: issue.adminName,
+          targetUid: issue.targetUid,
+          targetName: issue.targetName,
+          pageSlug: issue.pageSlug,
+        });
+      }
+    }
+  }
+
   return findings;
+}
+
+export interface NewArticleAuditSubject {
+  slug: string;
+  title: string;
+  content: string;
+  category: string;
+  tags: string[];
+  visibility: string;
+  authorId: string;
+  authorName: string;
+  isCertified?: boolean;
+  certificationLevel?: string;
+  certifiedBy?: string;
+  certifiedByName?: string;
+  certifiedSourceUrl?: string;
+}
+
+export interface NewArticleBotCheckIssue {
+  code:
+    | 'cat-page-tag-violation'
+    | 'non-bureaucrat-cert'
+    | 'invalid-import-source'
+    | 'wikipedia-link'
+    | 'profanity'
+    | 'blocked-user-mention'
+    | 'missing-sources'
+    | 'stub-content';
+  severity: GovernanceBotSeverity;
+  fingerprint: string;
+  title: string;
+  summary: string;
+  evidence: string;
+  adminUid: string;
+  adminName: string;
+  targetUid: string;
+  targetName: string;
+  pageSlug: string;
+}
+
+const HTTP_URL_SCAN_REGEX = /https?:\/\/[^\s)<>"'\]\}]+/gi;
+
+function extractProseForStubCheck(rawContent: string): string {
+  return (rawContent || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/~~~[\s\S]*?~~~/g, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/\{\{[\s\S]*?\}\}/g, ' ')
+    .replace(/\[\[\s*(?:category|categoria)\s*:[^\]]*\]\]/gi, ' ')
+    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, ' ')
+    .replace(/<ref[^/>]*\/>/gi, ' ')
+    .replace(/https?:\/\/[^\s)>\]]+/gi, ' ')
+    .replace(/[#*_`>|[\]()!]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function hasIndependentReferencesInContent(
+  content: string,
+  certifiedSourceUrl?: string
+): boolean {
+  if (
+    certifiedSourceUrl &&
+    /^https?:\/\//i.test(certifiedSourceUrl.trim()) &&
+    !isBlockedWikipediaUrl(certifiedSourceUrl)
+  ) {
+    return true;
+  }
+  const text = content || '';
+  if (/<ref(?:\s+[^>]*)?>[\s\S]*?<\/ref>/i.test(text) || /<ref\s+[^>]*\/>/i.test(text)) {
+    return true;
+  }
+  if (/\{\{\s*(?:reflist|refer[eê]ncias|cita[cç][oõ]es|references)\b/i.test(text)) {
+    return true;
+  }
+  if (
+    /^#{1,6}\s*(?:references|refer[eê]ncias|sources|fontes|bibliografia|bibliography|external links|liga[cç][oõ]es externas)\b/im.test(
+      text
+    )
+  ) {
+    return true;
+  }
+  const urls = text.match(HTTP_URL_SCAN_REGEX) ?? [];
+  return urls.some(
+    (u) => !/^https?:\/\/wiki\.user(?:\/|$)/i.test(u) && !isBlockedWikipediaUrl(u)
+  );
+}
+
+export function evaluateNewArticleBotChecks(
+  article: NewArticleAuditSubject,
+  options: {
+    wikiPages?: WikiPage[];
+    blockedUids?: Set<string> | string[];
+    mentionDirectory?: ReturnType<typeof buildUserMentionDirectory>;
+    bureaucratUids?: Set<string>;
+  } = {}
+): NewArticleBotCheckIssue[] {
+  const slug = (article.slug || '').trim();
+  const title = (article.title || '').trim();
+  const content = article.content || '';
+  const tags = Array.isArray(article.tags) ? article.tags : [];
+  const authorId = (article.authorId || '').trim();
+  const authorName = sanitizeString(article.authorName || 'Collaborator', 80) || 'Collaborator';
+
+  if (
+    !slug ||
+    authorId === 'builtin-editorial' ||
+    authorId === 'lgpd-anonymized' ||
+    isUserOrDiscussionPage({ slug, tags }) ||
+    isTemplatePage({ slug, tags })
+  ) {
+    return [];
+  }
+
+  const issues: NewArticleBotCheckIssue[] = [];
+  const safeSlug = safeIdOrEmpty(slug);
+  const safeAuthorUid = safeIdOrEmpty(authorId);
+  const isCategoryPage =
+    /^(category|categoria)-.+/i.test(slug) || /^\s*(category|categoria)\s*:/i.test(title);
+
+  // 1. Category page tag rule
+  if (isCategoryPage && /\[\[\s*(category|categoria)\s*:[^\]]*\]\]/i.test(content)) {
+    issues.push({
+      code: 'cat-page-tag-violation',
+      severity: 'warning',
+      fingerprint: `new-cat-tag:${slug}`,
+      title: `Category page violates rule by containing [[Category:...]] tag (:${slug})`,
+      summary: `New category page "${title || slug}" contains embedded category tags that should not exist on category pages.`,
+      evidence: `Author: ${authorName} | Slug: :${slug}`,
+      adminUid: '',
+      adminName: '',
+      targetUid: safeAuthorUid,
+      targetName: authorName,
+      pageSlug: safeSlug,
+    });
+  }
+
+  // 2. Certification provenance checks (when flagged certified)
+  if (article.isCertified) {
+    const certActor = (article.certifiedBy || authorId || '').trim();
+    if (options.bureaucratUids && certActor && !options.bureaucratUids.has(certActor)) {
+      issues.push({
+        code: 'non-bureaucrat-cert',
+        severity: 'critical',
+        fingerprint: `new-non-bureaucrat-cert:${slug}:${certActor}`,
+        title: `New certified article lacks Bureaucrat provenance (:${slug})`,
+        summary: `Article "${title || slug}" was marked certified by ${article.certifiedByName || authorName}, who is not listed as an active Bureaucrat.`,
+        evidence: `Level: ${article.certificationLevel || 'unknown'} | certifiedBy: ${certActor}`,
+        adminUid: safeIdOrEmpty(certActor),
+        adminName: sanitizeString(article.certifiedByName || authorName, 80),
+        targetUid: safeAuthorUid,
+        targetName: authorName,
+        pageSlug: safeSlug,
+      });
+    }
+
+    if (
+      article.certificationLevel === 'imported-certified' &&
+      (!article.certifiedSourceUrl ||
+        !/^https?:\/\//i.test(article.certifiedSourceUrl) ||
+        isBlockedWikipediaUrl(article.certifiedSourceUrl))
+    ) {
+      issues.push({
+        code: 'invalid-import-source',
+        severity: 'warning',
+        fingerprint: `new-invalid-import-source:${slug}`,
+        title: `Imported certified article has invalid/forbidden source URL (:${slug})`,
+        summary: `Imported certified article "${title || slug}" has missing, malformed, or Wikipedia-origin certifiedSourceUrl.`,
+        evidence: `certifiedSourceUrl: "${article.certifiedSourceUrl || '(empty)'}"`,
+        adminUid: safeIdOrEmpty(article.certifiedBy),
+        adminName: sanitizeString(article.certifiedByName || authorName, 80),
+        targetUid: safeAuthorUid,
+        targetName: authorName,
+        pageSlug: safeSlug,
+      });
+    }
+  }
+
+  // 3. Prohibited Wikipedia / Wikimedia URLs in article body
+  const foundUrls = content.match(HTTP_URL_SCAN_REGEX) ?? [];
+  const blockedWikiUrls = Array.from(
+    new Set(
+      foundUrls
+        .map((u) => u.replace(/[.,;:!?)\]]+$/, ''))
+        .filter((u) => !/^https?:\/\/wiki\.user(?:\/|$)/i.test(u) && isBlockedWikipediaUrl(u))
+    )
+  );
+  if (blockedWikiUrls.length > 0) {
+    issues.push({
+      code: 'wikipedia-link',
+      severity: 'critical',
+      fingerprint: `new-wikipedia-link:${slug}`,
+      title: `Prohibited Wikipedia/Wikimedia link in new article (:${slug})`,
+      summary: `New article "${title || slug}" contains ${blockedWikiUrls.length} prohibited Wikipedia/Wikimedia URL(s).`,
+      evidence: `Blocked URLs: ${blockedWikiUrls.slice(0, 3).join(', ')}`,
+      adminUid: '',
+      adminName: '',
+      targetUid: safeAuthorUid,
+      targetName: authorName,
+      pageSlug: safeSlug,
+    });
+  }
+
+  // 4. Profanity / offensive terms check
+  const profanity = checkArticleProfanity({
+    title,
+    slug,
+    tags: tags.join(', '),
+    content,
+  });
+  if (profanity.hasProfanity) {
+    issues.push({
+      code: 'profanity',
+      severity: 'critical',
+      fingerprint: `new-profanity:${slug}`,
+      title: `Offensive terminology detected in new article (:${slug})`,
+      summary: `Bot detected ${profanity.matches.length} prohibited term(s) across ${profanity.fields.join(', ')} in "${title || slug}".`,
+      evidence: `Masked terms: ${profanity.uniqueMaskedTerms.slice(0, 5).join(', ')}`,
+      adminUid: '',
+      adminName: '',
+      targetUid: safeAuthorUid,
+      targetName: authorName,
+      pageSlug: safeSlug,
+    });
+  }
+
+  // 5. Blocked-user @ citations check
+  const mentionDir =
+    options.mentionDirectory ??
+    buildUserMentionDirectory(options.wikiPages ?? [], options.blockedUids);
+  const blockedMentions = extractUserMentions(content, mentionDir).filter((m) => m.isBlocked);
+  if (blockedMentions.length > 0) {
+    const names = Array.from(
+      new Set(blockedMentions.map((m) => m.entry?.displayName || m.label))
+    );
+    issues.push({
+      code: 'blocked-user-mention',
+      severity: 'warning',
+      fingerprint: `new-blocked-mention:${slug}`,
+      title: `New article cites blocked collaborator(s) (:${slug})`,
+      summary: `Article "${title || slug}" cites ${names.length} blocked user(s) (${names.slice(0, 3).join(', ')}), who cannot reply.`,
+      evidence: `Cited blocked accounts: ${names.slice(0, 5).join(', ')}`,
+      adminUid: '',
+      adminName: '',
+      targetUid: safeAuthorUid,
+      targetName: authorName,
+      pageSlug: safeSlug,
+    });
+  }
+
+  // Remaining checks apply to standard articles (skip Category index pages)
+  if (!isCategoryPage) {
+    // 6. Missing independent citations / sources
+    if (!hasIndependentReferencesInContent(content, article.certifiedSourceUrl)) {
+      issues.push({
+        code: 'missing-sources',
+        severity: 'warning',
+        fingerprint: `new-missing-sources:${slug}`,
+        title: `New article lacks independent sources or references (:${slug})`,
+        summary: `Article "${title || slug}" was published without <ref> citations, {{Reflist}}, or external reference links.`,
+        evidence: `Category: ${article.category || 'general'} | Author: ${authorName}`,
+        adminUid: '',
+        adminName: '',
+        targetUid: safeAuthorUid,
+        targetName: authorName,
+        pageSlug: safeSlug,
+      });
+    }
+
+    // 7. Stub / minimal prose length
+    const prose = extractProseForStubCheck(content);
+    const wordCount = prose ? prose.split(/\s+/).filter(Boolean).length : 0;
+    if (prose.length < 120 || wordCount < 18) {
+      issues.push({
+        code: 'stub-content',
+        severity: 'info',
+        fingerprint: `new-stub-content:${slug}`,
+        title: `New article flagged as short stub (:${slug})`,
+        summary: `Article "${title || slug}" contains minimal encyclopedic prose (${wordCount} words, ${prose.length} chars) and may need expansion.`,
+        evidence: `Word count: ${wordCount} | Prose length: ${prose.length} chars`,
+        adminUid: '',
+        adminName: '',
+        targetUid: safeAuthorUid,
+        targetName: authorName,
+        pageSlug: safeSlug,
+      });
+    }
+  }
+
+  return issues;
+}
+
+export interface NewArticleBotVerificationResult {
+  checked: boolean;
+  botEnabled: boolean;
+  passed: boolean;
+  issues: NewArticleBotCheckIssue[];
+  highestSeverity: GovernanceBotSeverity | null;
+  findingsPersisted: number;
+  authorNotified: boolean;
+}
+
+export async function verifyNewArticleWithBots(input: {
+  article: NewArticleAuditSubject;
+  actor: User;
+  actorIsBureaucrat: boolean;
+  wikiPages?: WikiPage[];
+  blockedUids?: Set<string> | string[];
+  bots?: ResolvedGovernanceBot[];
+  persistFindings?: boolean;
+}): Promise<NewArticleBotVerificationResult> {
+  const { article, actor, actorIsBureaucrat } = input;
+  let bots = input.bots;
+
+  if (!bots) {
+    if (actorIsBureaucrat) {
+      try {
+        bots = await fetchGovernanceBots();
+      } catch {
+        bots = getDefaultGovernanceBots();
+      }
+    } else {
+      bots = getDefaultGovernanceBots();
+    }
+  }
+
+  const newArticlesBot =
+    bots.find((b) => b.id === 'bot-new-articles-audit') ??
+    getDefaultGovernanceBots().find((b) => b.id === 'bot-new-articles-audit')!;
+
+  if (!newArticlesBot.enabled) {
+    return {
+      checked: false,
+      botEnabled: false,
+      passed: true,
+      issues: [],
+      highestSeverity: null,
+      findingsPersisted: 0,
+      authorNotified: false,
+    };
+  }
+
+  const thresholdRank = SEVERITY_RANK[newArticlesBot.severityThreshold];
+  const rawIssues = evaluateNewArticleBotChecks(article, {
+    wikiPages: input.wikiPages,
+    blockedUids: input.blockedUids,
+  });
+
+  // Never block utility pages or return noise for personal/template pages
+  const isSkippedUtility =
+    !article.slug ||
+    article.authorId === 'builtin-editorial' ||
+    article.authorId === 'lgpd-anonymized' ||
+    isUserOrDiscussionPage({ slug: article.slug, tags: article.tags }) ||
+    isTemplatePage({ slug: article.slug, tags: article.tags });
+
+  if (isSkippedUtility) {
+    return {
+      checked: false,
+      botEnabled: true,
+      passed: true,
+      issues: [],
+      highestSeverity: null,
+      findingsPersisted: 0,
+      authorNotified: false,
+    };
+  }
+
+  const issues = rawIssues.filter((i) => SEVERITY_RANK[i.severity] >= thresholdRank);
+  const highestSeverity = issues.reduce<GovernanceBotSeverity | null>((acc, cur) => {
+    if (!acc) return cur.severity;
+    return SEVERITY_RANK[cur.severity] > SEVERITY_RANK[acc] ? cur.severity : acc;
+  }, null);
+
+  let findingsPersisted = 0;
+  let authorNotified = false;
+
+  // Only Bureaucrats can read/write /governance_bots and /governance_bot_findings per firestore.rules
+  if (actorIsBureaucrat && input.persistFindings !== false && issues.length > 0) {
+    try {
+      const actorName = getActorDisplayName(actor);
+      const batch = writeBatch(db);
+      const botRef = doc(db, 'governance_bots', newArticlesBot.id);
+
+      if (!newArticlesBot.persisted) {
+        batch.set(botRef, {
+          id: newArticlesBot.id,
+          scope: 'governance',
+          name: sanitizeString(newArticlesBot.name, VALIDATION_LIMITS.BOT_NAME_MAX_LENGTH),
+          description: sanitizeString(
+            newArticlesBot.description,
+            VALIDATION_LIMITS.BOT_DESCRIPTION_MAX_LENGTH
+          ),
+          category: newArticlesBot.category,
+          enabled: newArticlesBot.enabled,
+          severityThreshold: newArticlesBot.severityThreshold,
+          autoAlertOnScan: newArticlesBot.autoAlertOnScan,
+          lastRunBy: actor.uid,
+          lastRunByName: actorName,
+          lastFindingCount: issues.length,
+          lastRunAt: serverTimestamp(),
+          updatedBy: actor.uid,
+          updatedByName: actorName,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        batch.update(botRef, {
+          lastRunBy: actor.uid,
+          lastRunByName: actorName,
+          lastFindingCount: issues.length,
+          lastRunAt: serverTimestamp(),
+          updatedBy: actor.uid,
+          updatedByName: actorName,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      const candidateIds = issues.map((issue) =>
+        buildDeterministicFindingId(newArticlesBot.id, issue.fingerprint)
+      );
+      const existingSnaps = await Promise.all(
+        candidateIds.map((id) => getDoc(doc(db, 'governance_bot_findings', id)))
+      );
+      const existingById = new Map<string, GovernanceBotFinding>();
+      existingSnaps.forEach((snap) => {
+        if (snap.exists()) {
+          existingById.set(snap.id, {
+            id: snap.id,
+            ...(snap.data() as Omit<GovernanceBotFinding, 'id'>),
+          });
+        }
+      });
+      const pendingNotices: Array<{
+        id: string;
+        botName: string;
+        severity: GovernanceBotSeverity;
+        fingerprint: string;
+        title: string;
+        summary: string;
+        evidence: string;
+        pageSlug: string;
+      }> = [];
+
+      for (let idx = 0; idx < issues.length; idx += 1) {
+        const issue = issues[idx];
+        const findingId = candidateIds[idx];
+        const findingRef = doc(db, 'governance_bot_findings', findingId);
+        const existing = existingById.get(findingId);
+
+        if (!existing) {
+          findingsPersisted += 1;
+          batch.set(findingRef, {
+            id: findingId,
+            botId: newArticlesBot.id,
+            botName: sanitizeString(newArticlesBot.name, VALIDATION_LIMITS.BOT_NAME_MAX_LENGTH),
+            category: newArticlesBot.category,
+            severity: issue.severity,
+            status: 'open',
+            fingerprint: sanitizeString(
+              issue.fingerprint,
+              VALIDATION_LIMITS.BOT_FINDING_FINGERPRINT_MAX_LENGTH
+            ),
+            title: sanitizeString(issue.title, VALIDATION_LIMITS.BOT_FINDING_TITLE_MAX_LENGTH),
+            summary: sanitizeString(issue.summary, VALIDATION_LIMITS.BOT_FINDING_SUMMARY_MAX_LENGTH),
+            evidence: sanitizeString(
+              issue.evidence,
+              VALIDATION_LIMITS.BOT_FINDING_EVIDENCE_MAX_LENGTH
+            ),
+            adminUid: issue.adminUid,
+            adminName: sanitizeString(issue.adminName, VALIDATION_LIMITS.AUTHOR_NAME_MAX_LENGTH),
+            targetUid: issue.targetUid,
+            targetName: sanitizeString(issue.targetName, VALIDATION_LIMITS.AUTHOR_NAME_MAX_LENGTH),
+            pageSlug: issue.pageSlug,
+            resolutionNote: '',
+            reviewedBy: '',
+            reviewedByName: '',
+            detectedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          batch.update(findingRef, {
+            botName: sanitizeString(newArticlesBot.name, VALIDATION_LIMITS.BOT_NAME_MAX_LENGTH),
+            category: newArticlesBot.category,
+            severity: issue.severity,
+            status: existing.status,
+            title: sanitizeString(issue.title, VALIDATION_LIMITS.BOT_FINDING_TITLE_MAX_LENGTH),
+            summary: sanitizeString(issue.summary, VALIDATION_LIMITS.BOT_FINDING_SUMMARY_MAX_LENGTH),
+            evidence: sanitizeString(
+              issue.evidence,
+              VALIDATION_LIMITS.BOT_FINDING_EVIDENCE_MAX_LENGTH
+            ),
+            adminUid: issue.adminUid,
+            adminName: sanitizeString(issue.adminName, VALIDATION_LIMITS.AUTHOR_NAME_MAX_LENGTH),
+            targetUid: issue.targetUid,
+            targetName: sanitizeString(issue.targetName, VALIDATION_LIMITS.AUTHOR_NAME_MAX_LENGTH),
+            pageSlug: issue.pageSlug,
+            resolutionNote: existing.resolutionNote ?? '',
+            reviewedBy: existing.reviewedBy ?? '',
+            reviewedByName: existing.reviewedByName ?? '',
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        if (
+          newArticlesBot.autoAlertOnScan &&
+          issue.pageSlug &&
+          issue.severity !== 'info' &&
+          article.authorId &&
+          article.authorId !== actor.uid &&
+          (!existing || (existing.status !== 'resolved' && existing.status !== 'dismissed'))
+        ) {
+          pendingNotices.push({
+            id: findingId,
+            botName: newArticlesBot.name,
+            severity: issue.severity,
+            fingerprint: issue.fingerprint,
+            title: issue.title,
+            summary: issue.summary,
+            evidence: issue.evidence,
+            pageSlug: issue.pageSlug,
+          });
+        }
+      }
+
+      await batch.commit();
+
+      if (pendingNotices.length > 0 && input.wikiPages) {
+        const pagesForNotice: WikiPage[] = [
+          ...input.wikiPages.filter((p) => p.slug !== article.slug),
+          {
+            slug: article.slug,
+            title: article.title,
+            content: article.content,
+            category: article.category,
+            tags: article.tags,
+            visibility: article.visibility === 'private' ? 'private' : 'public',
+            isLocked: false,
+            authorId: article.authorId,
+            authorName: article.authorName,
+            lastEditorId: article.authorId,
+            lastEditorName: article.authorName,
+            version: 1,
+            createdAt: null,
+            updatedAt: null,
+          },
+        ];
+
+        // Post at most the highest-severity notice on creation to avoid spamming talk pages
+        const primaryNotice = [...pendingNotices].sort(
+          (a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity]
+        )[0];
+        if (primaryNotice) {
+          const res = await notifyArticleAuthorForBotFinding({
+            finding: primaryNotice,
+            pages: pagesForNotice,
+            actor,
+          });
+          authorNotified = res.notified;
+        }
+      }
+    } catch (error) {
+      console.warn('Non-fatal new-article bot persistence skip:', error);
+    }
+  }
+
+  return {
+    checked: true,
+    botEnabled: true,
+    passed: issues.length === 0,
+    issues,
+    highestSeverity,
+    findingsPersisted,
+    authorNotified,
+  };
+}
+
+/**
+ * Synchronizes missing new-article findings into /governance_bot_findings when a Bureaucrat
+ * loads the Admin Console or monitors new articles, writing only findings not yet recorded.
+ */
+export async function syncNewArticleFindingsForBureaucrat(input: {
+  bots: ResolvedGovernanceBot[];
+  existingFindings: GovernanceBotFinding[];
+  snapshot: AdminDashboardSnapshot;
+  actor: User;
+}): Promise<{ newFindingsCount: number }> {
+  const bot = input.bots.find((b) => b.id === 'bot-new-articles-audit');
+  if (!bot?.enabled) return { newFindingsCount: 0 };
+
+  const thresholdRank = SEVERITY_RANK[bot.severityThreshold];
+  const candidates = evaluateBotFindings(bot, {
+    snapshot: input.snapshot,
+    sockpuppetCases: [],
+    lgpdRequests: [],
+    adminThreads: [],
+    adminNotifications: [],
+    nowMs: Date.now(),
+  }).filter((c) => SEVERITY_RANK[c.severity] >= thresholdRank);
+
+  if (candidates.length === 0) return { newFindingsCount: 0 };
+
+  const existingIds = new Set(input.existingFindings.map((f) => f.id));
+  const missing = candidates.filter(
+    (c) => !existingIds.has(buildDeterministicFindingId(bot.id, c.fingerprint))
+  );
+  if (missing.length === 0) return { newFindingsCount: 0 };
+
+  const actorName = getActorDisplayName(input.actor);
+  const batch = writeBatch(db);
+  const botRef = doc(db, 'governance_bots', bot.id);
+
+  if (!bot.persisted) {
+    batch.set(botRef, {
+      id: bot.id,
+      scope: 'governance',
+      name: sanitizeString(bot.name, VALIDATION_LIMITS.BOT_NAME_MAX_LENGTH),
+      description: sanitizeString(bot.description, VALIDATION_LIMITS.BOT_DESCRIPTION_MAX_LENGTH),
+      category: bot.category,
+      enabled: bot.enabled,
+      severityThreshold: bot.severityThreshold,
+      autoAlertOnScan: bot.autoAlertOnScan,
+      lastRunBy: input.actor.uid,
+      lastRunByName: actorName,
+      lastFindingCount: candidates.length,
+      lastRunAt: serverTimestamp(),
+      updatedBy: input.actor.uid,
+      updatedByName: actorName,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.update(botRef, {
+      lastRunBy: input.actor.uid,
+      lastRunByName: actorName,
+      lastFindingCount: candidates.length,
+      lastRunAt: serverTimestamp(),
+      updatedBy: input.actor.uid,
+      updatedByName: actorName,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  for (const c of missing) {
+    const findingId = buildDeterministicFindingId(bot.id, c.fingerprint);
+    batch.set(doc(db, 'governance_bot_findings', findingId), {
+      id: findingId,
+      botId: bot.id,
+      botName: sanitizeString(bot.name, VALIDATION_LIMITS.BOT_NAME_MAX_LENGTH),
+      category: bot.category,
+      severity: c.severity,
+      status: 'open',
+      fingerprint: sanitizeString(c.fingerprint, VALIDATION_LIMITS.BOT_FINDING_FINGERPRINT_MAX_LENGTH),
+      title: sanitizeString(c.title, VALIDATION_LIMITS.BOT_FINDING_TITLE_MAX_LENGTH),
+      summary: sanitizeString(c.summary, VALIDATION_LIMITS.BOT_FINDING_SUMMARY_MAX_LENGTH),
+      evidence: sanitizeString(c.evidence, VALIDATION_LIMITS.BOT_FINDING_EVIDENCE_MAX_LENGTH),
+      adminUid: c.adminUid,
+      adminName: sanitizeString(c.adminName, VALIDATION_LIMITS.AUTHOR_NAME_MAX_LENGTH),
+      targetUid: c.targetUid,
+      targetName: sanitizeString(c.targetName, VALIDATION_LIMITS.AUTHOR_NAME_MAX_LENGTH),
+      pageSlug: c.pageSlug,
+      resolutionNote: '',
+      reviewedBy: '',
+      reviewedByName: '',
+      detectedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+    return { newFindingsCount: missing.length };
+  } catch (error) {
+    console.warn('Non-fatal new-article findings sync skip:', error);
+    return { newFindingsCount: 0 };
+  }
 }
 
 function resolveBotArticleNoticePreset(input: {
   fingerprint: string;
   severity: GovernanceBotSeverity;
 }): NoticePresetId {
-  if (input.fingerprint.startsWith('invalid-import-source:')) {
+  if (
+    input.fingerprint.startsWith('invalid-import-source:') ||
+    input.fingerprint.startsWith('new-invalid-import-source:') ||
+    input.fingerprint.startsWith('new-missing-sources:')
+  ) {
     return 'carece-de-fontes';
   }
   if (input.severity === 'critical') return 'aviso-critico';
