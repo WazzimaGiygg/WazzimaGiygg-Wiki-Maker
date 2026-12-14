@@ -18,14 +18,18 @@ import {
   type RepoCommitDetail,
   type RepoCommitSummary,
   type RepoUpdatesSnapshot,
-  SYSTEM_UPDATES_REPORT_META,
+  SYSTEM_UPDATES_REPORTS,
+  SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS,
+  type SystemUpdateCategory,
   type SystemUpdateRecord,
+  type SystemUpdateReportPeriod,
   WIKI_GITHUB_URL,
   WIKI_SYSTEM_UPDATES,
   fetchRepoCommitDetail,
   fetchRepoUpdatesSnapshot,
   formatIsoAbsolutePt,
   formatIsoRelativePt,
+  parseWikiUpdateId,
 } from '../lib/repoUpdatesService';
 
 interface RepoUpdatesPanelProps {
@@ -47,6 +51,8 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
   const [snapshot, setSnapshot] = React.useState<RepoUpdatesSnapshot | null>(null);
   const [selectedBranch, setSelectedBranch] = React.useState<string | undefined>(undefined);
   const [subView, setSubView] = React.useState<UpdatesSubView>('system');
+  const [periodFilter, setPeriodFilter] = React.useState<SystemUpdateReportPeriod | 'all'>('14/12/2026');
+  const [categoryFilter, setCategoryFilter] = React.useState<SystemUpdateCategory | 'all'>('all');
   const [search, setSearch] = React.useState('');
   const [loading, setLoading] = React.useState(true);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
@@ -131,9 +137,11 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
 
   const filteredSystemUpdates = React.useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return WIKI_SYSTEM_UPDATES;
-    return WIKI_SYSTEM_UPDATES.filter(
-      (u) =>
+    return WIKI_SYSTEM_UPDATES.filter((u) => {
+      if (periodFilter !== 'all' && u.periodId !== periodFilter) return false;
+      if (categoryFilter !== 'all' && u.category !== categoryFilter) return false;
+      if (!q) return true;
+      return (
         u.id.toLowerCase().includes(q) ||
         u.projectTab.toLowerCase().includes(q) ||
         u.description.toLowerCase().includes(q) ||
@@ -141,8 +149,26 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
         u.status.toLowerCase().includes(q) ||
         u.registeredAtLabel.toLowerCase().includes(q) ||
         u.highlights.some((item) => item.toLowerCase().includes(q))
-    );
-  }, [search]);
+      );
+    });
+  }, [search, periodFilter, categoryFilter]);
+
+  const activeReportMeta = React.useMemo(() => {
+    if (periodFilter === 'all') {
+      const estCount = WIKI_SYSTEM_UPDATES.filter((u) => u.category === 'Estrutura').length;
+      const sysCount = WIKI_SYSTEM_UPDATES.filter((u) => u.category === 'Sistema').length;
+      return {
+        title: 'Central de Updates — Relatório Consolidado',
+        period: 'Dias 12/12/2026 – 14/12/2026',
+        projectLabel: 'WikiMaker (WMK)',
+        generatedAtLabel: '14/12/2026',
+        totalRecords: WIKI_SYSTEM_UPDATES.length,
+        totalProjects: 1,
+        categoryDistribution: `Estrutura: ${estCount} · Sistema: ${sysCount}`,
+      };
+    }
+    return SYSTEM_UPDATES_REPORTS[periodFilter];
+  }, [periodFilter]);
 
   const filteredCommits = React.useMemo(() => {
     const commits = snapshot?.commits ?? [];
@@ -374,23 +400,70 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
       {/* System Updates / Loading Skeleton */}
       {subView === 'system' ? (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: '14/12/2026', label: 'Dia 14/12/2026 (7)' },
+                  { id: '12/12/2026', label: 'Dia 12/12/2026 (2)' },
+                  { id: 'all', label: `Todos (${WIKI_SYSTEM_UPDATES.length})` },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPeriodFilter(opt.id)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                    periodFilter === opt.id
+                      ? 'border-emerald-700 bg-emerald-700 text-white'
+                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'Todas categorias' },
+                  { id: 'Estrutura', label: 'Estrutura' },
+                  { id: 'Sistema', label: 'Sistema' },
+                ] as const
+              ).map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat.id)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                    categoryFilter === cat.id
+                      ? 'border-blue-700 bg-blue-700 text-white'
+                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-[#0b0f17]">
             <div className="px-4 py-3.5 bg-[#0f172a] text-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2 text-sm font-semibold">
                   <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>{SYSTEM_UPDATES_REPORT_META.title}</span>
+                  <span>{activeReportMeta.title}</span>
                 </div>
                 <div className="text-xs text-slate-300">
-                  Período: {SYSTEM_UPDATES_REPORT_META.period} · Projeto:{' '}
-                  {SYSTEM_UPDATES_REPORT_META.projectLabel}
+                  Período: {activeReportMeta.period} · Projeto: {activeReportMeta.projectLabel} · Padrão ID:{' '}
+                  <code className="font-mono text-emerald-300">WMK.&lt;E|C&gt;.C.&lt;SEQ&gt;.7EA</code>
                 </div>
               </div>
               <div className="text-right text-[11px] font-mono text-slate-300 tabular-nums space-y-0.5">
-                <div>Gerado em {SYSTEM_UPDATES_REPORT_META.generatedAtLabel}</div>
+                <div>Gerado em {activeReportMeta.generatedAtLabel}</div>
                 <div>
-                  {SYSTEM_UPDATES_REPORT_META.totalRecords} registro(s) ·{' '}
-                  {SYSTEM_UPDATES_REPORT_META.totalProjects} projeto(s)
+                  {activeReportMeta.totalRecords} registro(s) · {activeReportMeta.totalProjects} projeto(s)
                 </div>
               </div>
             </div>
@@ -399,7 +472,7 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
               <span>
                 Distribuição por categoria:{' '}
                 <strong className="text-slate-900 dark:text-slate-100">
-                  {SYSTEM_UPDATES_REPORT_META.categoryDistribution}
+                  {activeReportMeta.categoryDistribution}
                 </strong>
               </span>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -414,10 +487,14 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
                 </p>
                 <button
                   type="button"
-                  onClick={() => setSearch('')}
+                  onClick={() => {
+                    setSearch('');
+                    setCategoryFilter('all');
+                    setPeriodFilter('all');
+                  }}
                   className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
-                  Limpar filtro
+                  Limpar filtros
                 </button>
               </div>
             ) : (
@@ -437,6 +514,7 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                     {filteredSystemUpdates.map((upd: SystemUpdateRecord) => {
                       const isExpanded = expandedUpdateId === upd.id;
+                      const parsedId = parseWikiUpdateId(upd.id);
                       return (
                         <React.Fragment key={upd.id}>
                           <tr
@@ -455,7 +533,14 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
                                 <span>{upd.order}</span>
                               </span>
                             </td>
-                            <td className="py-3 px-3 font-mono font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                            <td
+                              className="py-3 px-3 font-mono font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap"
+                              title={
+                                parsedId
+                                  ? `${parsedId.scopeLabel} · Sequencial ${parsedId.sequence} · Série ${parsedId.suffix}`
+                                  : undefined
+                              }
+                            >
                               {upd.id}
                             </td>
                             <td className="py-3 px-3 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
@@ -464,8 +549,16 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
                             <td className="py-3 px-3 text-slate-800 dark:text-slate-200">
                               {upd.description}
                             </td>
-                            <td className="py-3 px-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {upd.category}
+                            <td className="py-3 px-3 whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-md border font-medium text-[11px] ${
+                                  upd.category === 'Estrutura'
+                                    ? 'border-blue-200 dark:border-blue-900/70 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
+                                    : 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300'
+                                }`}
+                              >
+                                {upd.category}
+                              </span>
                             </td>
                             <td className="py-3 px-3 whitespace-nowrap">
                               <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-medium text-[11px]">
@@ -478,7 +571,7 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
                           </tr>
                           {isExpanded && (
                             <tr className="bg-slate-50/70 dark:bg-[#0f1623]/70">
-                              <td colSpan={7} className="px-4 py-3 border-t border-slate-100 dark:border-slate-800/70">
+                              <td colSpan={7} className="px-4 py-3 border-t border-slate-100 dark:border-slate-800/70 space-y-2.5">
                                 <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-disc pl-5">
                                   {upd.highlights.map((item, idx) => (
                                     <li key={idx} className="leading-relaxed">
@@ -486,6 +579,19 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
                                     </li>
                                   ))}
                                 </ul>
+                                {upd.supplementalPreset && (
+                                  <div className="p-3 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/25 text-xs space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2 font-semibold text-blue-900 dark:text-blue-200">
+                                      <code className="px-1.5 py-0.5 rounded bg-white/80 dark:bg-slate-900 border border-blue-200 dark:border-blue-800 font-mono text-[11px]">
+                                        {upd.supplementalPreset.presetType}
+                                      </code>
+                                      <span>{upd.supplementalPreset.title}</span>
+                                    </div>
+                                    <p className="text-blue-900/90 dark:text-blue-200/90 leading-relaxed">
+                                      {upd.supplementalPreset.body}
+                                    </p>
+                                  </div>
+                                )}
                               </td>
                             </tr>
                           )}
@@ -497,6 +603,37 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
               </div>
             )}
           </div>
+
+          {(periodFilter === '14/12/2026' || periodFilter === 'all') && (
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#0b0f17] p-4 space-y-3">
+              <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                Pré-definições Suplementares do Relatório (14/12/2026)
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS.map((preset) => (
+                  <div
+                    key={preset.updateId}
+                    className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0f1623] space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <code className="text-[11px] font-mono font-semibold text-blue-700 dark:text-blue-400">
+                        {preset.presetType}
+                      </code>
+                      <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
+                        {preset.updateId}
+                      </span>
+                    </div>
+                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      {preset.title}
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {preset.body}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       ) : loading && !snapshot ? (
         <div className="border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-[#0b0f17]">

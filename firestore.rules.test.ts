@@ -635,5 +635,23 @@ export const DIRTY_DOZEN_PAYLOADS: DirtyDozenCase[] = [
     },
     expected: 'PERMISSION_DENIED',
   },
+  {
+    id: 33,
+    name: 'Cross-User Live Presence Spoofing on /live_presence/{userId}',
+    operation: 'create',
+    path: '/live_presence/uid_victim',
+    actorUid: 'uid_attacker',
+    emailVerified: true,
+    payload: {
+      uid: 'uid_victim',
+      displayName: 'Victim',
+      activity: 'editing',
+      pageSlug: 'start',
+      pageTitle: 'Wiki Home',
+      scope: 'site',
+      sessionId: 'sess_spoof_1',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
 ];
 

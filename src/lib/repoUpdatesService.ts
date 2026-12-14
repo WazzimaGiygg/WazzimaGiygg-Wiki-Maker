@@ -76,33 +76,257 @@ export interface RepoUpdatesSnapshot {
   rateLimitRemaining: number | null;
 }
 
+export type SystemUpdateCategory = 'Sistema' | 'Estrutura';
+export type SystemUpdateStatus = 'Publicado' | 'Rascunho';
+export type SystemUpdateReportPeriod = '14/12/2026' | '12/12/2026';
+
+export const WIKI_UPDATE_ID_REGEX = /^WMK\.(E|C)\.C\.(\d{4,6})\.7EA$/;
+
+export interface ParsedWikiUpdateId {
+  raw: string;
+  project: 'WMK';
+  scope: 'E' | 'C';
+  scopeLabel: 'Estrutura' | 'Sistema / Conteúdo';
+  channel: 'C';
+  sequence: string;
+  suffix: '7EA';
+}
+
+export function isValidWikiUpdateId(id: string): boolean {
+  return WIKI_UPDATE_ID_REGEX.test(id.trim().toUpperCase());
+}
+
+export function parseWikiUpdateId(id: string): ParsedWikiUpdateId | null {
+  const normalized = id.trim().toUpperCase();
+  const match = WIKI_UPDATE_ID_REGEX.exec(normalized);
+  if (!match) return null;
+  const scope = match[1] as 'E' | 'C';
+  return {
+    raw: normalized,
+    project: 'WMK',
+    scope,
+    scopeLabel: scope === 'E' ? 'Estrutura' : 'Sistema / Conteúdo',
+    channel: 'C',
+    sequence: match[2],
+    suffix: '7EA',
+  };
+}
+
+export function formatWikiUpdateId(
+  scope: 'E' | 'C',
+  sequence: number | string
+): string {
+  const seqStr = String(sequence).trim().replace(/\D+/g, '') || '1000';
+  return `WMK.${scope}.C.${seqStr}.7EA`;
+}
+
+export interface SystemUpdateSupplementalPreset {
+  updateId: string;
+  presetType: '{{INFORMAÇÃO}}' | '{{FICHA}}';
+  title: string;
+  body: string;
+}
+
+export interface SystemUpdateReportMeta {
+  periodId: SystemUpdateReportPeriod;
+  title: string;
+  period: string;
+  projectLabel: string;
+  generatedAtLabel: string;
+  totalRecords: number;
+  totalProjects: number;
+  categoryDistribution: string;
+}
+
 export interface SystemUpdateRecord {
   order: number;
   id: string;
+  periodId: SystemUpdateReportPeriod;
   projectTab: string;
   projectCode: string;
   description: string;
-  category: 'Sistema';
-  status: 'Publicado';
+  category: SystemUpdateCategory;
+  status: SystemUpdateStatus;
   registeredAtLabel: string;
   registeredAtIso: string;
   highlights: string[];
+  supplementalPreset?: SystemUpdateSupplementalPreset;
 }
 
-export const SYSTEM_UPDATES_REPORT_META = {
-  title: 'Central de Updates — Relatório de Atualizações',
-  period: 'Dia 12/12/2026',
-  projectLabel: 'WikiMaker (WMK)',
-  generatedAtLabel: '13/12/2026, 11:29',
-  totalRecords: 2,
-  totalProjects: 1,
-  categoryDistribution: 'Sistema: 2',
-} as const;
+export const SYSTEM_UPDATES_REPORTS: Record<
+  SystemUpdateReportPeriod,
+  SystemUpdateReportMeta
+> = {
+  '14/12/2026': {
+    periodId: '14/12/2026',
+    title: 'Central de Updates — Relatório de Atualizações',
+    period: 'Dia 14/12/2026',
+    projectLabel: 'WikiMaker (WMK)',
+    generatedAtLabel: '14/12/2026',
+    totalRecords: 7,
+    totalProjects: 1,
+    categoryDistribution: 'Estrutura: 5 · Sistema: 2',
+  },
+  '12/12/2026': {
+    periodId: '12/12/2026',
+    title: 'Central de Updates — Relatório de Atualizações',
+    period: 'Dia 12/12/2026',
+    projectLabel: 'WikiMaker (WMK)',
+    generatedAtLabel: '13/12/2026, 11:29',
+    totalRecords: 2,
+    totalProjects: 1,
+    categoryDistribution: 'Sistema: 2',
+  },
+};
+
+export const SYSTEM_UPDATES_REPORT_META = SYSTEM_UPDATES_REPORTS['14/12/2026'];
+
+export const SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS: SystemUpdateSupplementalPreset[] = [
+  {
+    updateId: 'WMK.E.C.1051.7EA',
+    presetType: '{{INFORMAÇÃO}}',
+    title: 'Informação: Implementação de novos IDS de update',
+    body: 'Padronização oficial dos novos identificadores de atualização do projeto WikiMaker no formato WMK.<E|C>.C.<SEQ>.7EA, permitindo rastreabilidade direta entre alterações estruturais e de sistema.',
+  },
+  {
+    updateId: 'WMK.E.C.1047.7EA',
+    presetType: '{{FICHA}}',
+    title: 'Ficha Técnica: Padrão de IDs de Update (WMK.<E|C>.C.<SEQ>.7EA)',
+    body: 'Prefixo WMK (WikiMaker) · E = Estrutura / C = Sistema e Conteúdo · Canal C · Sequencial numérico (4 a 6 dígitos) · Sufixo 7EA. Aplicado na Central de Updates com parser, validador e formatação automática.',
+  },
+  {
+    updateId: 'WMK.E.C.1045.7EA',
+    presetType: '{{INFORMAÇÃO}}',
+    title: 'Informação: Sincronização em tempo real no WikiMaker',
+    body: 'Presença editorial ao vivo, indicadores de edição ativa na barra lateral e nos artigos, e alertas automáticos contra edição simultânea sincronizados em tempo real entre colaboradores.',
+  },
+];
 
 export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
   {
     order: 1,
+    id: 'WMK.E.C.1051.7EA',
+    periodId: '14/12/2026',
+    projectTab: 'WikiMaker',
+    projectCode: 'WMK',
+    description: 'Informação: Implementação de novos IDS de update',
+    category: 'Sistema',
+    status: 'Publicado',
+    registeredAtLabel: '14/12/2026',
+    registeredAtIso: '2026-12-14T10:51:00-03:00',
+    highlights: [
+      'Adoção do novo esquema de identificação estruturada WMK.<E|C>.C.<SEQ>.7EA na Central de Updates.',
+      'Integração de pré-definição {{INFORMAÇÃO}} vinculada ao registro oficial de implementação dos novos IDs.',
+    ],
+    supplementalPreset: SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS[0],
+  },
+  {
+    order: 2,
+    id: 'WMK.E.C.1050.7EA',
+    periodId: '14/12/2026',
+    projectTab: 'WikiMaker',
+    projectCode: 'WMK',
+    description:
+      'Citação de usuários via caractere especial @ com autocomplete e alerta contra citação de usuários bloqueados',
+    category: 'Estrutura',
+    status: 'Publicado',
+    registeredAtLabel: '14/12/2026',
+    registeredAtIso: '2026-12-14T10:50:00-03:00',
+    highlights: [
+      'Suporte ao caractere especial @ no editor principal, edição rápida e comentários de discussão com menu de autocompletar.',
+      'Conversão automática de @mencoes em links clicáveis para a página pessoal do colaborador.',
+      'Aviso automático ao mencionar um usuário bloqueado para evitar iniciar discussões contra quem não pode responder.',
+    ],
+  },
+  {
+    order: 3,
+    id: 'WMK.E.C.1049.7EA',
+    periodId: '14/12/2026',
+    projectTab: 'WikiMaker',
+    projectCode: 'WMK',
+    description:
+      'Aviso ao alterar página pessoal ou de discussão de usuário bloqueado proibindo citar usuários bloqueados',
+    category: 'Estrutura',
+    status: 'Publicado',
+    registeredAtLabel: '14/12/2026',
+    registeredAtIso: '2026-12-14T10:49:00-03:00',
+    highlights: [
+      'Detecção automática de páginas pessoais e páginas de discussão pertencentes a colaboradores bloqueados.',
+      'Exibição de aviso explícito proibindo citar usuários bloqueados para prevenir assédio contra contas sem direito de resposta.',
+    ],
+  },
+  {
+    order: 4,
+    id: 'WMK.E.C.104853.7EA',
+    periodId: '14/12/2026',
+    projectTab: 'WikiMaker',
+    projectCode: 'WMK',
+    description: 'Aviso de edição em página protegida antes e durante alterações editoriais',
+    category: 'Estrutura',
+    status: 'Publicado',
+    registeredAtLabel: '14/12/2026',
+    registeredAtIso: '2026-12-14T10:48:53-03:00',
+    highlights: [
+      'Exibição de alerta de proteção editorial ao visualizar ou iniciar a edição de páginas bloqueadas ou certificadas.',
+      'Orientação para revisão rigorosa e registro claro de resumo antes da publicação.',
+    ],
+  },
+  {
+    order: 5,
+    id: 'WMK.E.C.1048.7EA',
+    periodId: '14/12/2026',
+    projectTab: 'WikiMaker',
+    projectCode: 'WMK',
+    description:
+      'Aviso padrão na criação de nova página permitindo retornar e descartar alterações em caso de clique por engano',
+    category: 'Estrutura',
+    status: 'Publicado',
+    registeredAtLabel: '14/12/2026',
+    registeredAtIso: '2026-12-14T10:48:00-03:00',
+    highlights: [
+      'Inserção do aviso padrão na tela e no editor de criação: "Se você clicou nesta página por engano, pode retornar para que as alterações sejam descartadas."',
+      'Botão direto "Retornar e descartar alterações" que limpa o rascunho em criação e restaura a página anterior.',
+    ],
+  },
+  {
+    order: 6,
+    id: 'WMK.E.C.1047.7EA',
+    periodId: '14/12/2026',
+    projectTab: 'WikiMaker',
+    projectCode: 'WMK',
+    description: 'Formalização do esquema padrão e helpers para IDs WMK.<E|C>.C.<SEQ>.7EA',
+    category: 'Estrutura',
+    status: 'Publicado',
+    registeredAtLabel: '14/12/2026',
+    registeredAtIso: '2026-12-14T10:47:00-03:00',
+    highlights: [
+      'Validador (isValidWikiUpdateId), parser estrutural (parseWikiUpdateId) e formatador (formatWikiUpdateId) para o padrão oficial.',
+      'Filtros por período e categoria na Central de Updates com detalhamento por identificador e pré-definição {{FICHA}}.',
+    ],
+    supplementalPreset: SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS[1],
+  },
+  {
+    order: 7,
+    id: 'WMK.E.C.1045.7EA',
+    periodId: '14/12/2026',
+    projectTab: 'WikiMaker',
+    projectCode: 'WMK',
+    description:
+      'Recurso sincronizado em tempo real no WikiMaker com presença editorial ao vivo e alerta de edição simultânea',
+    category: 'Sistema',
+    status: 'Publicado',
+    registeredAtLabel: '14/12/2026',
+    registeredAtIso: '2026-12-14T10:45:00-03:00',
+    highlights: [
+      'Presença editorial sincronizada em tempo real via Firestore (onSnapshot) combinada com canal instantâneo entre abas (BroadcastChannel).',
+      'Exibição de colaboradores ativos na barra lateral, no cabeçalho do artigo e aviso de edição simultânea dentro dos editores.',
+    ],
+    supplementalPreset: SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS[2],
+  },
+  {
+    order: 8,
     id: 'WMK.C.C.2148.7EA',
+    periodId: '12/12/2026',
     projectTab: 'WikiMaker',
     projectCode: 'WMK',
     description: 'Implementação de mais infobox ainda não cadastrados',
@@ -117,8 +341,9 @@ export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
     ],
   },
   {
-    order: 2,
+    order: 9,
     id: 'WMK.C.C.2144.7EA',
+    periodId: '12/12/2026',
     projectTab: 'WikiMaker',
     projectCode: 'WMK',
     description: 'Amadurecimento na segurança da Wiki',

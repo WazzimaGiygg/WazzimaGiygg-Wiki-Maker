@@ -24,6 +24,7 @@ import {
   MessageSquare,
   Plus,
   Printer,
+  Radio,
   RefreshCw,
   ShieldAlert,
   Shuffle,
@@ -64,6 +65,7 @@ import { SpecialPagesHub, type SpecialPagesTab } from './components/SpecialPages
 import { ToastContainer, type ToastNotification } from './components/ToastContainer';
 import { AccountVerificationPanel } from './components/AccountVerificationPanel';
 import { UserEditsPanel } from './components/UserEditsPanel';
+import { EditorialGovernanceAlerts } from './components/UserMentionControls';
 import { VerificationBadge } from './components/VerificationBadge';
 import { WatchlistProfilePanel } from './components/WatchlistProfilePanel';
 import { WaybackBlockedScreen } from './components/WaybackBlockedScreen';
@@ -128,6 +130,18 @@ import {
   WIKI_COMPARISON_PAGE_TAGS,
   WIKI_COMPARISON_PAGE_TITLE,
 } from './lib/wikiComparisonContent';
+import {
+  clearOwnLivePresence,
+  createClientSessionId,
+  subscribeLivePresence,
+  upsertOwnLivePresence,
+  type LivePresenceActivity,
+  type LivePresenceEntry,
+} from './lib/realtimeSyncService';
+import {
+  buildUserMentionDirectory,
+  detectBlockedUserPage,
+} from './lib/userMentionUtils';
 import {
   extractArticleReferences,
   extractToc,
@@ -490,6 +504,9 @@ function WikiWorkspace() {
   const hasUnsavedChangesRef = React.useRef(false);
   hasUnsavedChangesRef.current = hasUnsavedChanges;
   const notifiedDirtySessionRef = React.useRef(false);
+  const returnSlugBeforeCreateRef = React.useRef<string>('start');
+  const liveSessionIdRef = React.useRef<string>(createClientSessionId());
+  const [livePresence, setLivePresence] = React.useState<LivePresenceEntry[]>([]);
   const currentRouteHashRef = React.useRef<string>(
     typeof window !== 'undefined' ? window.location.hash || '#/page/start' : '#/page/start'
   );
@@ -1782,6 +1799,11 @@ function WikiWorkspace() {
         navigateToPage(normalized);
         return;
       }
+      if (view === 'page' && activeSlug) {
+        returnSlugBeforeCreateRef.current = activeSlug;
+      } else if (view !== 'create') {
+        returnSlugBeforeCreateRef.current = 'start';
+      }
       const nextHash = normalized ? `#/new/${normalized}` : '#/new';
       currentRouteHashRef.current = nextHash;
       setCreatePresetSlug(normalized);
@@ -1791,6 +1813,15 @@ function WikiWorkspace() {
       setIsPrintView(false);
       window.location.hash = nextHash;
     });
+  };
+
+  const handleDiscardNewPageAndReturn = () => {
+    hasUnsavedChangesRef.current = false;
+    setHasUnsavedChanges(false);
+    notifiedDirtySessionRef.current = false;
+    setPendingLeaveAction(null);
+    const targetSlug = returnSlugBeforeCreateRef.current || 'start';
+    navigateToPage(targetSlug);
   };
 
   const navigateToIndex = (mode: 'index' | 'recent' | 'tags') => {
@@ -2090,6 +2121,105 @@ function WikiWorkspace() {
         isAdmin)
   );
   const canDeleteActivePage = canManageActiveMeta && activePage?.authorId !== 'builtin-editorial';
+
+  const mentionDirectory = React.useMemo(
+    () => buildUserMentionDirectory(allPages),
+    [allPages]
+  );
+
+  const activeBlockedUserPageInfo = React.useMemo(
+    () => detectBlockedUserPage(activePage, mentionDirectory),
+    [activePage, mentionDirectory]
+  );
+
+  // Real-time synchronized editorial presence (WMK.E.C.1045.7EA)
+  React.useEffect(() => {
+    if (!authReady || !isWikiBootReady || !user) {
+      setLivePresence([]);
+      return;
+    }
+    const unsub = subscribeLivePresence(setLivePresence);
+    return () => {
+      unsub();
+    };
+  }, [authReady, isWikiBootReady, user]);
+
+  const liveActivity: LivePresenceActivity =
+    quickEditOpen || (view === 'page' && activeTab === 'edit')
+      ? 'editing'
+      : view === 'create'
+      ? 'creating'
+      : 'viewing';
+
+  const livePageSlug =
+    view === 'create'
+      ? createPresetSlug || 'new-page'
+      : view === 'page' && activePage
+      ? activePage.slug
+      : view;
+
+  const livePageTitle =
+    view === 'create'
+      ? 'Nova página'
+      : view === 'page' && activePage
+      ? activePage.title
+      : siteTitle;
+
+  React.useEffect(() => {
+    if (!authReady || !isWikiBootReady || !user || !user.emailVerified || isBlocked) {
+      return;
+    }
+    const uid = user.uid;
+    const sessionId = liveSessionIdRef.current;
+    const displayName = currentCollaborator?.displayName || user.displayName || 'Collaborator';
+
+    const publish = () => {
+      void upsertOwnLivePresence({
+        uid,
+        displayName,
+        activity: liveActivity,
+        pageSlug: livePageSlug,
+        pageTitle: livePageTitle,
+        sessionId,
+      });
+    };
+
+    publish();
+    const heartbeat = window.setInterval(publish, 30_000);
+    const handlePageHide = () => {
+      void clearOwnLivePresence(uid, sessionId);
+    };
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      window.clearInterval(heartbeat);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [
+    authReady,
+    isWikiBootReady,
+    user,
+    isBlocked,
+    currentCollaborator?.displayName,
+    liveActivity,
+    livePageSlug,
+    livePageTitle,
+  ]);
+
+  const activePagePresence = React.useMemo(() => {
+    if (!activePage) return [];
+    return livePresence.filter(
+      (entry) => entry.uid !== user?.uid && entry.pageSlug === activePage.slug
+    );
+  }, [livePresence, activePage, user?.uid]);
+
+  const activeSimultaneousEditors = React.useMemo(
+    () =>
+      activePagePresence.filter(
+        (entry) => entry.activity === 'editing' || entry.activity === 'creating'
+      ),
+    [activePagePresence]
+  );
 
   // Global keyboard shortcuts (Ctrl+E Read->Edit, Ctrl+K Search, Alt+N New Page, ? Help, Esc Cancel)
   React.useEffect(() => {
@@ -3393,6 +3523,8 @@ function WikiWorkspace() {
           watchlistItems={watchlistItems}
           watchlistLoading={watchlistLoading}
           isBlocked={isBlocked}
+          livePresence={livePresence}
+          currentUserId={user?.uid ?? null}
           onWatchCurrentPage={
             view === 'page' && activePage
               ? () => void handleToggleWatchPage(activePage)
@@ -3889,7 +4021,8 @@ function WikiWorkspace() {
                   externalLinkPrefix={externalLinkConfig.prefix}
                   encodeExternalLinkTarget={externalLinkConfig.encodeTargetUrl}
                   onSave={handleCreateSave}
-                  onCancel={() => navigateToPage('start')}
+                  onCancel={handleDiscardNewPageAndReturn}
+                  onReturnAndDiscard={handleDiscardNewPageAndReturn}
                   onNavigateSlug={navigateToPage}
                   onSelectCategory={navigateToCategories}
                   onOpenAllCategories={() => navigateToCategories()}
@@ -4605,6 +4738,51 @@ function WikiWorkspace() {
                     </div>
                   )}
 
+                  {(Boolean((activePage.isLocked || activePage.isCertified) && canEditActivePage) ||
+                    Boolean(activeBlockedUserPageInfo?.isBlockedPage) ||
+                    activePagePresence.length > 0) && (
+                    <div className="space-y-2.5 print:hidden">
+                      <EditorialGovernanceAlerts
+                        mode="view"
+                        isProtectedPage={Boolean(
+                          (activePage.isLocked || activePage.isCertified) && canEditActivePage
+                        )}
+                        protectionDetails={
+                          activePage.isCertified && activePage.isLocked
+                            ? 'Artigo Certificado + Edição bloqueada'
+                            : activePage.isCertified
+                            ? 'Artigo Certificado'
+                            : activePage.isLocked
+                            ? 'Edição bloqueada'
+                            : undefined
+                        }
+                        blockedUserPageInfo={activeBlockedUserPageInfo}
+                        compact
+                      />
+                      {activePagePresence.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/75 dark:bg-emerald-950/25 text-xs text-emerald-950 dark:text-emerald-200">
+                          <span className="inline-flex items-center gap-2 font-medium">
+                            <Radio className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 animate-pulse" />
+                            <span>
+                              Sincronização em tempo real: {activePagePresence.length}{' '}
+                              colaborador(es) nesta página agora
+                            </span>
+                          </span>
+                          <span className="font-mono text-[11px]">
+                            {activePagePresence
+                              .map(
+                                (p) =>
+                                  `${p.displayName} (${
+                                    p.activity === 'editing' ? 'editando' : 'visualizando'
+                                  })`
+                              )
+                              .join(' · ')}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Wikidot Action Tabs */}
                   <div
                     data-wiki-chrome="edit-tools"
@@ -5029,6 +5207,9 @@ function WikiWorkspace() {
                           currentUserId={user?.uid ?? null}
                           canModerate={canManageActiveMeta}
                           isSignedIn={Boolean(user && !isBlocked)}
+                          wikiPages={allPages}
+                          activePage={activePage}
+                          onNavigateSlug={navigateToPage}
                           onAddComment={async (body) => {
                             if (!user || isBlocked) return;
                             await addPageComment(activePage, body, user);
@@ -5273,6 +5454,9 @@ function WikiWorkspace() {
                     !isPersonalDiscussionPage
                   }
                   articleAuthorDisplayName={activePage.authorName}
+                  targetPageAuthorId={activePage.authorId}
+                  targetPageAuthorName={activePage.authorName}
+                  simultaneousEditors={activeSimultaneousEditors}
                   onSave={handleEditSave}
                   onCancel={() => requestTabChange('read')}
                   onNavigateSlug={navigateToPage}
@@ -5321,6 +5505,9 @@ function WikiWorkspace() {
                   currentUserId={user?.uid ?? null}
                   canModerate={canManageActiveMeta}
                   isSignedIn={Boolean(user && !isBlocked)}
+                  wikiPages={allPages}
+                  activePage={activePage}
+                  onNavigateSlug={navigateToPage}
                   onAddComment={async (body) => {
                     if (!user || isBlocked) return;
                     await addPageComment(activePage, body, user);
@@ -5606,6 +5793,7 @@ function WikiWorkspace() {
           onNavigateSlug={navigateToPage}
           onSelectCategory={navigateToCategories}
           onOpenAllCategories={() => navigateToCategories()}
+          simultaneousEditors={activeSimultaneousEditors}
         />
       )}
       {shortcutsExt.enabled && (

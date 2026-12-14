@@ -1,17 +1,87 @@
 import React from 'react';
-import { MessageSquare, Send, Trash2 } from 'lucide-react';
-import type { PageComment } from '../types/wiki';
+import { AtSign, Ban, MessageSquare, Send, Trash2 } from 'lucide-react';
+import type { PageComment, WikiPage } from '../types/wiki';
 import { VALIDATION_LIMITS } from '../types/wiki';
 import { formatAbsoluteTime, formatRelativeTime } from '../lib/markdownUtils';
+import {
+  buildUserMentionDirectory,
+  detectBlockedUserPage,
+  extractUserMentions,
+  type UserMentionDirectoryEntry,
+} from '../lib/userMentionUtils';
+import {
+  EditorialGovernanceAlerts,
+  removeBlockedMentionsFromText,
+  UserMentionAutocompletePopover,
+} from './UserMentionControls';
 
 interface PageCommentsProps {
   comments: PageComment[];
   currentUserId: string | null;
   canModerate: boolean;
   isSignedIn: boolean;
+  wikiPages?: WikiPage[];
+  activePage?: WikiPage | null;
+  blockedUids?: Set<string> | string[];
+  onNavigateSlug?: (slug: string) => void;
   onAddComment: (body: string) => Promise<void>;
   onDeleteComment: (commentId: string) => Promise<void>;
   onSignIn: () => void;
+}
+
+function renderCommentBodyWithMentions(
+  body: string,
+  directory: UserMentionDirectoryEntry[],
+  onNavigateSlug?: (slug: string) => void
+): React.ReactNode {
+  const mentions = extractUserMentions(body, directory);
+  if (mentions.length === 0) return body;
+
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+
+  mentions.forEach((mention, idx) => {
+    if (mention.start > cursor) {
+      nodes.push(body.slice(cursor, mention.start));
+    }
+    const targetSlug = mention.entry?.personalPageSlug ?? mention.token;
+    const displayLabel = mention.entry?.displayName ?? mention.label;
+    nodes.push(
+      <button
+        key={`mention-${idx}-${mention.start}`}
+        type="button"
+        onClick={() => {
+          if (onNavigateSlug) {
+            onNavigateSlug(targetSlug);
+          } else {
+            window.location.hash = `#/page/${targetSlug}`;
+          }
+        }}
+        title={
+          mention.isBlocked
+            ? `Usuário bloqueado (${displayLabel}) — evite citar usuários que não podem responder`
+            : `Abrir página pessoal :${targetSlug}`
+        }
+        className={`inline-flex items-baseline gap-1 px-1.5 py-0.5 mx-0.5 rounded-md border text-xs font-medium transition-colors cursor-pointer ${
+          mention.isBlocked
+            ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'
+            : 'border-blue-200 dark:border-blue-800/70 bg-blue-50/80 dark:bg-blue-950/35 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/45'
+        }`}
+      >
+        <span>@{displayLabel}</span>
+        {mention.isBlocked && (
+          <Ban className="w-3 h-3 inline self-center shrink-0 text-rose-700 dark:text-rose-400" />
+        )}
+      </button>
+    );
+    cursor = mention.end;
+  });
+
+  if (cursor < body.length) {
+    nodes.push(body.slice(cursor));
+  }
+
+  return nodes;
 }
 
 export const PageComments: React.FC<PageCommentsProps> = ({
@@ -19,6 +89,10 @@ export const PageComments: React.FC<PageCommentsProps> = ({
   currentUserId,
   canModerate,
   isSignedIn,
+  wikiPages = [],
+  activePage = null,
+  blockedUids,
+  onNavigateSlug,
   onAddComment,
   onDeleteComment,
   onSignIn,
@@ -26,6 +100,22 @@ export const PageComments: React.FC<PageCommentsProps> = ({
   const [body, setBody] = React.useState('');
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
+
+  const mentionDirectory = React.useMemo(
+    () => buildUserMentionDirectory(wikiPages, blockedUids),
+    [wikiPages, blockedUids]
+  );
+
+  const blockedUserPageInfo = React.useMemo(
+    () => detectBlockedUserPage(activePage, mentionDirectory, blockedUids),
+    [activePage, mentionDirectory, blockedUids]
+  );
+
+  const blockedMentions = React.useMemo(
+    () => extractUserMentions(body, mentionDirectory).filter((m) => m.isBlocked),
+    [body, mentionDirectory]
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,23 +134,63 @@ export const PageComments: React.FC<PageCommentsProps> = ({
 
   return (
     <div className="max-w-3xl space-y-6">
+      <EditorialGovernanceAlerts
+        mode="comment"
+        blockedUserPageInfo={blockedUserPageInfo}
+        blockedMentions={blockedMentions}
+        onRemoveBlockedMentions={() =>
+          setBody((prev) => removeBlockedMentionsFromText(prev, blockedMentions))
+        }
+        compact
+      />
+
       {isSignedIn ? (
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
-          <label
-            htmlFor="comment-textarea"
-            className="block text-sm font-medium text-slate-800 dark:text-slate-200"
-          >
-            Add a discussion note
-          </label>
-          <textarea
-            id="comment-textarea"
-            rows={3}
-            value={body}
-            maxLength={VALIDATION_LIMITS.COMMENT_BODY_MAX_LENGTH}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Share feedback, questions, or notes about this page..."
-            className="w-full p-3 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 resize-y"
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="comment-textarea"
+              className="block text-sm font-medium text-slate-800 dark:text-slate-200"
+            >
+              Add a discussion note
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                const el = textareaRef.current;
+                const pos = el?.selectionStart ?? body.length;
+                const prefix = pos > 0 && !/\s/.test(body[pos - 1]) ? ' @' : '@';
+                const next = body.slice(0, pos) + prefix + body.slice(pos);
+                const nextPos = pos + prefix.length;
+                setBody(next);
+                requestAnimationFrame(() => {
+                  el?.focus();
+                  el?.setSelectionRange(nextPos, nextPos);
+                });
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <AtSign className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+              <span>Citar usuário (@)</span>
+            </button>
+          </div>
+          <div>
+            <textarea
+              ref={textareaRef}
+              id="comment-textarea"
+              rows={3}
+              value={body}
+              maxLength={VALIDATION_LIMITS.COMMENT_BODY_MAX_LENGTH}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Share feedback, questions, or use @usuario to mention a collaborator..."
+              className="w-full p-3 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 resize-y"
+            />
+            <UserMentionAutocompletePopover
+              text={body}
+              textareaRef={textareaRef}
+              directory={mentionDirectory}
+              onApplyText={(nextText) => setBody(nextText)}
+            />
+          </div>
           {error && <p className="text-xs text-red-700 dark:text-red-400">{error}</p>}
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
@@ -130,7 +260,7 @@ export const PageComments: React.FC<PageCommentsProps> = ({
                   )}
                 </div>
                 <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-                  {comment.body}
+                  {renderCommentBodyWithMentions(comment.body, mentionDirectory, onNavigateSlug)}
                 </p>
               </div>
             );

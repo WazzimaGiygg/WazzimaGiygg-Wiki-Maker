@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
   ArrowUpDown,
+  AtSign,
   BadgeCheck,
   Blocks,
   Bold,
@@ -89,6 +90,16 @@ import { InfoboxBuilderModal } from './InfoboxBuilderModal';
 import { TemplateManagementPanel } from './TemplateManagementPanel';
 import { TemplatePickerModal } from './TemplatePickerModal';
 import { listCommunityTemplates, WIKI_TEMPLATE_CATALOG } from '../services/templateService';
+import {
+  buildUserMentionDirectory,
+  detectBlockedUserPage,
+  extractUserMentions,
+} from '../lib/userMentionUtils';
+import {
+  EditorialGovernanceAlerts,
+  removeBlockedMentionsFromText,
+  UserMentionAutocompletePopover,
+} from './UserMentionControls';
 
 const DEFAULT_IMAGE_UPLOAD_CONFIG: ImageUploadExtensionConfig = {
   extensionEnabled: false,
@@ -139,6 +150,15 @@ interface MarkdownEditorProps {
   targetEditorDisplayName?: string;
   isEditingOtherUserArticle?: boolean;
   articleAuthorDisplayName?: string;
+  targetPageAuthorId?: string;
+  targetPageAuthorName?: string;
+  blockedUids?: Set<string> | string[];
+  simultaneousEditors?: Array<{
+    uid: string;
+    displayName: string;
+    activity: 'viewing' | 'editing' | 'creating';
+  }>;
+  onReturnAndDiscard?: () => void;
   onSave: (data: {
     slug: string;
     title: string;
@@ -206,6 +226,11 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   targetEditorDisplayName,
   isEditingOtherUserArticle = false,
   articleAuthorDisplayName,
+  targetPageAuthorId,
+  targetPageAuthorName,
+  blockedUids,
+  simultaneousEditors = [],
+  onReturnAndDiscard,
   onSave,
   onCancel,
   onNavigateSlug,
@@ -278,6 +303,47 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     [isCategoryPage, content]
   );
   const hasForbiddenCategoryCodeTag = categoryCodeTagsInCategoryPage.length > 0;
+
+  const mentionDirectory = React.useMemo(
+    () => buildUserMentionDirectory(wikiPages ?? [], blockedUids),
+    [wikiPages, blockedUids]
+  );
+
+  const blockedUserPageInfo = React.useMemo(
+    () =>
+      detectBlockedUserPage(
+        {
+          slug: effectiveSlug || initialSlug || '',
+          title: title || initialTitle,
+          authorId: targetPageAuthorId ?? '',
+          authorName: targetPageAuthorName ?? targetEditorDisplayName ?? '',
+          content,
+          tags: initialTags,
+        },
+        mentionDirectory,
+        blockedUids
+      ),
+    [
+      effectiveSlug,
+      initialSlug,
+      title,
+      initialTitle,
+      targetPageAuthorId,
+      targetPageAuthorName,
+      targetEditorDisplayName,
+      content,
+      initialTags,
+      mentionDirectory,
+      blockedUids,
+    ]
+  );
+
+  const blockedMentions = React.useMemo(
+    () => extractUserMentions(content, mentionDirectory).filter((m) => m.isBlocked),
+    [content, mentionDirectory]
+  );
+
+  const isProtectedPage = Boolean(isLocked || initialIsLocked || initialIsCertified);
 
   const extractedWikiCategories = React.useMemo(
     () => (isCategoryPage ? [] : extractArticleCategories(content).categories),
@@ -1203,6 +1269,27 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
           {activeError}
         </div>
       )}
+
+      <EditorialGovernanceAlerts
+        mode={mode}
+        isProtectedPage={isProtectedPage}
+        protectionDetails={
+          initialIsCertified && (isLocked || initialIsLocked)
+            ? 'Artigo Certificado + Edição bloqueada'
+            : initialIsCertified
+            ? 'Artigo Certificado'
+            : isLocked || initialIsLocked
+            ? 'Edição bloqueada'
+            : undefined
+        }
+        blockedUserPageInfo={blockedUserPageInfo}
+        blockedMentions={blockedMentions}
+        simultaneousEditors={simultaneousEditors}
+        onReturnAndDiscard={mode === 'create' ? (onReturnAndDiscard ?? onCancel) : undefined}
+        onRemoveBlockedMentions={() =>
+          commitContentChange(removeBlockedMentionsFromText(content, blockedMentions), true)
+        }
+      />
 
       {isCategoryPage && hasForbiddenCategoryCodeTag && (
         <div
@@ -2154,6 +2241,18 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                   <ImageIcon className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
                   <span>Image</span>
                 </button>
+                <button
+                  type="button"
+                  title="Citar colaborador usando caractere especial @"
+                  onMouseDown={(e) => {
+                    if (targetIsFormatted) e.preventDefault();
+                  }}
+                  onClick={() => insertSnippet('@', '', 'usuario')}
+                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <AtSign className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                  <span className="hidden sm:inline">Citar @</span>
+                </button>
 
                 <span
                   aria-hidden="true"
@@ -2455,8 +2554,14 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                   onFocus={() => setFocusedPane('code')}
                   onScroll={() => syncScrollPosition('code')}
                   onChange={(e) => commitContentChange(e.target.value, false)}
-                  placeholder="Write in Markdown... Use [[slug]] for links, {{Notice|...}} or {{Aviso|...}} for MediaWiki templates, or :::infobox for infoboxes. Press Ctrl+Enter to save."
+                  placeholder="Write in Markdown... Use [[slug]] for links, @usuario to cite users, {{Notice|...}} or {{Aviso|...}} for MediaWiki templates, or :::infobox for infoboxes. Press Ctrl+Enter to save."
                   className="w-full h-[380px] lg:h-[600px] p-4 text-sm font-mono leading-relaxed rounded-b-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 resize-y lg:resize-none"
+                />
+                <UserMentionAutocompletePopover
+                  text={content}
+                  textareaRef={textareaRef}
+                  directory={mentionDirectory}
+                  onApplyText={(nextText) => commitContentChange(nextText, true)}
                 />
               </div>
 
@@ -2610,10 +2715,16 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                     maxLength={VALIDATION_LIMITS.CONTENT_MAX_LENGTH}
                     onFocus={() => setFocusedPane('code')}
                     onChange={(e) => commitContentChange(e.target.value, false)}
-                    placeholder="Write in Markdown... Use [[slug]] for links, {{Notice|...}} or {{Aviso|...}} for MediaWiki templates, or :::infobox for infoboxes. Press Ctrl+Enter to save."
+                    placeholder="Write in Markdown... Use [[slug]] for links, @usuario to cite users, {{Notice|...}} or {{Aviso|...}} for MediaWiki templates, or :::infobox for infoboxes. Press Ctrl+Enter to save."
                     className={`w-full min-h-[420px] p-4 text-sm font-mono leading-relaxed ${
                       paneMode === 'split' || enableVisualToolbar ? 'rounded-b-xl' : 'rounded-xl'
                     } border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 resize-y`}
+                  />
+                  <UserMentionAutocompletePopover
+                    text={content}
+                    textareaRef={textareaRef}
+                    directory={mentionDirectory}
+                    onApplyText={(nextText) => commitContentChange(nextText, true)}
                   />
                 </div>
               )}

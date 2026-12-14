@@ -23,6 +23,7 @@ import {
   Moon,
   Palette,
   Plus,
+  Radio,
   Search,
   Shield,
   ShieldCheck,
@@ -42,6 +43,7 @@ import {
 } from '../types/wiki';
 import type { AccountTrustProfile } from '../lib/verificationService';
 import { formatRelativeTime, toWikiSlug } from '../lib/markdownUtils';
+import type { LivePresenceEntry } from '../lib/realtimeSyncService';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface SidebarProps {
@@ -79,6 +81,8 @@ interface SidebarProps {
   watchlistItems?: WatchlistItem[];
   watchlistLoading?: boolean;
   isBlocked?: boolean;
+  livePresence?: LivePresenceEntry[];
+  currentUserId?: string | null;
   onWatchCurrentPage?: () => void;
   onRemoveWatchlistItem?: (slug: string) => void;
   onOpenMobile?: () => void;
@@ -177,6 +181,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   watchlistItems = [],
   watchlistLoading = false,
   isBlocked = false,
+  livePresence = [],
+  currentUserId = null,
   onWatchCurrentPage,
   onRemoveWatchlistItem,
   onOpenMobile,
@@ -1264,6 +1270,57 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
       </nav>
+
+      {/* Real-time Synchronized Presence (WMK.E.C.1045.7EA) */}
+      {livePresence.length > 0 && (
+        <div className="px-3 py-2 border-t border-slate-200 dark:border-slate-800 bg-emerald-50/45 dark:bg-emerald-950/15 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-emerald-900 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              <Radio className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 animate-pulse" />
+              <span className="truncate">Sincronização ao vivo</span>
+            </span>
+            <span className="font-mono text-[10px] tabular-nums shrink-0">
+              {livePresence.length} ativo{livePresence.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          <ul className="space-y-1 max-h-24 overflow-y-auto">
+            {livePresence.slice(0, 4).map((entry) => {
+              const isSelf = Boolean(currentUserId && entry.uid === currentUserId);
+              const activityLabel =
+                entry.activity === 'editing'
+                  ? 'Editando'
+                  : entry.activity === 'creating'
+                  ? 'Criando'
+                  : 'Lendo';
+              const targetLabel = entry.pageTitle || entry.pageSlug || 'Wiki';
+              return (
+                <li key={`${entry.uid}-${entry.sessionId}`}>
+                  <button
+                    type="button"
+                    disabled={!entry.pageSlug || entry.pageSlug === 'new-page'}
+                    onClick={() => {
+                      if (entry.pageSlug && entry.pageSlug !== 'new-page') {
+                        onSelectPage(entry.pageSlug);
+                        onCloseMobile();
+                      }
+                    }}
+                    title={`${entry.displayName} — ${activityLabel} ${targetLabel}`}
+                    className="w-full flex items-center justify-between gap-2 text-left text-[11px] text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 disabled:hover:text-slate-700 disabled:cursor-default cursor-pointer"
+                  >
+                    <span className="truncate">
+                      {entry.displayName}
+                      {isSelf ? ' (você)' : ''}
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 shrink-0">
+                      {activityLabel}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {/* Account & Theme Footer */}
       <div

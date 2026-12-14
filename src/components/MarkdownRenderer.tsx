@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import { ExternalLink, FilePlus2 } from 'lucide-react';
+import { Ban, ExternalLink, FilePlus2 } from 'lucide-react';
 import {
   createHeadingIdAllocator,
   extractArticleCategories,
@@ -21,6 +21,10 @@ import {
   resolveCategoriesFromContent,
 } from '../lib/categoryUtils';
 import type { WikiPage } from '../types/wiki';
+import {
+  buildUserMentionDirectory,
+  resolveMentionEntry,
+} from '../lib/userMentionUtils';
 import { expandTemplatesInWikitext } from '../services/templateService';
 import {
   applyExternalLinkPrefix,
@@ -98,6 +102,11 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   externalLinkPrefix = DEFAULT_EXTERNAL_LINK_PREFIX,
   encodeExternalLinkTarget = false,
 }) => {
+  const mentionDirectory = React.useMemo(
+    () => buildUserMentionDirectory(wikiPages ?? []),
+    [wikiPages]
+  );
+
   const expandedContent = React.useMemo(
     () =>
       enableTemplates
@@ -337,6 +346,40 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                           className="inline font-medium text-blue-700 dark:text-blue-400 underline decoration-blue-700/30 dark:decoration-blue-400/40 underline-offset-4 hover:decoration-blue-700 dark:hover:decoration-blue-400 transition-colors cursor-pointer"
                         >
                           {children}
+                        </button>
+                      );
+                    }
+
+                    if (href && href.startsWith('https://wiki.user/')) {
+                      const rawToken = href.replace('https://wiki.user/', '');
+                      let decodedToken = rawToken;
+                      try {
+                        decodedToken = decodeURIComponent(rawToken);
+                      } catch {
+                        // Keep rawToken if malformed URI component
+                      }
+                      const entry = resolveMentionEntry(decodedToken, mentionDirectory);
+                      const targetSlug = entry?.personalPageSlug ?? decodedToken;
+                      const isBlockedMention = Boolean(entry?.isBlocked);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => onNavigateSlug(targetSlug)}
+                          title={
+                            isBlockedMention
+                              ? `Usuário bloqueado (${entry?.displayName ?? decodedToken}) — evite citações que possam gerar discussão sem resposta`
+                              : `Abrir página pessoal :${targetSlug}`
+                          }
+                          className={`inline-flex items-baseline gap-1 px-1.5 py-0.5 mx-0.5 rounded-md border font-medium transition-colors cursor-pointer ${
+                            isBlockedMention
+                              ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-900/50'
+                              : 'border-blue-200 dark:border-blue-800/70 bg-blue-50/80 dark:bg-blue-950/35 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/45'
+                          }`}
+                        >
+                          <span>{children}</span>
+                          {isBlockedMention && (
+                            <Ban className="w-3 h-3 inline self-center shrink-0 text-rose-700 dark:text-rose-400" />
+                          )}
                         </button>
                       );
                     }

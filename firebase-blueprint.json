@@ -1611,6 +1611,62 @@
         "detectedAt",
         "updatedAt"
       ]
+    },
+    "LivePresence": {
+      "title": "LivePresence",
+      "description": "Real-time collaborative presence record indicating which wiki page a signed-in user is actively viewing, editing, or creating.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "activity": {
+          "type": "string",
+          "enum": ["viewing", "editing", "creating"]
+        },
+        "pageSlug": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "pageTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["site"]
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "activity",
+        "pageSlug",
+        "pageTitle",
+        "scope",
+        "sessionId",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1701,6 +1757,10 @@
     "/governance_bot_findings/{findingId}": {
       "schema": { "$ref": "#/entities/GovernanceBotFinding" },
       "description": "Irregularities detected by active verification bots, accessible exclusively to Bureaucrats."
+    },
+    "/live_presence/{userId}": {
+      "schema": { "$ref": "#/entities/LivePresence" },
+      "description": "Real-time collaborative presence entries keyed by userId for active viewing/editing sync."
     }
   }
 }

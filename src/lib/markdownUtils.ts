@@ -9,6 +9,7 @@ import {
   type DiffTargetVersion,
 } from './diffLinks';
 import type { TemplateBlockVariant } from './templateEngine';
+import { preprocessUserMentionsInMarkdown } from './userMentionUtils';
 
 /**
  * Neutralizes dangerous link schemes (javascript:, vbscript:, data:, file:, etc.)
@@ -466,7 +467,7 @@ export function preprocessWikiLinks(markdown: string, currentSlug?: string): str
       if (index % 2 === 1) {
         return segment;
       }
-      return segment.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (_match, rawTarget: string, rawLabel?: string) => {
+      const withWikiLinks = segment.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (_match, rawTarget: string, rawLabel?: string) => {
         const trimmedTarget = rawTarget.trim();
         const catInlineMatch = /^:?\s*(?:Category|Categoria)\s*:\s*(.+)$/i.exec(trimmedTarget);
         if (catInlineMatch) {
@@ -497,6 +498,8 @@ export function preprocessWikiLinks(markdown: string, currentSlug?: string): str
         const label = (rawLabel ?? trimmedTarget).trim();
         return `[${label}](https://wiki.internal/${slug})`;
       });
+
+      return preprocessUserMentionsInMarkdown(withWikiLinks);
     })
     .join('');
 }

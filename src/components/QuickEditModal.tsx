@@ -2,6 +2,7 @@ import React from 'react';
 import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
+  AtSign,
   Bold,
   Code,
   Edit3,
@@ -23,9 +24,19 @@ import {
   stripAllCategoryCodeTagsFromMarkdown,
 } from '../lib/categoryUtils';
 import { checkArticleProfanity } from '../lib/profanityFilter';
+import {
+  buildUserMentionDirectory,
+  detectBlockedUserPage,
+  extractUserMentions,
+} from '../lib/userMentionUtils';
 import { VALIDATION_LIMITS, type WikiPage } from '../types/wiki';
 import { ArticleViewer } from './ArticleViewer';
 import { ImageUploadModal } from './ImageUploadModal';
+import {
+  EditorialGovernanceAlerts,
+  removeBlockedMentionsFromText,
+  UserMentionAutocompletePopover,
+} from './UserMentionControls';
 
 type QuickEditPaneMode = 'write' | 'split' | 'preview';
 
@@ -58,6 +69,12 @@ interface QuickEditModalProps {
   onNavigateSlug: (slug: string) => void;
   onSelectCategory?: (slug: string) => void;
   onOpenAllCategories?: () => void;
+  blockedUids?: Set<string> | string[];
+  simultaneousEditors?: Array<{
+    uid: string;
+    displayName: string;
+    activity: 'viewing' | 'editing' | 'creating';
+  }>;
 }
 
 export const QuickEditModal: React.FC<QuickEditModalProps> = ({
@@ -81,6 +98,8 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
   onNavigateSlug,
   onSelectCategory,
   onOpenAllCategories,
+  blockedUids,
+  simultaneousEditors = [],
 }) => {
   const [title, setTitle] = React.useState(page.title);
   const [content, setContent] = React.useState(page.content);
@@ -121,6 +140,23 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     [isCategoryPage, content]
   );
   const hasForbiddenCategoryCodeTag = categoryCodeTagsInCategoryPage.length > 0;
+
+  const mentionDirectory = React.useMemo(
+    () => buildUserMentionDirectory(wikiPages, blockedUids),
+    [wikiPages, blockedUids]
+  );
+
+  const blockedUserPageInfo = React.useMemo(
+    () => detectBlockedUserPage(page, mentionDirectory, blockedUids),
+    [page, mentionDirectory, blockedUids]
+  );
+
+  const blockedMentions = React.useMemo(
+    () => extractUserMentions(content, mentionDirectory).filter((m) => m.isBlocked),
+    [content, mentionDirectory]
+  );
+
+  const isProtectedPage = Boolean(page.isLocked || page.isCertified);
 
   // Lock background page scroll while modal is open
   React.useEffect(() => {
@@ -350,6 +386,27 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
             </div>
           )}
 
+          <EditorialGovernanceAlerts
+            mode="edit"
+            isProtectedPage={isProtectedPage}
+            protectionDetails={
+              page.isCertified && page.isLocked
+                ? 'Artigo Certificado + Edição bloqueada'
+                : page.isCertified
+                ? 'Artigo Certificado'
+                : page.isLocked
+                ? 'Edição bloqueada'
+                : undefined
+            }
+            blockedUserPageInfo={blockedUserPageInfo}
+            blockedMentions={blockedMentions}
+            simultaneousEditors={simultaneousEditors}
+            onRemoveBlockedMentions={() =>
+              setContent((prev) => removeBlockedMentionsFromText(prev, blockedMentions))
+            }
+            compact
+          />
+
           {isCategoryPage && hasForbiddenCategoryCodeTag && (
             <div
               role="alert"
@@ -485,6 +542,15 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                 <ImageIcon className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
                 <span>Image</span>
               </button>
+              <button
+                type="button"
+                onClick={() => insertSnippet('@', '', 'usuario')}
+                title="Citar colaborador usando @"
+                className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <AtSign className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                <span>Citar @</span>
+              </button>
             </div>
           )}
 
@@ -524,6 +590,12 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                   rows={16}
                   placeholder="Write article Markdown or wikitext..."
                   className="w-full min-h-[340px] p-3.5 text-xs sm:text-sm font-mono leading-relaxed rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-700 resize-y"
+                />
+                <UserMentionAutocompletePopover
+                  text={content}
+                  textareaRef={textareaRef}
+                  directory={mentionDirectory}
+                  onApplyText={(nextText) => setContent(nextText)}
                 />
               </div>
             )}
