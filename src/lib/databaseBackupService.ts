@@ -6,8 +6,10 @@ import {
   type DocumentReference,
   getDoc,
   getDocs,
+  query,
   setDoc,
   Timestamp,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -531,7 +533,11 @@ export async function readTopLevelCollectionRecords(
   collectionName: string
 ): Promise<SerializedBackupRecord[]> {
   try {
-    const snap = await getDocs(collection(db, collectionName));
+    const targetQuery =
+      collectionName === 'live_presence' || collectionName === 'extensions'
+        ? query(collection(db, collectionName), where('scope', '==', 'site'))
+        : collection(db, collectionName);
+    const snap = await getDocs(targetQuery);
     return snap.docs.map((docSnap) => ({
       id: docSnap.id,
       path: `${collectionName}/${docSnap.id}`,
