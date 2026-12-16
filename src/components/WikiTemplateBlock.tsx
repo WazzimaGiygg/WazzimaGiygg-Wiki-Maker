@@ -5,17 +5,22 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import {
   AlertTriangle,
+  Archive,
   ArrowRightCircle,
+  BookMarked,
   BookOpen,
   CheckCircle2,
   ExternalLink,
+  EyeOff,
   FilePlus2,
   GitFork,
   Hammer,
   Info,
   Layers,
   Quote,
+  Scale,
   ShieldAlert,
+  Star,
 } from 'lucide-react';
 import { preprocessWikiLinks, type PredefinicaoBlock } from '../lib/markdownUtils';
 import type { TemplateBlockVariant } from '../lib/templateEngine';
@@ -100,6 +105,36 @@ const VARIANT_CONFIG: Record<
       'border-blue-200 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/20',
     kickerClass: 'text-blue-700 dark:text-blue-400',
     icon: Layers,
+  },
+  featured: {
+    containerClass:
+      'border-yellow-300 dark:border-yellow-800/70 bg-yellow-50/65 dark:bg-yellow-950/25',
+    kickerClass: 'text-yellow-800 dark:text-yellow-300',
+    icon: Star,
+  },
+  archive: {
+    containerClass:
+      'border-slate-300 dark:border-slate-700 bg-slate-100/75 dark:bg-slate-900/60',
+    kickerClass: 'text-slate-700 dark:text-slate-300',
+    icon: Archive,
+  },
+  legal: {
+    containerClass:
+      'border-stone-300 dark:border-stone-700 bg-stone-50/80 dark:bg-stone-900/45',
+    kickerClass: 'text-stone-700 dark:text-stone-300',
+    icon: Scale,
+  },
+  spoiler: {
+    containerClass:
+      'border-purple-200 dark:border-purple-900/60 bg-purple-50/60 dark:bg-purple-950/25',
+    kickerClass: 'text-purple-800 dark:text-purple-300',
+    icon: EyeOff,
+  },
+  definition: {
+    containerClass:
+      'border-teal-200 dark:border-teal-900/60 bg-teal-50/60 dark:bg-teal-950/25',
+    kickerClass: 'text-teal-800 dark:text-teal-300',
+    icon: BookMarked,
   },
 };
 

@@ -720,17 +720,29 @@ export function extractArticleReferences(markdown: string): ExtractedReferencesR
 export type InfoboxType =
   | 'general'
   | 'user'
+  | 'biography'
   | 'character'
+  | 'country'
   | 'location'
-  | 'item'
+  | 'architecture'
+  | 'book'
+  | 'music'
+  | 'game'
+  | 'media'
+  | 'sport'
+  | 'food'
+  | 'law'
   | 'organization'
   | 'project'
   | 'event'
-  | 'media'
   | 'species'
+  | 'medicine'
+  | 'astronomy'
   | 'science'
   | 'vehicle'
-  | 'software';
+  | 'software'
+  | 'item'
+  | 'award';
 
 export type InfoboxLayout = 'right' | 'left' | 'full';
 
@@ -938,22 +950,197 @@ export const INFOBOX_TYPE_PRESETS: InfoboxPreset[] = [
       { key: 'License', value: 'MIT / Apache-2.0' },
     ],
   },
+  {
+    type: 'biography',
+    label: 'Biography / Person',
+    description: 'Encyclopedic dossier for historical figures, scientists, artists, leaders, and public personalities.',
+    defaultTitle: 'Full Name',
+    defaultSubtitle: 'Profession or historical role',
+    suggestedFields: [
+      { key: 'Born', value: 'Date and birthplace' },
+      { key: 'Nationality', value: 'Country' },
+      { key: 'Occupation', value: 'Primary field or role' },
+      { key: 'Notable works', value: 'Major achievements' },
+      { key: 'Known for', value: 'Primary contribution' },
+    ],
+  },
+  {
+    type: 'country',
+    label: 'Country / Territory',
+    description: 'Geopolitical card for nations, sovereign states, federative units, and major cities.',
+    defaultTitle: 'Territory Name',
+    defaultSubtitle: 'Official full name',
+    suggestedFields: [
+      { key: 'Capital', value: 'Capital city' },
+      { key: 'Official language', value: 'Language(s)' },
+      { key: 'Government', value: 'Constitutional system' },
+      { key: 'Population', value: 'Latest estimate' },
+      { key: 'Currency', value: 'Official currency' },
+    ],
+  },
+  {
+    type: 'architecture',
+    label: 'Architecture / Landmark',
+    description: 'Structural card for buildings, bridges, monuments, museums, and heritage sites.',
+    defaultTitle: 'Structure Name',
+    defaultSubtitle: 'Architectural landmark',
+    suggestedFields: [
+      { key: 'Location', value: 'City, Country' },
+      { key: 'Architect', value: 'Lead designer or firm' },
+      { key: 'Architectural style', value: 'Modernist / Classical' },
+      { key: 'Completed', value: 'Year opened' },
+      { key: 'Height / Area', value: 'Key dimensions' },
+    ],
+  },
+  {
+    type: 'book',
+    label: 'Book / Publication',
+    description: 'Bibliographic card for books, novels, monographs, journals, and reference works.',
+    defaultTitle: 'Book Title',
+    defaultSubtitle: 'Original edition',
+    suggestedFields: [
+      { key: 'Author', value: 'Author name' },
+      { key: 'Genre', value: 'Non-fiction / Essay / Novel' },
+      { key: 'Publisher', value: 'Publishing house' },
+      { key: 'Published', value: 'Year' },
+      { key: 'Pages / ISBN', value: '320 pp. · ISBN 978-...' },
+    ],
+  },
+  {
+    type: 'music',
+    label: 'Music / Album / Track',
+    description: 'Discographic dossier for albums, singles, symphonies, bands, and musical genres.',
+    defaultTitle: 'Album or Track Title',
+    defaultSubtitle: 'Studio album / Single',
+    suggestedFields: [
+      { key: 'Artist', value: 'Performer or composer' },
+      { key: 'Released', value: 'Release date' },
+      { key: 'Genre', value: 'Musical style' },
+      { key: 'Length', value: 'Duration' },
+      { key: 'Label', value: 'Record label' },
+    ],
+  },
+  {
+    type: 'game',
+    label: 'Game / Interactive',
+    description: 'Technical and release dossier for video games, tabletop RPGs, and board games.',
+    defaultTitle: 'Game Title',
+    defaultSubtitle: 'Interactive title',
+    suggestedFields: [
+      { key: 'Developer', value: 'Studio or designer' },
+      { key: 'Publisher', value: 'Publishing label' },
+      { key: 'Genre', value: 'Strategy / RPG / Simulation' },
+      { key: 'Platforms', value: 'PC, Web, Console' },
+      { key: 'Release', value: 'Year' },
+    ],
+  },
+  {
+    type: 'sport',
+    label: 'Sport / Club / League',
+    description: 'Athletic profile for sports clubs, national teams, championships, and Olympic competitions.',
+    defaultTitle: 'Club or Competition',
+    defaultSubtitle: 'Sports entity',
+    suggestedFields: [
+      { key: 'Sport', value: 'Football / Athletics' },
+      { key: 'Founded', value: 'Year' },
+      { key: 'Venue / Stadium', value: 'Home arena' },
+      { key: 'League', value: 'Division or federation' },
+      { key: 'Titles', value: 'Major championships' },
+    ],
+  },
+  {
+    type: 'food',
+    label: 'Food / Culinary',
+    description: 'Gastronomic card for traditional dishes, beverages, ingredients, and recipes.',
+    defaultTitle: 'Dish Name',
+    defaultSubtitle: 'Culinary specialty',
+    suggestedFields: [
+      { key: 'Origin', value: 'Region or country' },
+      { key: 'Course', value: 'Main course / Dessert / Beverage' },
+      { key: 'Main ingredients', value: 'Key components' },
+      { key: 'Serving temperature', value: 'Hot / Chilled' },
+    ],
+  },
+  {
+    type: 'law',
+    label: 'Law / Treaty / Policy',
+    description: 'Juridical summary for statutes, constitutions, international treaties, and landmark rulings.',
+    defaultTitle: 'Legal Instrument',
+    defaultSubtitle: 'Statute / Treaty / Ruling',
+    suggestedFields: [
+      { key: 'Jurisdiction', value: 'National / International' },
+      { key: 'Enacted / Signed', value: 'Date' },
+      { key: 'Status', value: 'In force' },
+      { key: 'Citation', value: 'Official registry code' },
+    ],
+  },
+  {
+    type: 'astronomy',
+    label: 'Astronomy / Space',
+    description: 'Astrophysical card for planets, moons, stars, exoplanets, galaxies, and space missions.',
+    defaultTitle: 'Celestial Body / Mission',
+    defaultSubtitle: 'Astronomical classification',
+    suggestedFields: [
+      { key: 'Discovery / Launch', value: 'Date & discoverer' },
+      { key: 'Orbital period', value: 'Period or epoch' },
+      { key: 'Distance', value: 'AU / Light-years' },
+      { key: 'Radius / Mass', value: 'Physical measurements' },
+    ],
+  },
+  {
+    type: 'medicine',
+    label: 'Medicine / Health',
+    description: 'Clinical reference card for medical conditions, pharmacology, vaccines, and human anatomy.',
+    defaultTitle: 'Medical Subject',
+    defaultSubtitle: 'Clinical classification',
+    suggestedFields: [
+      { key: 'Specialty', value: 'Clinical field' },
+      { key: 'Classification', value: 'ICD / ATC code' },
+      { key: 'Symptoms / Mechanism', value: 'Primary presentation' },
+      { key: 'Treatment / Management', value: 'Standard care' },
+    ],
+  },
+  {
+    type: 'award',
+    label: 'Award / Honor',
+    description: 'Distinction card for scientific prizes, cultural awards, medals, and honors.',
+    defaultTitle: 'Award Name',
+    defaultSubtitle: 'Distinction / Prize',
+    suggestedFields: [
+      { key: 'Awarded for', value: 'Criterion or achievement' },
+      { key: 'Presenter', value: 'Awarding institution' },
+      { key: 'Country', value: 'Origin' },
+      { key: 'First awarded', value: 'Year' },
+    ],
+  },
 ];
 
 const VALID_INFOBOX_TYPES = new Set<InfoboxType>([
   'general',
   'user',
+  'biography',
   'character',
+  'country',
   'location',
-  'item',
+  'architecture',
+  'book',
+  'music',
+  'game',
+  'media',
+  'sport',
+  'food',
+  'law',
   'organization',
   'project',
   'event',
-  'media',
   'species',
+  'medicine',
+  'astronomy',
   'science',
   'vehicle',
   'software',
+  'item',
+  'award',
 ]);
 
 export interface PredefinicaoBlock {
@@ -977,6 +1164,11 @@ const VALID_TEMPLATE_VARIANTS = new Set<TemplateBlockVariant>([
   'navigation',
   'quote',
   'ecosystem',
+  'featured',
+  'archive',
+  'legal',
+  'spoiler',
+  'definition',
 ]);
 
 export interface ReflistBlock {

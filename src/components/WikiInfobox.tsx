@@ -4,6 +4,8 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import {
+  Award,
+  BookOpen,
   Building2,
   Calendar,
   Cpu,
@@ -11,15 +13,25 @@ import {
   FilePlus2,
   Film,
   FlaskConical,
+  Gamepad2,
+  Globe,
+  HeartPulse,
   ImageOff,
   Info,
+  Landmark,
   Layers,
   Leaf,
   MapPin,
+  Music,
+  Orbit,
   Package,
   Rocket,
+  Scale,
+  Trophy,
   User,
   UserCheck,
+  UserRound,
+  Utensils,
 } from 'lucide-react';
 import {
   type InfoboxBlock,
@@ -141,6 +153,90 @@ const TYPE_STYLES: Record<
       'bg-violet-50 dark:bg-violet-950/45 border-b border-violet-200/80 dark:border-violet-900/70',
     labelClass: 'text-violet-800 dark:text-violet-300',
     icon: Cpu,
+  },
+  biography: {
+    label: 'Biography',
+    headerClass:
+      'bg-blue-50 dark:bg-blue-950/45 border-b border-blue-200/80 dark:border-blue-900/70',
+    labelClass: 'text-blue-800 dark:text-blue-300',
+    icon: UserRound,
+  },
+  country: {
+    label: 'Country / Territory',
+    headerClass:
+      'bg-emerald-50 dark:bg-emerald-950/45 border-b border-emerald-200/80 dark:border-emerald-900/70',
+    labelClass: 'text-emerald-800 dark:text-emerald-300',
+    icon: Globe,
+  },
+  architecture: {
+    label: 'Architecture',
+    headerClass:
+      'bg-stone-100 dark:bg-stone-900/60 border-b border-stone-200 dark:border-stone-700',
+    labelClass: 'text-stone-700 dark:text-stone-300',
+    icon: Landmark,
+  },
+  book: {
+    label: 'Book / Publication',
+    headerClass:
+      'bg-amber-50 dark:bg-amber-950/45 border-b border-amber-200/80 dark:border-amber-900/70',
+    labelClass: 'text-amber-800 dark:text-amber-300',
+    icon: BookOpen,
+  },
+  music: {
+    label: 'Music / Audio',
+    headerClass:
+      'bg-fuchsia-50 dark:bg-fuchsia-950/45 border-b border-fuchsia-200/80 dark:border-fuchsia-900/70',
+    labelClass: 'text-fuchsia-800 dark:text-fuchsia-300',
+    icon: Music,
+  },
+  game: {
+    label: 'Game / Interactive',
+    headerClass:
+      'bg-indigo-50 dark:bg-indigo-950/45 border-b border-indigo-200/80 dark:border-indigo-900/70',
+    labelClass: 'text-indigo-800 dark:text-indigo-300',
+    icon: Gamepad2,
+  },
+  sport: {
+    label: 'Sport / Club',
+    headerClass:
+      'bg-green-50 dark:bg-green-950/45 border-b border-green-200/80 dark:border-green-900/70',
+    labelClass: 'text-green-800 dark:text-green-300',
+    icon: Trophy,
+  },
+  food: {
+    label: 'Food / Culinary',
+    headerClass:
+      'bg-orange-50 dark:bg-orange-950/45 border-b border-orange-200/80 dark:border-orange-900/70',
+    labelClass: 'text-orange-800 dark:text-orange-300',
+    icon: Utensils,
+  },
+  law: {
+    label: 'Law / Policy',
+    headerClass:
+      'bg-slate-100 dark:bg-slate-800/80 border-b border-slate-300 dark:border-slate-700',
+    labelClass: 'text-slate-700 dark:text-slate-300',
+    icon: Scale,
+  },
+  astronomy: {
+    label: 'Astronomy / Space',
+    headerClass:
+      'bg-sky-50 dark:bg-sky-950/45 border-b border-sky-200/80 dark:border-sky-900/70',
+    labelClass: 'text-sky-800 dark:text-sky-300',
+    icon: Orbit,
+  },
+  medicine: {
+    label: 'Medicine / Health',
+    headerClass:
+      'bg-rose-50 dark:bg-rose-950/45 border-b border-rose-200/80 dark:border-rose-900/70',
+    labelClass: 'text-rose-800 dark:text-rose-300',
+    icon: HeartPulse,
+  },
+  award: {
+    label: 'Award / Honor',
+    headerClass:
+      'bg-yellow-50 dark:bg-yellow-950/40 border-b border-yellow-200/80 dark:border-yellow-900/70',
+    labelClass: 'text-yellow-800 dark:text-yellow-300',
+    icon: Award,
   },
 };
 

@@ -100,6 +100,18 @@ const LIGHT_THEME: PdfThemePalette = {
     science: { bg: [240, 253, 250], border: [153, 246, 228], label: [17, 94, 89] },
     vehicle: { bg: [236, 254, 255], border: [165, 243, 252], label: [21, 94, 117] },
     software: { bg: [245, 243, 255], border: [221, 214, 254], label: [91, 33, 182] },
+    biography: { bg: [239, 246, 255], border: [191, 219, 254], label: [30, 64, 175] },
+    country: { bg: [236, 253, 245], border: [167, 243, 208], label: [6, 95, 70] },
+    architecture: { bg: [245, 245, 244], border: [214, 211, 209], label: [68, 64, 60] },
+    book: { bg: [255, 251, 235], border: [253, 230, 138], label: [146, 64, 14] },
+    music: { bg: [253, 244, 255], border: [245, 208, 254], label: [134, 25, 143] },
+    game: { bg: [238, 242, 255], border: [199, 210, 254], label: [55, 48, 163] },
+    sport: { bg: [240, 253, 244], border: [187, 247, 208], label: [22, 101, 52] },
+    food: { bg: [255, 247, 237], border: [254, 215, 170], label: [154, 52, 18] },
+    law: { bg: [241, 245, 249], border: [203, 213, 225], label: [51, 65, 85] },
+    astronomy: { bg: [240, 249, 255], border: [186, 230, 253], label: [7, 89, 133] },
+    medicine: { bg: [255, 241, 242], border: [254, 205, 211], label: [159, 18, 57] },
+    award: { bg: [254, 252, 232], border: [254, 240, 138], label: [133, 77, 14] },
   },
 };
 
@@ -132,23 +144,47 @@ const DARK_THEME: PdfThemePalette = {
     science: { bg: [4, 47, 46], border: [17, 94, 89], label: [94, 234, 212] },
     vehicle: { bg: [8, 51, 68], border: [21, 94, 117], label: [103, 232, 249] },
     software: { bg: [46, 16, 101], border: [91, 33, 182], label: [196, 181, 253] },
+    biography: { bg: [23, 37, 84], border: [30, 58, 138], label: [147, 197, 253] },
+    country: { bg: [6, 55, 41], border: [6, 78, 59], label: [110, 231, 183] },
+    architecture: { bg: [41, 37, 36], border: [87, 83, 78], label: [214, 211, 209] },
+    book: { bg: [69, 26, 3], border: [120, 53, 15], label: [252, 211, 77] },
+    music: { bg: [74, 4, 78], border: [134, 25, 143], label: [240, 171, 252] },
+    game: { bg: [30, 27, 75], border: [49, 46, 129], label: [165, 180, 252] },
+    sport: { bg: [5, 46, 22], border: [22, 101, 52], label: [134, 239, 172] },
+    food: { bg: [67, 20, 7], border: [124, 45, 18], label: [253, 186, 116] },
+    law: { bg: [30, 41, 59], border: [71, 85, 105], label: [203, 213, 225] },
+    astronomy: { bg: [12, 45, 72], border: [12, 74, 110], label: [125, 211, 252] },
+    medicine: { bg: [76, 5, 25], border: [136, 19, 55], label: [253, 164, 175] },
+    award: { bg: [66, 32, 6], border: [133, 77, 14], label: [253, 224, 71] },
   },
 };
 
 const INFOBOX_LABELS: Record<InfoboxType, string> = {
   general: 'GENERAL INFO',
   user: 'COLLABORATOR',
+  biography: 'BIOGRAPHY',
   character: 'CHARACTER',
+  country: 'COUNTRY / TERRITORY',
   location: 'LOCATION',
-  item: 'ITEM / ARTIFACT',
+  architecture: 'ARCHITECTURE',
+  book: 'BOOK / PUBLICATION',
+  music: 'MUSIC / AUDIO',
+  game: 'GAME / INTERACTIVE',
+  media: 'MEDIA / WORK',
+  sport: 'SPORT / CLUB',
+  food: 'FOOD / CULINARY',
+  law: 'LAW / POLICY',
   organization: 'ORGANIZATION',
   project: 'PROJECT / SYSTEM',
   event: 'EVENT / HISTORY',
-  media: 'MEDIA / WORK',
   species: 'SPECIES / BIOLOGY',
+  medicine: 'MEDICINE / HEALTH',
+  astronomy: 'ASTRONOMY / SPACE',
   science: 'SCIENCE / MEDICINE',
   vehicle: 'VEHICLE / CRAFT',
   software: 'SOFTWARE / DIGITAL',
+  item: 'ITEM / ARTIFACT',
+  award: 'AWARD / HONOR',
 };
 
 const PAGE_WIDTH = 595.28; // A4 pt
@@ -1052,10 +1088,14 @@ class WikiPdfWriter {
 
     const startY = this.y;
     const isWarn =
-      template.variant === 'warning' || template.variant === 'alert';
+      template.variant === 'warning' || template.variant === 'alert' || template.variant === 'spoiler';
     const boxBg: Rgb = isWarn ? this.theme.blockquoteBg : this.theme.surfaceBg;
     const kickerColor: Rgb =
-      template.variant === 'alert' ? this.theme.missingLink : this.theme.accent;
+      template.variant === 'alert'
+        ? this.theme.missingLink
+        : template.variant === 'archive' || template.variant === 'legal'
+        ? this.theme.muted
+        : this.theme.accent;
 
     this.doc.setFillColor(...boxBg);
     this.doc.setDrawColor(...this.theme.border);

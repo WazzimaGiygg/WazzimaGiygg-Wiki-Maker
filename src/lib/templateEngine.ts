@@ -17,7 +17,12 @@ export type TemplateBlockVariant =
   | 'disambiguation'
   | 'navigation'
   | 'quote'
-  | 'ecosystem';
+  | 'ecosystem'
+  | 'featured'
+  | 'archive'
+  | 'legal'
+  | 'spoiler'
+  | 'definition';
 
 export interface WikiTemplateParamSpec {
   key: string;
@@ -13452,6 +13457,606 @@ export const WIKI_TEMPLATE_CATALOG: WikiTemplateCatalogItem[] = [
       { key: 'Type', label: 'Type', placeholder: 'Main battle tank / APC / Recon', defaultValue: '—' },
     ],
   },
+  // --- Batch 22: Editorial Governance, Content Layouts, Specialized Citations & Domain Infoboxes ---
+  {
+    id: 'ai-disclosure',
+    name: 'AI-Assisted Disclosure',
+    aliases: ['ai disclosure', 'aviso de ia', 'conteudo ia'],
+    category: 'notices',
+    language: 'en',
+    description: 'Editorial transparency banner indicating AI-assisted drafting or translation reviewed by human editors.',
+    exampleSnippet: '{{AI disclosure|tool=Editorial Assistant|scope=Initial draft & translation|reviewer=Human Editor}}',
+    params: [
+      { key: 'tool', label: 'Tool / Model', placeholder: 'Editorial Assistant', defaultValue: 'Editorial Assistant' },
+      { key: 'scope', label: 'Scope of assistance', placeholder: 'Initial draft & translation', defaultValue: 'Drafting and formatting assistance' },
+      { key: 'reviewer', label: 'Human reviewer', placeholder: 'Collaborator name', defaultValue: 'Human Editor' },
+    ],
+  },
+  {
+    id: 'deprecation-notice',
+    name: 'Deprecation Notice',
+    aliases: ['deprecation', 'obsoleto', 'deprecated'],
+    category: 'notices',
+    language: 'en',
+    description: 'Warning banner for deprecated APIs, features, procedures, or templates with replacement guidance.',
+    exampleSnippet: '{{Deprecation|feature=Legacy API v1|replacement=API v2|since=v2.0}}',
+    params: [
+      { key: 'feature', label: 'Deprecated item', placeholder: 'Feature or API', defaultValue: 'Legacy interface', required: true },
+      { key: 'replacement', label: 'Recommended replacement', placeholder: 'New alternative', defaultValue: 'Current standard' },
+      { key: 'since', label: 'Deprecated since', placeholder: 'v2.0 / 2026', defaultValue: '2026' },
+    ],
+  },
+  {
+    id: 'accessibility-notice',
+    name: 'Accessibility Review',
+    aliases: ['accessibility', 'acessibilidade', 'a11y'],
+    category: 'notices',
+    language: 'en',
+    description: 'Highlights pages needing alt-text on images, semantic headings, or accessible table headers.',
+    exampleSnippet: '{{Accessibility|reason=Add descriptive alt text to diagrams and simplify nested tables.}}',
+    params: [
+      { key: 'reason', label: 'Accessibility action needed', placeholder: 'Describe improvement...', defaultValue: 'Add descriptive alt text to images and use clear heading hierarchy.' },
+    ],
+  },
+  {
+    id: 'data-outdated',
+    name: 'Data Outdated',
+    aliases: ['data outdated', 'atualizar dados', 'censo desatualizado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Flags demographic, financial, or benchmark metrics awaiting newer published figures.',
+    exampleSnippet: '{{Data outdated|metric=Population & GDP figures|year=2022}}',
+    params: [
+      { key: 'metric', label: 'Affected metrics', placeholder: 'Population, benchmarks...', defaultValue: 'Statistical metrics' },
+      { key: 'year', label: 'Last verified year', placeholder: '2022', defaultValue: '2024' },
+    ],
+  },
+  {
+    id: 'controversial-topic',
+    name: 'Controversial Topic',
+    aliases: ['controversial', 'tema controverso'],
+    category: 'notices',
+    language: 'en',
+    description: 'Advises editors to seek talk-page consensus and maintain strict source neutrality on disputed subjects.',
+    exampleSnippet: '{{Controversial|topic=Editorial classification|talk=Talk:start}}',
+    params: [
+      { key: 'topic', label: 'Subject area', placeholder: 'Disputed subject', defaultValue: 'this topic' },
+      { key: 'talk', label: 'Talk page slug (optional)', placeholder: 'Talk:page', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'license-notice',
+    name: 'Content License',
+    aliases: ['license', 'licenca', 'creative commons'],
+    category: 'notices',
+    language: 'en',
+    description: 'Formal legal/licensing banner displaying Creative Commons, MIT, Apache-2.0, or public domain terms.',
+    exampleSnippet: '{{License|name=CC BY-SA 4.0|holder=WikiMaker Contributors|notes=Attribution required when redistributing.}}',
+    params: [
+      { key: 'name', label: 'License identifier', placeholder: 'CC BY-SA 4.0 / MIT', defaultValue: 'CC BY-SA 4.0', required: true },
+      { key: 'holder', label: 'Rights holder', placeholder: 'Contributors', defaultValue: 'Wiki Contributors' },
+      { key: 'notes', label: 'Additional terms', placeholder: 'Attribution details...', defaultValue: 'Permitted for reuse with proper attribution.' },
+    ],
+  },
+  {
+    id: 'shortcut-badge',
+    name: 'Policy Shortcut Box',
+    aliases: ['shortcut', 'atalho'],
+    category: 'notices',
+    language: 'en',
+    description: 'Highlights official wiki shortcut codes (e.g., WM:NPOV, WM:REGRAS) for quick reference.',
+    exampleSnippet: '{{Shortcut|1=WM:STYLE|2=WM:TEMPLATES}}',
+    params: [
+      { key: '1', label: 'Primary shortcut', placeholder: 'WM:STYLE', defaultValue: 'WM:GUIDE', required: true },
+      { key: '2', label: 'Secondary shortcut (optional)', placeholder: 'WM:TEMPLATES', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'stable-version',
+    name: 'Stable / Approved Version',
+    aliases: ['stable version', 'versao estavel', 'aprovado'],
+    category: 'notices',
+    language: 'en',
+    description: 'Marks a documentation page or standard reference as reviewed, stable, and approved for production.',
+    exampleSnippet: '{{Stable version|version=v2.4|reviewer=Editorial Board|date=December 2026}}',
+    params: [
+      { key: 'version', label: 'Version / Revision', placeholder: 'v2.4', defaultValue: 'v1.0' },
+      { key: 'reviewer', label: 'Approved by', placeholder: 'Editorial Board', defaultValue: 'Editorial Board' },
+      { key: 'date', label: 'Approval date', placeholder: 'December 2026', defaultValue: 'December 2026' },
+    ],
+  },
+  {
+    id: 'summary-box',
+    name: 'Summary / TL;DR Box',
+    aliases: ['summary box', 'caixa de resumo', 'tldr'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Highlighted executive summary card for key takeaways at the top or end of long articles.',
+    exampleSnippet: '{{Summary box|title=Key Takeaways|1=Central concept overview|2=Primary evidence & metrics|3=Practical applications}}',
+    params: [
+      { key: 'title', label: 'Box title', placeholder: 'Executive Summary', defaultValue: 'Key Takeaways' },
+      { key: '1', label: 'Point 1', placeholder: 'First key point', defaultValue: 'Core overview and scope' },
+      { key: '2', label: 'Point 2', placeholder: 'Second key point', defaultValue: 'Verified methodology and sources' },
+      { key: '3', label: 'Point 3', placeholder: 'Third key point', defaultValue: 'Conclusions and references' },
+    ],
+  },
+  {
+    id: 'glossary-box',
+    name: 'Glossary Definition Box',
+    aliases: ['glossary box', 'caixa de glossario', 'definicao bloco'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Structured teal definition callout card for key terminology, acronyms, and domain concepts.',
+    exampleSnippet: '{{Glossary box|term=Transclusion|definition=Inclusion of a reusable template or page fragment inside another wiki article.|domain=MediaWiki Architecture}}',
+    params: [
+      { key: 'term', label: 'Term / Concept', placeholder: 'Term name', defaultValue: 'Key Concept', required: true },
+      { key: 'definition', label: 'Clear definition', placeholder: 'Concise encyclopedic definition...', defaultValue: 'Concise definition of the term.', required: true },
+      { key: 'domain', label: 'Domain / Field', placeholder: 'Domain', defaultValue: 'Wiki Terminology' },
+    ],
+  },
+  {
+    id: 'step-by-step',
+    name: 'Step-by-Step Guide',
+    aliases: ['step by step', 'passo a passo', 'tutorial'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Numbered procedural guide card for tutorials, workflows, setup instructions, and onboarding.',
+    exampleSnippet: '{{Step by step|title=Publishing a New Article|1=Create a clear slug and title|2=Add an Infobox and structured sections|3=Attach <ref> citations and save}}',
+    params: [
+      { key: 'title', label: 'Workflow title', placeholder: 'How to...', defaultValue: 'Step-by-Step Guide' },
+      { key: '1', label: 'Step 1', placeholder: 'First step', defaultValue: 'Prepare structure and sources' },
+      { key: '2', label: 'Step 2', placeholder: 'Second step', defaultValue: 'Draft content with templates' },
+      { key: '3', label: 'Step 3', placeholder: 'Third step', defaultValue: 'Review and publish' },
+    ],
+  },
+  {
+    id: 'checklist-box',
+    name: 'Editorial Checklist',
+    aliases: ['checklist', 'lista de verificacao'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Renders a structured Markdown verification checklist for article reviews, releases, or QA.',
+    exampleSnippet: '{{Checklist|title=Pre-Publish Checklist|done1=Neutral encyclopedic tone|done2=Infobox metadata filled|todo1=Add external authoritative links}}',
+    params: [
+      { key: 'title', label: 'Checklist title', placeholder: 'Review Checklist', defaultValue: 'Editorial Checklist' },
+      { key: 'done1', label: 'Completed item 1', placeholder: 'Verified item', defaultValue: 'Title and slug verified' },
+      { key: 'done2', label: 'Completed item 2', placeholder: 'Verified item', defaultValue: 'Primary sources cited' },
+      { key: 'todo1', label: 'Pending item', placeholder: 'Remaining item', defaultValue: 'Final peer review' },
+    ],
+  },
+  {
+    id: 'faq-box',
+    name: 'FAQ / Q&A Block',
+    aliases: ['faq', 'perguntas frequentes'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Structured question-and-answer block for documentation, policies, and help pages.',
+    exampleSnippet: '{{FAQ|q1=How do templates work?|a1=Use {{Name|param}} or :::predefinicao blocks in Markdown.|q2=Can I customize fields?|a2=Yes, every parameter accepts custom values.}}',
+    params: [
+      { key: 'q1', label: 'Question 1', placeholder: 'First question?', defaultValue: 'How is this feature used?' },
+      { key: 'a1', label: 'Answer 1', placeholder: 'Answer...', defaultValue: 'Follow the standard template parameters documented on this page.' },
+      { key: 'q2', label: 'Question 2 (optional)', placeholder: 'Second question?', defaultValue: '' },
+      { key: 'a2', label: 'Answer 2 (optional)', placeholder: 'Answer...', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'changelog-box',
+    name: 'Release Changelog',
+    aliases: ['changelog', 'notas de versao', 'release log'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formatted release entry showing version tag, release date, and categorized highlights.',
+    exampleSnippet: '{{Changelog|version=v2.5.0|date=December 2026|added=25 Infobox themes and expanded template catalog|fixed=Template alias normalization}}',
+    params: [
+      { key: 'version', label: 'Version', placeholder: 'v2.5.0', defaultValue: 'v1.0.0', required: true },
+      { key: 'date', label: 'Release date', placeholder: 'December 2026', defaultValue: 'December 2026' },
+      { key: 'added', label: 'Added / New', placeholder: 'New capabilities...', defaultValue: 'New features and improvements' },
+      { key: 'fixed', label: 'Fixed / Changed', placeholder: 'Resolved issues...', defaultValue: 'Stability and compatibility fixes' },
+    ],
+  },
+  {
+    id: 'key-metrics',
+    name: 'Key Metrics Table',
+    aliases: ['key metrics', 'indicadores', 'kpi'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Clean 3-column summary table highlighting quantitative indicators, values, and notes.',
+    exampleSnippet: '{{Key metrics|m1=Latency|v1=18 ms|n1=p95 global|m2=Uptime|v2=99.95%|n2=Rolling 90d|m3=Coverage|v3=94%|n3=Verified entries}}',
+    params: [
+      { key: 'm1', label: 'Metric 1', placeholder: 'Metric name', defaultValue: 'Metric A' },
+      { key: 'v1', label: 'Value 1', placeholder: 'Value', defaultValue: '100%' },
+      { key: 'n1', label: 'Context 1', placeholder: 'Notes', defaultValue: 'Baseline' },
+      { key: 'm2', label: 'Metric 2', placeholder: 'Metric name', defaultValue: 'Metric B' },
+      { key: 'v2', label: 'Value 2', placeholder: 'Value', defaultValue: '42' },
+      { key: 'n2', label: 'Context 2', placeholder: 'Notes', defaultValue: 'Verified' },
+    ],
+  },
+  {
+    id: 'comparison-table',
+    name: 'Comparison Table',
+    aliases: ['comparison table', 'tabela comparativa'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Side-by-side comparison Markdown table for contrasting two technologies, editions, or concepts.',
+    exampleSnippet: '{{Comparison table|a=Option A|b=Option B|c1=Performance|a1=High|b1=Moderate|c2=License|a2=MIT|b2=GPL-3.0}}',
+    params: [
+      { key: 'a', label: 'Item A', placeholder: 'First option', defaultValue: 'Option A' },
+      { key: 'b', label: 'Item B', placeholder: 'Second option', defaultValue: 'Option B' },
+      { key: 'c1', label: 'Criterion 1', placeholder: 'Dimension', defaultValue: 'Scope' },
+      { key: 'a1', label: 'A value 1', placeholder: 'Value', defaultValue: 'Standard' },
+      { key: 'b1', label: 'B value 1', placeholder: 'Value', defaultValue: 'Extended' },
+    ],
+  },
+  {
+    id: 'compatibility-matrix',
+    name: 'Compatibility / Requirements',
+    aliases: ['compatibility', 'compatibilidade', 'system requirements'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Structured technical requirements and platform support table for software documentation.',
+    exampleSnippet: '{{Compatibility|web=Supported|desktop=Windows / macOS / Linux|mobile=iOS 16+ / Android 13+|runtime=Node 20+}}',
+    params: [
+      { key: 'web', label: 'Web browsers', placeholder: 'Modern browsers', defaultValue: 'Chrome, Firefox, Safari, Edge' },
+      { key: 'desktop', label: 'Desktop OS', placeholder: 'Windows / macOS / Linux', defaultValue: 'Windows, macOS, Linux' },
+      { key: 'mobile', label: 'Mobile', placeholder: 'iOS / Android', defaultValue: 'iOS / Android' },
+      { key: 'runtime', label: 'Runtime / Dependencies', placeholder: 'Node 20+', defaultValue: 'Standard runtime' },
+    ],
+  },
+  {
+    id: 'file-tree',
+    name: 'Directory / File Tree',
+    aliases: ['file tree', 'arvore de arquivos'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats a clean monospace project directory tree code block.',
+    exampleSnippet: '{{File tree|root=project/|1=src/ — application modules|2=docs/ — wiki documentation|3=README.md — overview}}',
+    params: [
+      { key: 'root', label: 'Root folder', placeholder: 'project/', defaultValue: 'src/' },
+      { key: '1', label: 'Entry 1', placeholder: 'components/ — UI blocks', defaultValue: 'components/' },
+      { key: '2', label: 'Entry 2', placeholder: 'lib/ — core services', defaultValue: 'lib/' },
+      { key: '3', label: 'Entry 3', placeholder: 'types/ — shared models', defaultValue: 'types/' },
+    ],
+  },
+  {
+    id: 'credits-box',
+    name: 'Contributors & Credits',
+    aliases: ['credits', 'creditos', 'autores'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Attribution footer box recognizing authors, reviewers, illustrators, and translators.',
+    exampleSnippet: '{{Credits|author=Primary Author|reviewer=Editorial Board|translator=Localization Team}}',
+    params: [
+      { key: 'author', label: 'Primary author(s)', placeholder: 'Author name', defaultValue: 'Wiki Contributors' },
+      { key: 'reviewer', label: 'Reviewer(s)', placeholder: 'Reviewer', defaultValue: 'Editorial Review' },
+      { key: 'translator', label: 'Translator(s) (optional)', placeholder: 'Translator', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'columns-list',
+    name: 'Structured Item List',
+    aliases: ['columns', 'colunas'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Formats pipe-separated items into a clean, scannable Markdown bullet list.',
+    exampleSnippet: '{{Columns|title=Related Topics|1=Architecture|2=Governance|3=Citations|4=Templates}}',
+    params: [
+      { key: 'title', label: 'Optional heading', placeholder: 'Items', defaultValue: '' },
+      { key: '1', label: 'Item 1', placeholder: 'First item', defaultValue: 'Item 1' },
+      { key: '2', label: 'Item 2', placeholder: 'Second item', defaultValue: 'Item 2' },
+      { key: '3', label: 'Item 3', placeholder: 'Third item', defaultValue: 'Item 3' },
+    ],
+  },
+  {
+    id: 'event-timeline',
+    name: 'Event Timeline Table',
+    aliases: ['event timeline', 'linha de eventos', 'marcos historicos'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Chronological milestone table pairing dates with key events and references.',
+    exampleSnippet: '{{Event timeline|d1=2024|e1=Initial specification drafted|d2=2025|e2=Public collaborative release|d3=2026|e3=Expanded template catalog}}',
+    params: [
+      { key: 'd1', label: 'Date 1', placeholder: 'Year/Date', defaultValue: '2024' },
+      { key: 'e1', label: 'Milestone 1', placeholder: 'Event description', defaultValue: 'Initial milestone' },
+      { key: 'd2', label: 'Date 2', placeholder: 'Year/Date', defaultValue: '2025' },
+      { key: 'e2', label: 'Milestone 2', placeholder: 'Event description', defaultValue: 'Major expansion' },
+      { key: 'd3', label: 'Date 3', placeholder: 'Year/Date', defaultValue: '2026' },
+      { key: 'e3', label: 'Milestone 3', placeholder: 'Event description', defaultValue: 'Current release' },
+    ],
+  },
+  {
+    id: 'status-badge',
+    name: 'Inline Status Badge',
+    aliases: ['status badge', 'distintivo', 'badge'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Inline status label (e.g. STABLE, BETA, VERIFIED, DEPRECATED) for tables and docs.',
+    exampleSnippet: '{{Status badge|STABLE|v2.5}}',
+    params: [
+      { key: '1', label: 'Badge label', placeholder: 'STABLE / BETA / DRAFT', defaultValue: 'STABLE', required: true },
+      { key: '2', label: 'Optional detail', placeholder: 'v2.5', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'button-link',
+    name: 'Call-to-Action Link Box',
+    aliases: ['button link', 'botao', 'cta link'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Prominent navigation callout pointing readers to a next guide, portal, or reference page.',
+    exampleSnippet: '{{Button link|markdown-guide|Read the Complete Markdown Guide|Includes syntax, infoboxes, and references}}',
+    params: [
+      { key: '1', label: 'Target wiki slug', placeholder: 'markdown-guide', defaultValue: 'start', required: true },
+      { key: '2', label: 'Link label', placeholder: 'Open Guide', defaultValue: 'Open Related Guide', required: true },
+      { key: '3', label: 'Optional subtitle', placeholder: 'Short description...', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'cite-dataset',
+    name: 'Cite Dataset',
+    aliases: ['cite dataset', 'citar dataset'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Academic and open-data citation template generating a structured <ref> entry for datasets.',
+    exampleSnippet: '{{Cite dataset|author=Open Data Consortium|year=2026|title=Global Reference Corpus|publisher=Zenodo|doi=10.5281/zenodo.000000}}',
+    params: [
+      { key: 'author', label: 'Creator / Organization', placeholder: 'Organization', defaultValue: 'Research Consortium', required: true },
+      { key: 'year', label: 'Year', placeholder: '2026', defaultValue: '2026' },
+      { key: 'title', label: 'Dataset title', placeholder: 'Dataset name', defaultValue: 'Reference Dataset', required: true },
+      { key: 'publisher', label: 'Repository / Publisher', placeholder: 'Zenodo / Kaggle / IBGE', defaultValue: 'Open Repository' },
+      { key: 'doi', label: 'DOI or URL (optional)', placeholder: '10.5281/...', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'cite-ai',
+    name: 'Cite AI / Model Output',
+    aliases: ['cite ai', 'citar ia'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Transparent bibliographic citation for referencing an AI model version and date.',
+    exampleSnippet: '{{Cite AI|developer=Research Lab|model=Reference Model 2.5|date=2026-12-16|note=Used for structural translation}}',
+    params: [
+      { key: 'developer', label: 'Model developer', placeholder: 'Developer', defaultValue: 'Model Developer' },
+      { key: 'model', label: 'Model name & version', placeholder: 'Model v2', defaultValue: 'AI Model', required: true },
+      { key: 'date', label: 'Access date', placeholder: '2026-12-16', defaultValue: '2026' },
+      { key: 'note', label: 'Context note', placeholder: 'Scope of use', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'cite-film',
+    name: 'Cite Film / Documentary',
+    aliases: ['cite film', 'citar filme'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Structured bibliographic <ref> citation for films, documentaries, and broadcast works.',
+    exampleSnippet: '{{Cite film|title=Central Station|director=Walter Salles|year=1998|distributor=Sony Pictures Classics}}',
+    params: [
+      { key: 'title', label: 'Film title', placeholder: 'Film title', defaultValue: 'Documentary Title', required: true },
+      { key: 'director', label: 'Director', placeholder: 'Director name', defaultValue: 'Director' },
+      { key: 'year', label: 'Release year', placeholder: '2024', defaultValue: '2024' },
+      { key: 'distributor', label: 'Studio / Distributor', placeholder: 'Studio', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'cite-album',
+    name: 'Cite Music Album',
+    aliases: ['cite album', 'citar album'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Structured <ref> citation for studio albums, live recordings, and liner notes.',
+    exampleSnippet: '{{Cite album|artist=Tom Jobim|title=Wave|year=1967|label=A&M Records}}',
+    params: [
+      { key: 'artist', label: 'Artist', placeholder: 'Artist name', defaultValue: 'Artist', required: true },
+      { key: 'title', label: 'Album title', placeholder: 'Album title', defaultValue: 'Album Title', required: true },
+      { key: 'year', label: 'Release year', placeholder: '2025', defaultValue: '2025' },
+      { key: 'label', label: 'Record label', placeholder: 'Label', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'cite-blog',
+    name: 'Cite Blog / Technical Post',
+    aliases: ['cite blog', 'citar blog'],
+    category: 'navigation',
+    language: 'en',
+    description: 'Structured <ref> citation for engineering blogs, official announcements, and authored essays.',
+    exampleSnippet: '{{Cite blog|author=Engineering Team|title=Architecture Notes|site=Developer Blog|date=2026-11-10|url=https://example.org/post}}',
+    params: [
+      { key: 'author', label: 'Author', placeholder: 'Author name', defaultValue: 'Author' },
+      { key: 'title', label: 'Post title', placeholder: 'Article title', defaultValue: 'Technical Post', required: true },
+      { key: 'site', label: 'Blog / Publication', placeholder: 'Blog name', defaultValue: 'Engineering Blog' },
+      { key: 'date', label: 'Date', placeholder: '2026-11-10', defaultValue: '2026' },
+      { key: 'url', label: 'URL', placeholder: 'https://...', defaultValue: '' },
+    ],
+  },
+  {
+    id: 'info-recipe',
+    name: 'Infobox recipe',
+    aliases: ['info/receita', 'infobox recipe'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Culinary infobox ({{Infobox recipe}}) for dishes, desserts, beverages, and preparation details.',
+    exampleSnippet: '{{Infobox recipe|title=Pão de Queijo|Origin=Minas Gerais, Brazil|Course=Snack / Breakfast|Main_ingredients=Cassava starch, Minas cheese, eggs, milk|Serving_temperature=Warm}}',
+    params: [
+      { key: 'title', label: 'Dish name', placeholder: 'Dish name', defaultValue: 'Traditional Dish', required: true },
+      { key: 'Origin', label: 'Place of origin', placeholder: 'Region / Country', defaultValue: '—' },
+      { key: 'Course', label: 'Course', placeholder: 'Main / Dessert / Snack', defaultValue: '—' },
+      { key: 'Main_ingredients', label: 'Main ingredients', placeholder: 'Key ingredients', defaultValue: '—' },
+      { key: 'Serving_temperature', label: 'Serving temperature', placeholder: 'Hot / Cold', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-podcast-episode',
+    name: 'Infobox podcast episode',
+    aliases: ['info/episodio de podcast', 'infobox podcast episode'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Audio broadcast infobox ({{Infobox podcast episode}}) for individual podcast episodes and guests.',
+    exampleSnippet: '{{Infobox podcast episode|title=Episode 42: Open Wikis|Podcast=Knowledge Radio|Host=Maria Silva|Duration=48 min|Released=December 2026}}',
+    params: [
+      { key: 'title', label: 'Episode title', placeholder: 'Episode name', defaultValue: 'Podcast Episode', required: true },
+      { key: 'Podcast', label: 'Podcast series', placeholder: 'Show name', defaultValue: '—' },
+      { key: 'Host', label: 'Host(s)', placeholder: 'Host name', defaultValue: '—' },
+      { key: 'Duration', label: 'Duration', placeholder: '45 min', defaultValue: '—' },
+      { key: 'Released', label: 'Release date', placeholder: 'Date', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-cloud-service',
+    name: 'Infobox cloud service',
+    aliases: ['info/servico em nuvem', 'infobox cloud service'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Cloud platform infobox ({{Infobox cloud service}}) for SaaS, PaaS, and managed infrastructure products.',
+    exampleSnippet: '{{Infobox cloud service|title=Cloud Firestore|Provider=Google Cloud|Category=NoSQL Document Database|Launched=2017|SLA=99.999%}}',
+    params: [
+      { key: 'title', label: 'Service name', placeholder: 'Cloud service', defaultValue: 'Cloud Service', required: true },
+      { key: 'Provider', label: 'Cloud provider', placeholder: 'Provider', defaultValue: '—' },
+      { key: 'Category', label: 'Service category', placeholder: 'Database / Compute / Auth', defaultValue: '—' },
+      { key: 'Launched', label: 'Initial launch', placeholder: 'Year', defaultValue: '—' },
+      { key: 'SLA', label: 'Availability SLA', placeholder: '99.99%', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-research-paper',
+    name: 'Infobox research paper',
+    aliases: ['info/artigo cientifico', 'infobox research paper'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Academic publication infobox ({{Infobox research paper}}) for landmark papers, preprints, and studies.',
+    exampleSnippet: '{{Infobox research paper|title=Attention Is All You Need|Authors=Vaswani et al.|Venue=NeurIPS|Year=2017|DOI=10.48550/arXiv.1706.03762}}',
+    params: [
+      { key: 'title', label: 'Paper title', placeholder: 'Title', defaultValue: 'Research Paper', required: true },
+      { key: 'Authors', label: 'Author(s)', placeholder: 'Authors', defaultValue: '—' },
+      { key: 'Venue', label: 'Journal / Conference', placeholder: 'Journal or conference', defaultValue: '—' },
+      { key: 'Year', label: 'Publication year', placeholder: 'Year', defaultValue: '—' },
+      { key: 'DOI', label: 'DOI / arXiv', placeholder: 'Identifier', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-artifact',
+    name: 'Infobox artifact',
+    aliases: ['info/artefato', 'infobox artifact', 'infobox archaeological artifact'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Museum and archaeology infobox ({{Infobox artifact}}) for historical relics, manuscripts, and discoveries.',
+    exampleSnippet: '{{Infobox artifact|title=Rosetta Stone|Material=Granodiorite|Created=196 BC|Discovered=1799|Location=British Museum}}',
+    params: [
+      { key: 'title', label: 'Artifact name', placeholder: 'Artifact', defaultValue: 'Historical Artifact', required: true },
+      { key: 'Material', label: 'Material', placeholder: 'Stone / Bronze / Parchment', defaultValue: '—' },
+      { key: 'Created', label: 'Period / Created', placeholder: 'Date or era', defaultValue: '—' },
+      { key: 'Discovered', label: 'Discovered', placeholder: 'Year & site', defaultValue: '—' },
+      { key: 'Location', label: 'Current location', placeholder: 'Museum / Collection', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-startup',
+    name: 'Infobox startup',
+    aliases: ['info/startup', 'infobox startup'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Venture and technology company infobox ({{Infobox startup}}) covering founders, stage, and sector.',
+    exampleSnippet: '{{Infobox startup|title=Open Knowledge Labs|Founded=2025|Founders=Founding Team|Sector=Collaborative Publishing|Headquarters=São Paulo}}',
+    params: [
+      { key: 'title', label: 'Company name', placeholder: 'Startup name', defaultValue: 'Startup Name', required: true },
+      { key: 'Founded', label: 'Founded', placeholder: 'Year', defaultValue: '—' },
+      { key: 'Founders', label: 'Founders', placeholder: 'Names', defaultValue: '—' },
+      { key: 'Sector', label: 'Industry / Sector', placeholder: 'SaaS / EdTech / AI', defaultValue: '—' },
+      { key: 'Headquarters', label: 'Headquarters', placeholder: 'City, Country', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-esports-team',
+    name: 'Infobox esports team',
+    aliases: ['info/equipe esports', 'infobox esports team'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Competitive gaming organization infobox ({{Infobox esports team}}) with region, games, and honors.',
+    exampleSnippet: '{{Infobox esports team|title=LOUD|Region=Brazil|Founded=2019|Games=League of Legends, Valorant|Titles=Valorant Champions 2022}}',
+    params: [
+      { key: 'title', label: 'Team name', placeholder: 'Organization', defaultValue: 'Esports Team', required: true },
+      { key: 'Region', label: 'Region', placeholder: 'Country / League region', defaultValue: '—' },
+      { key: 'Founded', label: 'Founded', placeholder: 'Year', defaultValue: '—' },
+      { key: 'Games', label: 'Active divisions', placeholder: 'Games', defaultValue: '—' },
+      { key: 'Titles', label: 'Major titles', placeholder: 'Championships', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-wiki-project',
+    name: 'Infobox wiki project',
+    aliases: ['info/projeto wiki', 'infobox wiki project'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Internal collaborative initiative infobox ({{Infobox wiki project}}) for portals, task forces, and editorial groups.',
+    exampleSnippet: '{{Infobox wiki project|title=WikiProject Documentation|Scope=Templates, Guides & References|Coordinators=Editorial Council|Status=Active|Shortcut=WM:DOCS}}',
+    params: [
+      { key: 'title', label: 'Project name', placeholder: 'WikiProject ...', defaultValue: 'WikiProject', required: true },
+      { key: 'Scope', label: 'Editorial scope', placeholder: 'Topic coverage', defaultValue: '—' },
+      { key: 'Coordinators', label: 'Coordinators', placeholder: 'Team or leads', defaultValue: '—' },
+      { key: 'Status', label: 'Status', placeholder: 'Active / Archival', defaultValue: 'Active' },
+      { key: 'Shortcut', label: 'Shortcut', placeholder: 'WM:PROJ', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-api',
+    name: 'Infobox API',
+    aliases: ['info/api', 'infobox api'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Developer reference infobox ({{Infobox API}}) for REST, GraphQL, Web, and SDK interfaces.',
+    exampleSnippet: '{{Infobox API|title=WebGPU API|Standard=W3C Working Draft|Type=Graphics & Compute Browser API|Auth=Browser Context|Status=Supported}}',
+    params: [
+      { key: 'title', label: 'API name', placeholder: 'API name', defaultValue: 'Public API', required: true },
+      { key: 'Standard', label: 'Specification / Maintainer', placeholder: 'W3C / OpenAPI', defaultValue: '—' },
+      { key: 'Type', label: 'Interface type', placeholder: 'REST / GraphQL / Browser API', defaultValue: '—' },
+      { key: 'Auth', label: 'Authentication', placeholder: 'OAuth 2.0 / Bearer', defaultValue: '—' },
+      { key: 'Status', label: 'Lifecycle status', placeholder: 'Stable / Beta', defaultValue: 'Stable' },
+    ],
+  },
+  {
+    id: 'info-dataset',
+    name: 'Infobox dataset',
+    aliases: ['info/conjunto de dados', 'infobox dataset'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Data science infobox ({{Infobox dataset}}) for benchmarks, corpora, and open research datasets.',
+    exampleSnippet: '{{Infobox dataset|title=ImageNet|Domain=Computer Vision|Size=14M+ images|License=Research / Custom|Released=2009}}',
+    params: [
+      { key: 'title', label: 'Dataset name', placeholder: 'Dataset', defaultValue: 'Reference Dataset', required: true },
+      { key: 'Domain', label: 'Domain', placeholder: 'NLP / Vision / Climate', defaultValue: '—' },
+      { key: 'Size', label: 'Scale / Records', placeholder: 'Row count or size', defaultValue: '—' },
+      { key: 'License', label: 'License', placeholder: 'CC-BY-4.0 / Apache-2.0', defaultValue: '—' },
+      { key: 'Released', label: 'First released', placeholder: 'Year', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-mythological-creature',
+    name: 'Infobox mythological creature',
+    aliases: ['info/criatura mitologica', 'infobox mythological creature'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Folklore and mythology infobox ({{Infobox mythological creature}}) for legendary beings and spirits.',
+    exampleSnippet: '{{Infobox mythological creature|title=Curupira|Tradition=Brazilian Folklore|Habitat=Forests|Attributes=Backward-facing feet, guardian of flora}}',
+    params: [
+      { key: 'title', label: 'Creature name', placeholder: 'Name', defaultValue: 'Mythological Creature', required: true },
+      { key: 'Tradition', label: 'Mythology / Folklore', placeholder: 'Culture or tradition', defaultValue: '—' },
+      { key: 'Habitat', label: 'Domain / Habitat', placeholder: 'Forests / Seas', defaultValue: '—' },
+      { key: 'Attributes', label: 'Distinctive traits', placeholder: 'Key characteristics', defaultValue: '—' },
+    ],
+  },
+  {
+    id: 'info-historic-site',
+    name: 'Infobox historic site',
+    aliases: ['info/patrimonio historico', 'infobox historic site'],
+    category: 'infobox',
+    language: 'en',
+    description: 'Cultural heritage infobox ({{Infobox historic site}}) for UNESCO sites, ruins, and protected monuments.',
+    exampleSnippet: '{{Infobox historic site|title=Ouro Preto Historic Town|Location=Minas Gerais, Brazil|Designated=1980 (UNESCO)|Architecture=Baroque Colonial}}',
+    params: [
+      { key: 'title', label: 'Site name', placeholder: 'Historic site', defaultValue: 'Historic Site', required: true },
+      { key: 'Location', label: 'Location', placeholder: 'City, Country', defaultValue: '—' },
+      { key: 'Designated', label: 'Heritage designation', placeholder: 'UNESCO / IPHAN year', defaultValue: '—' },
+      { key: 'Architecture', label: 'Architectural period', placeholder: 'Style / Era', defaultValue: '—' },
+    ],
+  },
 ];
 
 function normalizeTemplateKey(raw: string): string {
@@ -13822,11 +14427,11 @@ function resolveBuiltinTemplate(
   }
 
   // 6. {{Spoiler}} / {{Aviso spoiler}}
-  if (key === 'spoiler' || key === 'aviso spoiler') {
+  if (key === 'spoiler' || key === 'aviso spoiler' || key === 'spoiler alert' || key === 'alerta de spoiler') {
     const work = pickParam(call, ['work', 'obra', '1']);
     return serializePredefinicaoBlock({
-      variant: 'warning',
-      kicker: 'Template · Content Notice',
+      variant: 'spoiler',
+      kicker: 'Template · Spoiler Notice',
       title: work ? `Contains spoilers for ${work}` : 'Contains plot spoilers',
       body: 'The following section discloses key narrative developments or endings.',
     });
@@ -14229,8 +14834,11 @@ function resolveBuiltinTemplate(
     key === 'wikificacao' ||
     key === 'wikificar' ||
     key === 'contextualizar' ||
+    key === 'context' ||
+    key === 'falta contexto' ||
     key === 'revisao' ||
-    key === 'copyedit'
+    key === 'copyedit' ||
+    key === 'copy edit'
   ) {
     const reason = pickParam(
       call,
@@ -14240,10 +14848,13 @@ function resolveBuiltinTemplate(
     const dateVal = pickParam(call, ['date', 'data']);
     const titleMap: Record<string, string> = {
       contextualizar: 'This article needs additional context',
+      context: 'This article needs additional context',
+      'falta contexto': 'This article needs additional context',
       wikificacao: 'This article needs wikification and formatting',
       wikificar: 'This article needs wikification and formatting',
       revisao: 'This article requires grammar and structural proofreading',
       copyedit: 'This article may require copy editing for grammar and style',
+      'copy edit': 'This article may require copy editing for grammar and style',
     };
     return serializePredefinicaoBlock({
       variant: 'warning',
@@ -14466,7 +15077,7 @@ function resolveBuiltinTemplate(
     const level = pickParam(call, ['level', 'nivel', '1'], defaultLevel);
     const dateVal = pickParam(call, ['date', 'data']);
     return serializePredefinicaoBlock({
-      variant: 'success',
+      variant: 'featured',
       kicker: 'Template · Editorial Quality',
       title: `Recognized as ${level}`,
       body: 'This entry meets the wiki standards for clarity, encyclopedic structure, neutrality, and source verifiability.',
@@ -14841,13 +15452,14 @@ function resolveBuiltinTemplate(
   if (
     key === 'aviso medico' ||
     key === 'medical' ||
+    key === 'medical disclaimer' ||
     key === 'aviso legal' ||
     key === 'legal disclaimer'
   ) {
     const rawKind = normalizeTemplateKey(pickParam(call, ['type', 'tipo', '1'], key));
     const isLegal = rawKind.includes('legal');
     return serializePredefinicaoBlock({
-      variant: 'info',
+      variant: isLegal ? 'legal' : 'info',
       kicker: isLegal ? 'Template · Legal Disclaimer' : 'Template · Medical Disclaimer',
       title: isLegal ? 'Informational content only (not legal advice)' : 'Medical disclaimer — informational content only',
       body: isLegal
@@ -15979,7 +16591,7 @@ function resolveBuiltinTemplate(
   }
 
   // 9dh. {{Sem consenso}} / {{Discutido}} / {{Debate em curso}}
-  if (key === 'sem consenso' || key === 'discutido' || key === 'debate em curso') {
+  if (key === 'sem consenso' || key === 'discutido' || key === 'debate em curso' || key === 'no consensus') {
     const reason = pickParam(
       call,
       ['reason', 'motivo', '1'],
@@ -16013,18 +16625,21 @@ function resolveBuiltinTemplate(
   if (
     key === 'wikcionario' ||
     key === 'transwiki' ||
+    key === 'transwiki wiktionary' ||
     key === 'dicionario' ||
     key === 'wikisource' ||
+    key === 'transwiki wikisource' ||
     key === 'texto integral' ||
     key === 'documento fonte' ||
     key === 'wikinoticias' ||
+    key === 'transwiki wikinews' ||
     key === 'estilo jornalistico' ||
     key === 'noticiario' ||
     key === 'nao enciclopedico' ||
     key === 'unencyclopedic' ||
     key === 'fora do escopo'
   ) {
-    if (key === 'wikisource' || key === 'texto integral' || key === 'documento fonte') {
+    if (key === 'wikisource' || key === 'transwiki wikisource' || key === 'texto integral' || key === 'documento fonte') {
       const work = pickParam(call, ['work', 'obra', '1'], 'this document');
       return serializePredefinicaoBlock({
         variant: 'info',
@@ -16033,7 +16648,7 @@ function resolveBuiltinTemplate(
         body: `In an encyclopedia, "${work}" should be analyzed and historically contextualized rather than transcribed verbatim in full.`,
       });
     }
-    if (key === 'wikinoticias' || key === 'estilo jornalistico' || key === 'noticiario') {
+    if (key === 'wikinoticias' || key === 'transwiki wikinews' || key === 'estilo jornalistico' || key === 'noticiario') {
       const reason = pickParam(
         call,
         ['reason', 'motivo', '1'],
@@ -16073,10 +16688,16 @@ function resolveBuiltinTemplate(
   }
 
   // 9dk. {{Variante linguística}} / {{pt-BR}} / {{pt-PT}} / {{Ortografia}}
-  if (key === 'variante linguistica' || key === 'pt br' || key === 'pt pt' || key === 'ortografia') {
+  if (
+    key === 'variante linguistica' ||
+    key === 'language variety' ||
+    key === 'pt br' ||
+    key === 'pt pt' ||
+    key === 'ortografia'
+  ) {
     const variant = pickParam(
       call,
-      ['variant', 'variante', '1'],
+      ['variant', 'variante', 'variety', '1'],
       key === 'pt pt' ? 'European Portuguese' : key === 'pt br' ? 'Brazilian Portuguese' : 'US English'
     );
     return serializePredefinicaoBlock({
@@ -16207,10 +16828,15 @@ function resolveBuiltinTemplate(
   }
 
   // 9ds. {{Arquivo automático}} / {{Autoarchive}} / {{Configuração arquivo}}
-  if (key === 'arquivo automatico' || key === 'autoarchive' || key === 'configuracao arquivo') {
+  if (
+    key === 'arquivo automatico' ||
+    key === 'autoarchive' ||
+    key === 'auto archive' ||
+    key === 'configuracao arquivo'
+  ) {
     const days = pickParam(call, ['days', 'dias', '1'], '90');
     return serializePredefinicaoBlock({
-      variant: 'info',
+      variant: 'archive',
       kicker: 'Talk · Auto-archiving',
       title: `Inactive threads archived after ${days} days`,
       body: 'Discussions without new replies during the configured period are moved to the historical archive to keep this page organized.',
@@ -16242,7 +16868,7 @@ function resolveBuiltinTemplate(
   }
 
   // 9dv. {{Página de testes}} / {{Sandbox}} / {{Rascunho}}
-  if (key === 'pagina de testes' || key === 'sandbox' || key === 'rascunho') {
+  if (key === 'pagina de testes' || key === 'sandbox' || key === 'user sandbox' || key === 'rascunho') {
     const author = pickParam(call, ['author', 'autor', 'user', 'usuario', '1']);
     return serializePredefinicaoBlock({
       variant: 'wip',
@@ -16634,6 +17260,7 @@ function resolveBuiltinTemplate(
   // 10. {{Ecossistema WazzimaGiygg}} / {{WazzimaGiygg}} / {{A Verdade}}
   if (
     key === 'ecossistema wazzimagiygg' ||
+    key === 'wazzimagiygg ecosystem' ||
     key === 'wazzimagiygg' ||
     key === 'wikipedia dossie' ||
     key === 'a verdade'
@@ -16773,7 +17400,7 @@ function resolveBuiltinTemplate(
   if (key === 'historical' || key === 'pagina historica' || key === 'obsoleto projeto') {
     const superseded = pickParam(call, ['superseded', 'substituido', 'substituído', '1']);
     return serializePredefinicaoBlock({
-      variant: 'stub',
+      variant: 'archive',
       kicker: 'Archive · Historical Reference',
       title: 'This page is retained solely for historical reference',
       body: superseded
@@ -16790,7 +17417,7 @@ function resolveBuiltinTemplate(
       'This page documents an official wiki policy that has broad community consensus and applies across all articles.'
     );
     return serializePredefinicaoBlock({
-      variant: 'success',
+      variant: 'legal',
       kicker: 'Official Wiki Policy',
       title: shortcut ? `Policy (${shortcut})` : 'Official Wiki Policy',
       body: text,
@@ -21171,7 +21798,7 @@ function resolveBuiltinTemplate(
     return base ? `$${base}^{${sup}}_{${sub}}$` : `$^{${sup}}_{${sub}}$`;
   }
 
-  if (key === 'rail gauge' || key === 'bitola' || key === 'track gauge') {
+  if (key === 'rail gauge' || key === 'railgauge' || key === 'bitola' || key === 'track gauge') {
     const raw = pickParam(call, ['1', 'gauge', 'bitola'], '1435 mm').trim();
     const normalized = raw.toLowerCase().replace(/\s+/g, '');
     if (normalized === '1435mm' || normalized === 'standard' || normalized === 'padrao') {
@@ -22513,6 +23140,344 @@ function resolveBuiltinTemplate(
     });
   }
 
+  // 10u. Batch 22 Editorial Governance, Content Layouts, Citations & Helpers
+  if (key === 'ai disclosure' || key === 'aviso de ia' || key === 'conteudo ia') {
+    const tool = pickParam(call, ['tool', 'ferramenta', '1'], 'Editorial Assistant');
+    const scope = pickParam(call, ['scope', 'escopo', '2'], 'Drafting and formatting assistance');
+    const reviewer = pickParam(call, ['reviewer', 'revisor', '3'], 'Human Editor');
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Editorial Transparency · AI-Assisted',
+      title: `AI-assisted content (${tool})`,
+      body: `Scope: ${scope}. Reviewed and verified against reliable sources before publication.`,
+      meta: `Human reviewer: ${reviewer}`,
+    });
+  }
+
+  if (key === 'deprecation' || key === 'obsoleto' || key === 'deprecated') {
+    const feature = pickParam(call, ['feature', 'recurso', '1'], 'Legacy interface');
+    const replacement = pickParam(call, ['replacement', 'substituto', '2'], 'Current standard');
+    const since = pickParam(call, ['since', 'desde', '3'], '2026');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: `Template · Deprecated (since ${since})`,
+      title: `${feature} is deprecated`,
+      body: `Use **${replacement}** for new implementations and migrations.`,
+    });
+  }
+
+  if (key === 'accessibility' || key === 'acessibilidade' || key === 'a11y') {
+    const reason = pickParam(
+      call,
+      ['reason', 'motivo', '1'],
+      'Add descriptive alt text to images and maintain clear semantic headings and table headers.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Template · Accessibility (A11y)',
+      title: 'Accessibility improvements recommended',
+      body: reason,
+    });
+  }
+
+  if (key === 'data outdated' || key === 'atualizar dados' || key === 'censo desatualizado') {
+    const metric = pickParam(call, ['metric', 'indicador', '1'], 'Statistical metrics');
+    const year = pickParam(call, ['year', 'ano', '2'], '2024');
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Outdated Statistics',
+      title: `${metric} awaiting updated figures`,
+      body: `Current figures reflect ${year} data. Update with newer verified releases when available.`,
+    });
+  }
+
+  if (key === 'controversial' || key === 'tema controverso') {
+    const topic = pickParam(call, ['topic', 'tema', '1'], 'this subject');
+    const talk = pickParam(call, ['talk', 'discussao', '2']);
+    const talkPart = talk ? ` See [[${toWikiSlug(talk)}|talk page]] before major revisions.` : '';
+    return serializePredefinicaoBlock({
+      variant: 'warning',
+      kicker: 'Template · Controversial Topic',
+      title: `Editorial neutrality notice for ${topic}`,
+      body: `Maintain strict neutral point of view and cite independent reliable sources.${talkPart}`,
+    });
+  }
+
+  if (key === 'license' || key === 'licenca' || key === 'creative commons') {
+    const name = pickParam(call, ['name', 'nome', '1'], 'CC BY-SA 4.0');
+    const holder = pickParam(call, ['holder', 'autor', '2'], 'Wiki Contributors');
+    const notes = pickParam(call, ['notes', 'notas', '3'], 'Permitted for reuse with proper attribution.');
+    return serializePredefinicaoBlock({
+      variant: 'legal',
+      kicker: `License · ${name}`,
+      title: `Licensed under ${name}`,
+      body: notes,
+      meta: `Rights holder: ${holder}`,
+    });
+  }
+
+  if (key === 'shortcut' || key === 'atalho') {
+    const codes = call.orderedEntries.map((e) => e.value.trim()).filter(Boolean);
+    const formatted = codes.length > 0 ? codes.map((c) => `\`${c}\``).join(' · ') : '`WM:GUIDE`';
+    return serializePredefinicaoBlock({
+      variant: 'legal',
+      kicker: 'Policy Shortcut',
+      title: `Quick reference: ${formatted}`,
+      body: 'Use these shortcut identifiers when citing this guideline in editorial discussions.',
+    });
+  }
+
+  if (key === 'stable version' || key === 'versao estavel' || key === 'aprovado') {
+    const version = pickParam(call, ['version', 'versao', '1'], 'v1.0');
+    const reviewer = pickParam(call, ['reviewer', 'revisor', '2'], 'Editorial Board');
+    const dateVal = pickParam(call, ['date', 'data', '3'], 'December 2026');
+    return serializePredefinicaoBlock({
+      variant: 'success',
+      kicker: `Approved · ${version}`,
+      title: `Stable reference revision (${version})`,
+      body: 'This document has been reviewed for accuracy, formatting compliance, and verified citations.',
+      meta: `Reviewed by: ${reviewer} · ${dateVal}`,
+    });
+  }
+
+  if (key === 'summary box' || key === 'caixa de resumo' || key === 'tldr') {
+    const title = pickParam(call, ['title', 'titulo', 'título'], 'Key Takeaways');
+    const points = call.orderedEntries
+      .filter((e) => !['title', 'titulo', 'título'].includes(normalizeTemplateKey(e.key)) && e.value.trim())
+      .map((e) => `• ${e.value.trim()}`);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: 'Executive Summary · TL;DR',
+      title,
+      body: points.length > 0 ? points.join(' · ') : 'Concise summary of the core concepts covered in this article.',
+    });
+  }
+
+  if (key === 'glossary box' || key === 'caixa de glossario' || key === 'definicao bloco') {
+    const term = pickParam(call, ['term', 'termo', '1'], 'Key Concept');
+    const definition = pickParam(call, ['definition', 'definicao', 'definição', '2'], 'Concise encyclopedic definition.');
+    const domain = pickParam(call, ['domain', 'area', 'área', '3'], 'Wiki Terminology');
+    return serializePredefinicaoBlock({
+      variant: 'definition',
+      kicker: `Glossary · ${domain}`,
+      title: term,
+      body: definition,
+    });
+  }
+
+  if (key === 'step by step' || key === 'passo a passo' || key === 'tutorial') {
+    const title = pickParam(call, ['title', 'titulo', 'título'], 'Step-by-Step Guide');
+    const steps = call.orderedEntries
+      .filter((e) => !['title', 'titulo', 'título'].includes(normalizeTemplateKey(e.key)) && e.value.trim())
+      .map((e, idx) => `${idx + 1}. ${e.value.trim()}`);
+    const bodyLines = steps.length > 0 ? steps : ['1. Prepare content', '2. Review citations', '3. Publish'];
+    return `\n\n**${title}**\n\n${bodyLines.join('\n')}\n\n`;
+  }
+
+  if (key === 'checklist' || key === 'lista de verificacao') {
+    const title = pickParam(call, ['title', 'titulo', 'título'], 'Editorial Checklist');
+    const items: string[] = [];
+    for (const entry of call.orderedEntries) {
+      const k = normalizeTemplateKey(entry.key);
+      if (k === 'title' || k === 'titulo') continue;
+      const val = entry.value.trim();
+      if (!val) continue;
+      const isDone = k.startsWith('done') || k.startsWith('ok') || k.startsWith('feito');
+      items.push(`- [${isDone ? 'x' : ' '}] ${val}`);
+    }
+    if (items.length === 0) {
+      items.push('- [x] Structure verified', '- [ ] References checked');
+    }
+    return `\n\n**${title}**\n\n${items.join('\n')}\n\n`;
+  }
+
+  if (key === 'faq' || key === 'perguntas frequentes') {
+    const pairs: string[] = [];
+    for (let idx = 1; idx <= 6; idx++) {
+      const q = pickParam(call, [`q${idx}`, `p${idx}`]);
+      const a = pickParam(call, [`a${idx}`, `r${idx}`]);
+      if (q) {
+        pairs.push(`**Q: ${q}**\n${a || 'See documentation above.'}`);
+      }
+    }
+    if (pairs.length === 0) {
+      pairs.push('**Q: How is this configured?**\nAdjust the named parameters in the template call.');
+    }
+    return `\n\n${pairs.join('\n\n')}\n\n`;
+  }
+
+  if (key === 'changelog' || key === 'notas de versao' || key === 'release log') {
+    const version = pickParam(call, ['version', 'versao', '1'], 'v1.0.0');
+    const dateVal = pickParam(call, ['date', 'data', '2'], 'December 2026');
+    const added = pickParam(call, ['added', 'adicionado']);
+    const changed = pickParam(call, ['changed', 'alterado']);
+    const fixed = pickParam(call, ['fixed', 'corrigido']);
+    const lines = [
+      added ? `**Added:** ${added}` : '',
+      changed ? `**Changed:** ${changed}` : '',
+      fixed ? `**Fixed:** ${fixed}` : '',
+    ].filter(Boolean);
+    return serializePredefinicaoBlock({
+      variant: 'info',
+      kicker: `Changelog · ${version}`,
+      title: `Release ${version}`,
+      body: lines.length > 0 ? lines.join(' · ') : 'General improvements and maintenance updates.',
+      meta: `Released: ${dateVal}`,
+    });
+  }
+
+  if (key === 'key metrics' || key === 'indicadores' || key === 'kpi') {
+    const rows: string[] = [];
+    for (let idx = 1; idx <= 6; idx++) {
+      const m = pickParam(call, [`m${idx}`]);
+      const v = pickParam(call, [`v${idx}`]);
+      const n = pickParam(call, [`n${idx}`], '—');
+      if (m || v) {
+        rows.push(`| ${m || `Metric ${idx}`} | **${v || '—'}** | ${n} |`);
+      }
+    }
+    if (rows.length === 0) {
+      rows.push('| Metric | **—** | Baseline |');
+    }
+    return `\n\n| Indicator | Value | Context |\n| --- | --- | --- |\n${rows.join('\n')}\n\n`;
+  }
+
+  if (key === 'comparison table' || key === 'tabela comparativa') {
+    const colA = pickParam(call, ['a'], 'Option A');
+    const colB = pickParam(call, ['b'], 'Option B');
+    const rows: string[] = [];
+    for (let idx = 1; idx <= 6; idx++) {
+      const c = pickParam(call, [`c${idx}`]);
+      const aVal = pickParam(call, [`a${idx}`], '—');
+      const bVal = pickParam(call, [`b${idx}`], '—');
+      if (c) {
+        rows.push(`| ${c} | ${aVal} | ${bVal} |`);
+      }
+    }
+    if (rows.length === 0) {
+      rows.push('| Scope | Standard | Extended |');
+    }
+    return `\n\n| Criterion | ${colA} | ${colB} |\n| --- | --- | --- |\n${rows.join('\n')}\n\n`;
+  }
+
+  if (key === 'compatibility' || key === 'compatibilidade' || key === 'system requirements') {
+    const web = pickParam(call, ['web'], 'Modern browsers');
+    const desktop = pickParam(call, ['desktop'], 'Windows, macOS, Linux');
+    const mobile = pickParam(call, ['mobile'], 'iOS / Android');
+    const runtime = pickParam(call, ['runtime'], 'Standard runtime');
+    return `\n\n| Environment | Support / Requirement |\n| --- | --- |\n| Web | ${web} |\n| Desktop | ${desktop} |\n| Mobile | ${mobile} |\n| Runtime | ${runtime} |\n\n`;
+  }
+
+  if (key === 'file tree' || key === 'arvore de arquivos') {
+    const root = pickParam(call, ['root', 'raiz'], 'project/');
+    const entries = call.orderedEntries
+      .filter((e) => !['root', 'raiz'].includes(normalizeTemplateKey(e.key)) && e.value.trim())
+      .map((e, idx, arr) => `${idx === arr.length - 1 ? '└──' : '├──'} ${e.value.trim()}`);
+    const tree = [root, ...(entries.length > 0 ? entries : ['├── src/', '└── README.md'])].join('\n');
+    return `\n\n\`\`\`text\n${tree}\n\`\`\`\n\n`;
+  }
+
+  if (key === 'credits' || key === 'creditos' || key === 'autores') {
+    const author = pickParam(call, ['author', 'autor', '1'], 'Wiki Contributors');
+    const reviewer = pickParam(call, ['reviewer', 'revisor', '2']);
+    const translator = pickParam(call, ['translator', 'tradutor', '3']);
+    const parts = [
+      `**Authors:** ${author}`,
+      reviewer ? `**Review:** ${reviewer}` : '',
+      translator ? `**Translation:** ${translator}` : '',
+    ].filter(Boolean);
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Attribution & Credits',
+      body: parts.join(' · '),
+    });
+  }
+
+  if (key === 'columns' || key === 'colunas') {
+    const title = pickParam(call, ['title', 'titulo', 'título']);
+    const items = call.orderedEntries
+      .filter((e) => !['title', 'titulo', 'título'].includes(normalizeTemplateKey(e.key)) && e.value.trim())
+      .map((e) => `- ${e.value.trim()}`);
+    const listText = items.length > 0 ? items.join('\n') : '- Item 1\n- Item 2';
+    return title ? `\n\n**${title}**\n\n${listText}\n\n` : `\n\n${listText}\n\n`;
+  }
+
+  if (key === 'event timeline' || key === 'linha de eventos' || key === 'marcos historicos') {
+    const rows: string[] = [];
+    for (let idx = 1; idx <= 8; idx++) {
+      const d = pickParam(call, [`d${idx}`, `date${idx}`]);
+      const e = pickParam(call, [`e${idx}`, `event${idx}`]);
+      if (d || e) {
+        rows.push(`| **${d || '—'}** | ${e || '—'} |`);
+      }
+    }
+    if (rows.length === 0) {
+      rows.push('| **2026** | Milestone recorded |');
+    }
+    return `\n\n| Date / Era | Milestone |\n| --- | --- |\n${rows.join('\n')}\n\n`;
+  }
+
+  if (key === 'status badge' || key === 'distintivo' || key === 'badge') {
+    const label = pickParam(call, ['1', 'label', 'status'], 'STABLE').toUpperCase();
+    const detail = pickParam(call, ['2', 'detail', 'versao']);
+    return detail ? `\`[${label} · ${detail}]\`` : `\`[${label}]\``;
+  }
+
+  if (key === 'button link' || key === 'botao' || key === 'cta link') {
+    const slug = toWikiSlug(pickParam(call, ['1', 'slug', 'target'], 'start')) || 'start';
+    const label = pickParam(call, ['2', 'label', 'titulo'], 'Open Guide');
+    const subtitle = pickParam(call, ['3', 'subtitle', 'desc']);
+    return serializePredefinicaoBlock({
+      variant: 'navigation',
+      kicker: 'Recommended Action',
+      body: subtitle ? `**[[${slug}|${label}]]** — ${subtitle}` : `**[[${slug}|${label}]]**`,
+    });
+  }
+
+  if (key === 'cite dataset' || key === 'citar dataset') {
+    const author = pickParam(call, ['author', 'autor', '1'], 'Research Consortium');
+    const year = pickParam(call, ['year', 'ano'], '2026');
+    const title = pickParam(call, ['title', 'titulo', 'título', '2'], 'Reference Dataset');
+    const publisher = pickParam(call, ['publisher', 'editora', 'repo'], 'Open Repository');
+    const doi = pickParam(call, ['doi', 'url']);
+    const tail = doi ? (doi.startsWith('http') ? ` ${doi}.` : ` doi:${doi}.`) : '';
+    return `<ref>${author} (${year}). *${title}* [Dataset]. ${publisher}.${tail}</ref>`;
+  }
+
+  if (key === 'cite ai' || key === 'citar ia') {
+    const dev = pickParam(call, ['developer', 'empresa'], 'Model Developer');
+    const model = pickParam(call, ['model', 'modelo', '1'], 'AI Model');
+    const dateVal = pickParam(call, ['date', 'data'], '2026');
+    const note = pickParam(call, ['note', 'nota']);
+    return `<ref>${dev} (${dateVal}). *${model}* [Large language model].${note ? ` ${note}.` : ''}</ref>`;
+  }
+
+  if (key === 'cite film' || key === 'citar filme') {
+    const title = pickParam(call, ['title', 'titulo', 'título', '1'], 'Film Title');
+    const director = pickParam(call, ['director', 'diretor'], 'Director');
+    const year = pickParam(call, ['year', 'ano'], '2024');
+    const dist = pickParam(call, ['distributor', 'distribuidora', 'studio']);
+    return `<ref>*${title}* (${year}). Directed by ${director}.${dist ? ` ${dist}.` : ''}</ref>`;
+  }
+
+  if (key === 'cite album' || key === 'citar album') {
+    const artist = pickParam(call, ['artist', 'artista', '1'], 'Artist');
+    const title = pickParam(call, ['title', 'titulo', 'título', '2'], 'Album Title');
+    const year = pickParam(call, ['year', 'ano'], '2025');
+    const label = pickParam(call, ['label', 'gravadora']);
+    return `<ref>${artist} (${year}). *${title}* [Album].${label ? ` ${label}.` : ''}</ref>`;
+  }
+
+  if (key === 'cite blog' || key === 'citar blog') {
+    const author = pickParam(call, ['author', 'autor'], 'Author');
+    const title = pickParam(call, ['title', 'titulo', 'título', '1'], 'Technical Post');
+    const site = pickParam(call, ['site', 'blog'], 'Engineering Blog');
+    const dateVal = pickParam(call, ['date', 'data'], '2026');
+    const url = pickParam(call, ['url']);
+    const titlePart = url ? `[${title}](${url})` : `"${title}"`;
+    return `<ref>${author} (${dateVal}). ${titlePart}. *${site}*.</ref>`;
+  }
+
   // 11. {{Info}} / {{Info/...}} / {{Infobox}} / {{Infobox ...}} / {{Ficha}} / {{Taxobox}} / {{Chembox}}
   if (
     key === 'info' ||
@@ -22545,17 +23510,29 @@ function resolveBuiltinTemplate(
       const validTypes = new Set<InfoboxType>([
         'general',
         'user',
+        'biography',
         'character',
+        'country',
         'location',
-        'item',
+        'architecture',
+        'book',
+        'music',
+        'game',
+        'media',
+        'sport',
+        'food',
+        'law',
         'organization',
         'project',
         'event',
-        'media',
         'species',
+        'medicine',
+        'astronomy',
         'science',
         'vehicle',
         'software',
+        'item',
+        'award',
       ]);
       if (validTypes.has(rawType as InfoboxType)) return rawType as InfoboxType;
       if (
@@ -22570,6 +23547,7 @@ function resolveBuiltinTemplate(
         rawType === 'so' ||
         rawType === 'os' ||
         rawType === 'linguagem' ||
+        rawType === 'linguagem de programacao' ||
         rawType === 'programming language' ||
         rawType === 'formato arquivo' ||
         rawType === 'file format' ||
@@ -22590,12 +23568,17 @@ function resolveBuiltinTemplate(
         rawType === 'rede social' ||
         rawType === 'social network' ||
         rawType === 'servico de streaming' ||
-        rawType === 'streaming service'
+        rawType === 'streaming service' ||
+        rawType === 'servico em nuvem' ||
+        rawType === 'cloud service' ||
+        rawType === 'api'
       ) {
         return 'software';
       }
       if (
         rawType === 'projeto' ||
+        rawType === 'projeto wiki' ||
+        rawType === 'wiki project' ||
         rawType === 'fonte tipografica' ||
         rawType === 'typeface' ||
         rawType === 'sistema de escrita' ||
@@ -22604,13 +23587,30 @@ function resolveBuiltinTemplate(
         return 'project';
       }
       if (
-        rawType === 'evento' ||
-        rawType === 'acontecimento' ||
-        rawType === 'event' ||
+        rawType === 'esporte' ||
+        rawType === 'clube' ||
+        rawType === 'futebol' ||
+        rawType === 'football club' ||
         rawType === 'campeonato' ||
         rawType === 'torneio' ||
         rawType === 'liga' ||
         rawType === 'football league' ||
+        rawType === 'jogos olimpicos' ||
+        rawType === 'olimpiadas' ||
+        rawType === 'olympic games' ||
+        rawType === 'equipe esports' ||
+        rawType === 'esports team' ||
+        rawType === 'atleta' ||
+        rawType === 'futebolista' ||
+        rawType === 'sportsperson' ||
+        rawType === 'football biography'
+      ) {
+        return 'sport';
+      }
+      if (
+        rawType === 'evento' ||
+        rawType === 'acontecimento' ||
+        rawType === 'event' ||
         rawType === 'conflito' ||
         rawType === 'batalha' ||
         rawType === 'military conflict' ||
@@ -22629,28 +23629,60 @@ function resolveBuiltinTemplate(
         rawType === 'pandemia' ||
         rawType === 'surto' ||
         rawType === 'pandemic' ||
-        rawType === 'outbreak' ||
-        rawType === 'jogos olimpicos' ||
-        rawType === 'olimpiadas' ||
-        rawType === 'olympic games'
+        rawType === 'outbreak'
       ) {
         return 'event';
       }
       if (
         rawType === 'livro' ||
-        rawType === 'obra' ||
         rawType === 'book' ||
+        rawType === 'hq' ||
+        rawType === 'manga' ||
+        rawType === 'quadrinhos' ||
+        rawType === 'comic book title' ||
+        rawType === 'jornal' ||
+        rawType === 'revista' ||
+        rawType === 'newspaper' ||
+        rawType === 'journal' ||
+        rawType === 'revista impressa' ||
+        rawType === 'magazine'
+      ) {
+        return 'book';
+      }
+      if (
+        rawType === 'musica' ||
+        rawType === 'album' ||
+        rawType === 'cancao' ||
+        rawType === 'single' ||
+        rawType === 'song' ||
+        rawType === 'podcast' ||
+        rawType === 'episodio de podcast' ||
+        rawType === 'podcast episode' ||
+        rawType === 'obra musical' ||
+        rawType === 'musical composition' ||
+        rawType === 'opera' ||
+        rawType === 'genero musical' ||
+        rawType === 'music genre'
+      ) {
+        return 'music';
+      }
+      if (
         rawType === 'jogo' ||
         rawType === 'game' ||
         rawType === 'video game' ||
         rawType === 'serie de jogos' ||
         rawType === 'video game series' ||
-        rawType === 'hq' ||
-        rawType === 'manga' ||
+        rawType === 'jogo de tabuleiro' ||
+        rawType === 'board game' ||
+        rawType === 'jogo de cartas' ||
+        rawType === 'card game'
+      ) {
+        return 'game';
+      }
+      if (
+        rawType === 'obra' ||
         rawType === 'comics' ||
         rawType === 'comic' ||
-        rawType === 'quadrinhos' ||
-        rawType === 'comic book title' ||
         rawType === 'filme' ||
         rawType === 'serie' ||
         rawType === 'tv' ||
@@ -22659,20 +23691,9 @@ function resolveBuiltinTemplate(
         rawType === 'television' ||
         rawType === 'episodio' ||
         rawType === 'television episode' ||
-        rawType === 'musica' ||
-        rawType === 'album' ||
-        rawType === 'cancao' ||
-        rawType === 'single' ||
-        rawType === 'song' ||
-        rawType === 'podcast' ||
         rawType === 'peca teatral' ||
         rawType === 'play' ||
         rawType === 'musical' ||
-        rawType === 'obra musical' ||
-        rawType === 'musical composition' ||
-        rawType === 'opera' ||
-        rawType === 'genero musical' ||
-        rawType === 'music genre' ||
         rawType === 'obra de arte' ||
         rawType === 'pintura' ||
         rawType === 'artwork'
@@ -22695,23 +23716,24 @@ function resolveBuiltinTemplate(
         rawType === 'bird' ||
         rawType === 'planta' ||
         rawType === 'flora' ||
-        rawType === 'plant' ||
-        rawType === 'gene' ||
-        rawType === 'proteina' ||
-        rawType === 'protein' ||
-        rawType === 'enzima' ||
-        rawType === 'enzyme' ||
-        rawType === 'anatomia' ||
-        rawType === 'anatomy'
+        rawType === 'plant'
       ) {
         return 'species';
       }
       if (
-        rawType === 'quimica' ||
-        rawType === 'composto quimico' ||
-        rawType === 'chemical compound' ||
-        rawType === 'element' ||
-        rawType === 'elemento' ||
+        rawType === 'doenca' ||
+        rawType === 'medical condition' ||
+        rawType === 'farmaco' ||
+        rawType === 'medicamento' ||
+        rawType === 'drug' ||
+        rawType === 'vacina' ||
+        rawType === 'vaccine' ||
+        rawType === 'anatomia' ||
+        rawType === 'anatomy'
+      ) {
+        return 'medicine';
+      }
+      if (
         rawType === 'astro' ||
         rawType === 'planeta' ||
         rawType === 'planet' ||
@@ -22738,13 +23760,32 @@ function resolveBuiltinTemplate(
         rawType === 'crater' ||
         rawType === 'mar lunar' ||
         rawType === 'lunar mare' ||
-        rawType === 'doenca' ||
-        rawType === 'medical condition' ||
-        rawType === 'farmaco' ||
-        rawType === 'medicamento' ||
-        rawType === 'drug' ||
-        rawType === 'vacina' ||
-        rawType === 'vaccine' ||
+        rawType === 'missao espacial' ||
+        rawType === 'space mission' ||
+        rawType === 'espaconave' ||
+        rawType === 'spacecraft' ||
+        rawType === 'estacao espacial' ||
+        rawType === 'space station' ||
+        rawType === 'telescopio espacial' ||
+        rawType === 'space telescope' ||
+        rawType === 'telescopio' ||
+        rawType === 'observatorio' ||
+        rawType === 'telescope' ||
+        rawType === 'observatory'
+      ) {
+        return 'astronomy';
+      }
+      if (
+        rawType === 'quimica' ||
+        rawType === 'composto quimico' ||
+        rawType === 'chemical compound' ||
+        rawType === 'element' ||
+        rawType === 'elemento' ||
+        rawType === 'gene' ||
+        rawType === 'proteina' ||
+        rawType === 'protein' ||
+        rawType === 'enzima' ||
+        rawType === 'enzyme' ||
         rawType === 'mineral' ||
         rawType === 'nuvem' ||
         rawType === 'cloud type' ||
@@ -22753,7 +23794,11 @@ function resolveBuiltinTemplate(
         rawType === 'teorema' ||
         rawType === 'theorem' ||
         rawType === 'grandeza fisica' ||
-        rawType === 'physical quantity'
+        rawType === 'physical quantity' ||
+        rawType === 'artigo cientifico' ||
+        rawType === 'research paper' ||
+        rawType === 'conjunto de dados' ||
+        rawType === 'dataset'
       ) {
         return 'science';
       }
@@ -22766,9 +23811,6 @@ function resolveBuiltinTemplate(
         rawType === 'motorcycle' ||
         rawType === 'veiculo militar' ||
         rawType === 'military vehicle' ||
-        rawType === 'missao espacial' ||
-        rawType === 'espaconave' ||
-        rawType === 'spacecraft' ||
         rawType === 'aeronave' ||
         rawType === 'aircraft' ||
         rawType === 'navio' ||
@@ -22778,14 +23820,46 @@ function resolveBuiltinTemplate(
         rawType === 'rocket' ||
         rawType === 'locomotiva' ||
         rawType === 'locomotive' ||
-        rawType === 'estacao espacial' ||
-        rawType === 'space station' ||
-        rawType === 'telescopio espacial' ||
-        rawType === 'space telescope' ||
         rawType === 'satelite' ||
         rawType === 'artificial satellite'
       ) {
         return 'vehicle';
+      }
+      if (
+        rawType === 'tratado' ||
+        rawType === 'acordo' ||
+        rawType === 'treaty' ||
+        rawType === 'legislacao' ||
+        rawType === 'estatuto' ||
+        rawType === 'legislation' ||
+        rawType === 'constituicao' ||
+        rawType === 'constitution' ||
+        rawType === 'caso judicial' ||
+        rawType === 'court case'
+      ) {
+        return 'law';
+      }
+      if (
+        rawType === 'alimento' ||
+        rawType === 'prato' ||
+        rawType === 'bebida' ||
+        rawType === 'food' ||
+        rawType === 'receita' ||
+        rawType === 'recipe' ||
+        rawType === 'restaurante' ||
+        rawType === 'restaurant' ||
+        rawType === 'cervejaria' ||
+        rawType === 'brewery' ||
+        rawType === 'vinicola' ||
+        rawType === 'winery'
+      ) {
+        return 'food';
+      }
+      if (
+        rawType === 'premio' ||
+        rawType === 'award'
+      ) {
+        return 'award';
       }
       if (
         rawType === 'organizacao' ||
@@ -22793,6 +23867,7 @@ function resolveBuiltinTemplate(
         rawType === 'organization' ||
         rawType === 'empresa' ||
         rawType === 'company' ||
+        rawType === 'startup' ||
         rawType === 'instituicao' ||
         rawType === 'fundacao' ||
         rawType === 'universidade' ||
@@ -22802,15 +23877,6 @@ function resolveBuiltinTemplate(
         rawType === 'ensino' ||
         rawType === 'school' ||
         rawType === 'hospital' ||
-        rawType === 'clube' ||
-        rawType === 'futebol' ||
-        rawType === 'football club' ||
-        rawType === 'jornal' ||
-        rawType === 'revista' ||
-        rawType === 'newspaper' ||
-        rawType === 'journal' ||
-        rawType === 'revista impressa' ||
-        rawType === 'magazine' ||
         rawType === 'editora' ||
         rawType === 'publisher' ||
         rawType === 'marca' ||
@@ -22823,33 +23889,17 @@ function resolveBuiltinTemplate(
         rawType === 'television channel' ||
         rawType === 'religiao' ||
         rawType === 'religion' ||
-        rawType === 'caso judicial' ||
-        rawType === 'court case' ||
-        rawType === 'tratado' ||
-        rawType === 'acordo' ||
-        rawType === 'treaty' ||
-        rawType === 'legislacao' ||
-        rawType === 'estatuto' ||
-        rawType === 'legislation' ||
-        rawType === 'constituicao' ||
-        rawType === 'constitution' ||
         rawType === 'agencia governamental' ||
         rawType === 'ministerio' ||
         rawType === 'government agency' ||
         rawType === 'sindicato' ||
         rawType === 'trade union' ||
-        rawType === 'cervejaria' ||
-        rawType === 'brewery' ||
         rawType === 'unidade militar' ||
         rawType === 'military unit' ||
         rawType === 'partido politico' ||
         rawType === 'political party' ||
         rawType === 'gravadora' ||
-        rawType === 'record label' ||
-        rawType === 'restaurante' ||
-        rawType === 'restaurant' ||
-        rawType === 'vinicola' ||
-        rawType === 'winery'
+        rawType === 'record label'
       ) {
         return 'organization';
       }
@@ -22857,6 +23907,15 @@ function resolveBuiltinTemplate(
         rawType === 'personagem' ||
         rawType === 'personagem hq' ||
         rawType === 'comics character' ||
+        rawType === 'mitologia' ||
+        rawType === 'divindade' ||
+        rawType === 'deity' ||
+        rawType === 'criatura mitologica' ||
+        rawType === 'mythological creature'
+      ) {
+        return 'character';
+      }
+      if (
         rawType === 'biografia' ||
         rawType === 'pessoa' ||
         rawType === 'person' ||
@@ -22869,13 +23928,6 @@ function resolveBuiltinTemplate(
         rawType === 'writer' ||
         rawType === 'filosofo' ||
         rawType === 'philosopher' ||
-        rawType === 'mitologia' ||
-        rawType === 'divindade' ||
-        rawType === 'deity' ||
-        rawType === 'atleta' ||
-        rawType === 'futebolista' ||
-        rawType === 'sportsperson' ||
-        rawType === 'football biography' ||
         rawType === 'politico' ||
         rawType === 'officeholder' ||
         rawType === 'juiz' ||
@@ -22909,11 +23961,9 @@ function resolveBuiltinTemplate(
         rawType === 'matematico' ||
         rawType === 'mathematician'
       ) {
-        return 'character';
+        return 'biography';
       }
       if (
-        rawType === 'lugar' ||
-        rawType === 'local' ||
         rawType === 'pais' ||
         rawType === 'country' ||
         rawType === 'cidade' ||
@@ -22923,40 +23973,24 @@ function resolveBuiltinTemplate(
         rawType === 'estado' ||
         rawType === 'uf' ||
         rawType === 'provincia' ||
-        rawType === 'state' ||
-        rawType === 'rio' ||
-        rawType === 'lago' ||
-        rawType === 'lake' ||
-        rawType === 'river' ||
-        rawType === 'montanha' ||
-        rawType === 'vulcao' ||
-        rawType === 'volcano' ||
-        rawType === 'mountain' ||
-        rawType === 'rodovia' ||
-        rawType === 'estrada' ||
-        rawType === 'road' ||
+        rawType === 'state'
+      ) {
+        return 'country';
+      }
+      if (
+        rawType === 'edificio' ||
+        rawType === 'construcao' ||
+        rawType === 'building' ||
         rawType === 'museu' ||
         rawType === 'biblioteca' ||
         rawType === 'library' ||
         rawType === 'museum' ||
-        rawType === 'parque' ||
-        rawType === 'reserva' ||
-        rawType === 'protected area' ||
-        rawType === 'floresta' ||
-        rawType === 'bioma' ||
-        rawType === 'forest' ||
-        rawType === 'biome' ||
-        rawType === 'edificio' ||
-        rawType === 'construcao' ||
-        rawType === 'building' ||
         rawType === 'aeroporto' ||
         rawType === 'estacao' ||
         rawType === 'airport' ||
         rawType === 'station' ||
         rawType === 'ponte' ||
-        rawType === 'ilha' ||
         rawType === 'bridge' ||
-        rawType === 'island' ||
         rawType === 'estadio' ||
         rawType === 'arena' ||
         rawType === 'stadium' ||
@@ -22964,30 +23998,11 @@ function resolveBuiltinTemplate(
         rawType === 'autodromo' ||
         rawType === 'motorsport venue' ||
         rawType === 'circuit' ||
-        rawType === 'ferrovia' ||
-        rawType === 'metro' ||
-        rawType === 'rail line' ||
-        rawType === 'telescopio' ||
-        rawType === 'observatorio' ||
-        rawType === 'telescope' ||
-        rawType === 'observatory' ||
-        rawType === 'sitio arqueologico' ||
-        rawType === 'ancient site' ||
         rawType === 'barragem' ||
         rawType === 'usina' ||
         rawType === 'dam' ||
         rawType === 'farol' ||
         rawType === 'lighthouse' ||
-        rawType === 'cachoeira' ||
-        rawType === 'waterfall' ||
-        rawType === 'caverna' ||
-        rawType === 'cave' ||
-        rawType === 'zoologico' ||
-        rawType === 'zoo' ||
-        rawType === 'geleira' ||
-        rawType === 'glacier' ||
-        rawType === 'passo de montanha' ||
-        rawType === 'mountain pass' ||
         rawType === 'tunel' ||
         rawType === 'tunnel' ||
         rawType === 'porto' ||
@@ -22999,6 +24014,63 @@ function resolveBuiltinTemplate(
         rawType === 'teatro' ||
         rawType === 'theater' ||
         rawType === 'theatre' ||
+        rawType === 'monumento' ||
+        rawType === 'memorial' ||
+        rawType === 'monument' ||
+        rawType === 'planetario' ||
+        rawType === 'planetarium' ||
+        rawType === 'sinagoga' ||
+        rawType === 'synagogue' ||
+        rawType === 'mesquita' ||
+        rawType === 'mosque' ||
+        rawType === 'abadia' ||
+        rawType === 'mosteiro' ||
+        rawType === 'abbey' ||
+        rawType === 'estacao de metro' ||
+        rawType === 'metro station' ||
+        rawType === 'patrimonio historico' ||
+        rawType === 'historic site'
+      ) {
+        return 'architecture';
+      }
+      if (
+        rawType === 'lugar' ||
+        rawType === 'local' ||
+        rawType === 'rio' ||
+        rawType === 'lago' ||
+        rawType === 'lake' ||
+        rawType === 'river' ||
+        rawType === 'montanha' ||
+        rawType === 'vulcao' ||
+        rawType === 'volcano' ||
+        rawType === 'mountain' ||
+        rawType === 'rodovia' ||
+        rawType === 'estrada' ||
+        rawType === 'road' ||
+        rawType === 'parque' ||
+        rawType === 'reserva' ||
+        rawType === 'protected area' ||
+        rawType === 'floresta' ||
+        rawType === 'bioma' ||
+        rawType === 'forest' ||
+        rawType === 'biome' ||
+        rawType === 'ilha' ||
+        rawType === 'island' ||
+        rawType === 'ferrovia' ||
+        rawType === 'metro' ||
+        rawType === 'rail line' ||
+        rawType === 'sitio arqueologico' ||
+        rawType === 'ancient site' ||
+        rawType === 'cachoeira' ||
+        rawType === 'waterfall' ||
+        rawType === 'caverna' ||
+        rawType === 'cave' ||
+        rawType === 'zoologico' ||
+        rawType === 'zoo' ||
+        rawType === 'geleira' ||
+        rawType === 'glacier' ||
+        rawType === 'passo de montanha' ||
+        rawType === 'mountain pass' ||
         rawType === 'cemiterio' ||
         rawType === 'cemetery' ||
         rawType === 'canal navegavel' ||
@@ -23009,9 +24081,6 @@ function resolveBuiltinTemplate(
         rawType === 'mar' ||
         rawType === 'ocean' ||
         rawType === 'sea' ||
-        rawType === 'monumento' ||
-        rawType === 'memorial' ||
-        rawType === 'monument' ||
         rawType === 'aquario' ||
         rawType === 'aquarium' ||
         rawType === 'cordilheira' ||
@@ -23025,8 +24094,6 @@ function resolveBuiltinTemplate(
         rawType === 'golfo' ||
         rawType === 'bay' ||
         rawType === 'gulf' ||
-        rawType === 'planetario' ||
-        rawType === 'planetarium' ||
         rawType === 'jardim botanico' ||
         rawType === 'botanical garden' ||
         rawType === 'sistema metro' ||
@@ -23037,17 +24104,8 @@ function resolveBuiltinTemplate(
         rawType === 'canyon' ||
         rawType === 'reserva da biosfera' ||
         rawType === 'biosphere reserve' ||
-        rawType === 'sinagoga' ||
-        rawType === 'synagogue' ||
-        rawType === 'mesquita' ||
-        rawType === 'mosque' ||
-        rawType === 'abadia' ||
-        rawType === 'mosteiro' ||
-        rawType === 'abbey' ||
         rawType === 'parque de diversoes' ||
-        rawType === 'amusement park' ||
-        rawType === 'estacao de metro' ||
-        rawType === 'metro station'
+        rawType === 'amusement park'
       ) {
         return 'location';
       }
@@ -23062,20 +24120,12 @@ function resolveBuiltinTemplate(
         rawType === 'cpu' ||
         rawType === 'moeda' ||
         rawType === 'currency' ||
-        rawType === 'alimento' ||
-        rawType === 'prato' ||
-        rawType === 'bebida' ||
-        rawType === 'food' ||
-        rawType === 'premio' ||
-        rawType === 'award' ||
         rawType === 'idioma' ||
         rawType === 'language' ||
         rawType === 'instrumento musical' ||
         rawType === 'instrument' ||
         rawType === 'arte marcial' ||
         rawType === 'martial art' ||
-        rawType === 'jogo de tabuleiro' ||
-        rawType === 'board game' ||
         rawType === 'economia' ||
         rawType === 'economy' ||
         rawType === 'cultura arqueologica' ||
@@ -23085,10 +24135,11 @@ function resolveBuiltinTemplate(
         rawType === 'sintetizador' ||
         rawType === 'synthesizer' ||
         rawType === 'camera' ||
-        rawType === 'jogo de cartas' ||
-        rawType === 'card game' ||
         rawType === 'montanha russa' ||
-        rawType === 'roller coaster'
+        rawType === 'roller coaster' ||
+        rawType === 'artefato' ||
+        rawType === 'artifact' ||
+        rawType === 'archaeological artifact'
       ) {
         return 'item';
       }
