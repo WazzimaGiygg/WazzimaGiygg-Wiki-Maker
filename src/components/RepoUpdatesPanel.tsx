@@ -51,7 +51,7 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
   const [snapshot, setSnapshot] = React.useState<RepoUpdatesSnapshot | null>(null);
   const [selectedBranch, setSelectedBranch] = React.useState<string | undefined>(undefined);
   const [subView, setSubView] = React.useState<UpdatesSubView>('system');
-  const [periodFilter, setPeriodFilter] = React.useState<SystemUpdateReportPeriod | 'all'>('14/12/2026');
+  const [periodFilter, setPeriodFilter] = React.useState<SystemUpdateReportPeriod | 'all'>('16/12/2026');
   const [categoryFilter, setCategoryFilter] = React.useState<SystemUpdateCategory | 'all'>('all');
   const [search, setSearch] = React.useState('');
   const [loading, setLoading] = React.useState(true);
@@ -159,9 +159,9 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
       const sysCount = WIKI_SYSTEM_UPDATES.filter((u) => u.category === 'Sistema').length;
       return {
         title: 'Central de Updates — Relatório Consolidado',
-        period: 'Dias 12/12/2026 – 14/12/2026',
+        period: 'Dias 12/12/2026 – 16/12/2026',
         projectLabel: 'WikiMaker (WMK)',
-        generatedAtLabel: '14/12/2026',
+        generatedAtLabel: '16/12/2026',
         totalRecords: WIKI_SYSTEM_UPDATES.length,
         totalProjects: 1,
         categoryDistribution: `Estrutura: ${estCount} · Sistema: ${sysCount}`,
@@ -404,6 +404,7 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
+                  { id: '16/12/2026', label: 'Dia 16/12/2026 (1)' },
                   { id: '14/12/2026', label: 'Dia 14/12/2026 (7)' },
                   { id: '12/12/2026', label: 'Dia 12/12/2026 (2)' },
                   { id: 'all', label: `Todos (${WIKI_SYSTEM_UPDATES.length})` },
@@ -457,7 +458,7 @@ export const RepoUpdatesPanel: React.FC<RepoUpdatesPanelProps> = ({ isBureaucrat
                 </div>
                 <div className="text-xs text-slate-300">
                   Período: {activeReportMeta.period} · Projeto: {activeReportMeta.projectLabel} · Padrão ID:{' '}
-                  <code className="font-mono text-emerald-300">WMK.&lt;E|C&gt;.C.&lt;SEQ&gt;.7EA</code>
+                  <code className="font-mono text-emerald-300">WMK.&lt;E|C|NN&gt;.C.&lt;SEQ&gt;.7EA</code>
                 </div>
               </div>
               <div className="text-right text-[11px] font-mono text-slate-300 tabular-nums space-y-0.5">

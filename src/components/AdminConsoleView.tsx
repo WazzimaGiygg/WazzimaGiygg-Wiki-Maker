@@ -891,7 +891,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            Database Backup
+            Database & Explorer
           </button>
           <button
             type="button"

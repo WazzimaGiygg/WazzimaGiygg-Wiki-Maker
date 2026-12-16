@@ -7,7 +7,8 @@ import {
   Database,
   Download,
   FileArchive,
-  FileJson,
+  FileText,
+  Folder,
   FolderUp,
   Loader2,
   RefreshCw,
@@ -20,17 +21,22 @@ import {
   type BackupCollectionKey,
   type BackupRestoreMode,
   type BackupRestoreReport,
+  COLLECTION_FOLDER_TYPE_LABEL,
   exportAllCollectionsZip,
   exportSingleCollectionJson,
   exportUnifiedDatabaseJson,
-  fetchFullDatabaseBackup,
+  JSON_TEXT_FILE_TYPE_LABEL,
   parseBackupUploadFiles,
   type ParsedBackupBundle,
   restoreDatabaseBackupBundle,
   type RestoreProgressState,
+  SUBCOLLECTION_FOLDER_TYPE_LABEL,
 } from '../lib/databaseBackupService';
+import type { OsExplorerTree } from '../lib/databaseFileSystem';
+import { loadFirebaseExplorerSnapshot } from '../lib/databaseFileSystemLoader';
 import { formatAbsoluteTime } from '../lib/markdownUtils';
 import type { WikiPage } from '../types/wiki';
+import { FirebaseFileExplorer } from './FirebaseFileExplorer';
 import { WikiPagesJsonBackupTool } from './WikiPagesJsonBackupTool';
 
 interface DatabaseBackupPanelProps {
@@ -67,6 +73,7 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
 }) => {
   const [counts, setCounts] = React.useState<Record<BackupCollectionKey, number> | null>(null);
   const [totalDocs, setTotalDocs] = React.useState<number | null>(null);
+  const [explorerTree, setExplorerTree] = React.useState<OsExplorerTree | null>(null);
   const [lastScannedAt, setLastScannedAt] = React.useState<string | null>(null);
   const [scanning, setScanning] = React.useState(true);
 
@@ -88,11 +95,16 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
 
   const scanInventory = React.useCallback(async () => {
     setScanning(true);
-    setStatusLabel('Scanning Firestore collections...');
+    setStatusLabel('Scanning Firestore folders & text JSON files...');
     try {
-      const result = await fetchFullDatabaseBackup((msg) => setStatusLabel(msg));
+      const result = await loadFirebaseExplorerSnapshot({
+        isBureaucrat,
+        siteTitle,
+        onProgress: (msg) => setStatusLabel(msg),
+      });
       setCounts(result.counts);
       setTotalDocs(result.totalDocuments);
+      setExplorerTree(result.tree);
       setLastScannedAt(new Date().toISOString());
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to scan Firestore database.');
@@ -100,7 +112,7 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
       setScanning(false);
       setStatusLabel(null);
     }
-  }, [onError]);
+  }, [isBureaucrat, siteTitle, onError]);
 
   React.useEffect(() => {
     void scanInventory();
@@ -277,7 +289,17 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Individual Wiki Pages ZIP (.json per page) Export & Bulk Restore */}
+      {/* OS-Style Firebase File Explorer (Collections = Folders · JSON = Text Files) */}
+      <FirebaseFileExplorer
+        tree={explorerTree}
+        loading={scanning}
+        isBureaucrat={isBureaucrat}
+        onRefresh={scanInventory}
+        onFeedback={onFeedback}
+        onError={onError}
+      />
+
+      {/* Individual Wiki Pages ZIP (.json text per page) Export & Bulk Restore */}
       <WikiPagesJsonBackupTool
         currentUser={currentUser}
         isBureaucrat={isBureaucrat}
@@ -299,14 +321,15 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-mono text-blue-700 dark:text-blue-400">
               <Database className="w-3.5 h-3.5" />
-              <span>Firestore JSON Backup &amp; Recovery</span>
+              <span>Firestore Text-JSON Backup &amp; Folder Recovery</span>
             </div>
             <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
-              Export All Collections &amp; Subcollections
+              Export All Collection Folders &amp; Subcollections
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400 max-w-2xl">
-              Download every Firestore dataset as structured JSON files (individually, in a single
-              unified JSON file, or packaged together in a ZIP archive) with full Timestamp and
+              Download every Firestore collection folder as structured JSON text files (
+              <code className="font-mono">text/plain</code>) — individually, in a single unified
+              text JSON file, or packaged together in a ZIP archive with full Timestamp and
               subcollection hierarchy preservation.
             </p>
           </div>
@@ -319,7 +342,7 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${scanning ? 'animate-spin' : ''}`} />
-              <span>Refresh Counts</span>
+              <span>Refresh Folders</span>
             </button>
 
             <button
@@ -331,9 +354,9 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
               {exportBusyKey === 'unified-json' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <FileJson className="w-3.5 h-3.5" />
+                <FileText className="w-3.5 h-3.5" />
               )}
-              <span>Export Unified JSON</span>
+              <span>Export Unified JSON (Text)</span>
             </button>
 
             <button
@@ -389,9 +412,9 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0b0f17] text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                <th className="py-2.5 px-3.5">Collection / Path</th>
-                <th className="py-2.5 px-3.5">Group</th>
-                <th className="py-2.5 px-3.5">JSON File</th>
+                <th className="py-2.5 px-3.5">Pasta (Coleção / Caminho)</th>
+                <th className="py-2.5 px-3.5">Classificação</th>
+                <th className="py-2.5 px-3.5">Arquivo de texto (JSON)</th>
                 <th className="py-2.5 px-3.5 text-right">Records</th>
                 <th className="py-2.5 px-3.5 text-right">Individual Export</th>
               </tr>
@@ -400,25 +423,39 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
               {BACKUP_COLLECTIONS.map((meta) => {
                 const count = counts ? counts[meta.key] : null;
                 const rowBusy = exportBusyKey === `col:${meta.key}`;
+                const folderClass =
+                  meta.category === 'subcollection'
+                    ? SUBCOLLECTION_FOLDER_TYPE_LABEL
+                    : COLLECTION_FOLDER_TYPE_LABEL;
                 return (
                   <tr
                     key={meta.key}
                     className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors"
                   >
                     <td className="py-2.5 px-3.5">
-                      <div className="font-medium text-slate-900 dark:text-slate-100">
-                        {meta.label}
+                      <div className="flex items-center gap-2 font-medium text-slate-900 dark:text-slate-100">
+                        <Folder className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
+                        <span>{meta.label}</span>
                       </div>
-                      <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 pl-5">
                         {meta.firestorePathPattern}
                       </div>
                     </td>
                     <td className="py-2.5 px-3.5 text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                      {CATEGORY_LABELS[meta.category] ?? meta.category}
-                      {meta.appendOnly ? ' · Append-only' : ''}
+                      <div>{folderClass}</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-500">
+                        {CATEGORY_LABELS[meta.category] ?? meta.category}
+                        {meta.appendOnly ? ' · Append-only' : ''}
+                      </div>
                     </td>
-                    <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                      {meta.fileName}
+                    <td className="py-2.5 px-3.5 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                        <FileText className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <span>{meta.fileName}</span>
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 pl-5">
+                        {JSON_TEXT_FILE_TYPE_LABEL} (text/plain)
+                      </div>
                     </td>
                     <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       {count === null ? '—' : count.toLocaleString('en-US')}
@@ -428,7 +465,7 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
                         type="button"
                         onClick={() => void handleExportSingleCollection(meta.key)}
                         disabled={isBusy}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         {rowBusy ? (
                           <Loader2 className="w-3 h-3 animate-spin" />
@@ -516,7 +553,7 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept=".json,.zip,application/json,application/zip"
+                accept=".json,.txt,.zip,application/json,text/plain,application/zip"
                 onChange={(e) => {
                   if (e.target.files) {
                     void processSelectedFiles(e.target.files);

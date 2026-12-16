@@ -39,6 +39,11 @@ export type BackupCollectionKey =
 
 export type BackupCollectionCategory = 'core' | 'subcollection' | 'governance' | 'media';
 
+export const JSON_TEXT_MIME_TYPE = 'text/plain;charset=utf-8';
+export const JSON_TEXT_FILE_TYPE_LABEL = 'Arquivo de texto';
+export const COLLECTION_FOLDER_TYPE_LABEL = 'Pasta (Coleção)';
+export const SUBCOLLECTION_FOLDER_TYPE_LABEL = 'Pasta (Subcoleção)';
+
 export interface BackupCollectionMeta {
   key: BackupCollectionKey;
   label: string;
@@ -370,6 +375,13 @@ export function triggerBlobDownload(blob: Blob, fileName: string): void {
   }, 1500);
 }
 
+export function downloadJsonAsTextFile(text: string, fileName: string): number {
+  const normalized = text.endsWith('\n') ? text : `${text}\n`;
+  const blob = new Blob([normalized], { type: JSON_TEXT_MIME_TYPE });
+  triggerBlobDownload(blob, fileName);
+  return blob.size;
+}
+
 export function serializeFirestoreValue(value: unknown): unknown {
   if (value === null || value === undefined) return value;
 
@@ -515,7 +527,7 @@ function buildEmptyCounts(): Record<BackupCollectionKey, number> {
   };
 }
 
-async function readTopLevelCollection(
+export async function readTopLevelCollectionRecords(
   collectionName: string
 ): Promise<SerializedBackupRecord[]> {
   try {
@@ -528,6 +540,12 @@ async function readTopLevelCollection(
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, collectionName);
   }
+}
+
+async function readTopLevelCollection(
+  collectionName: string
+): Promise<SerializedBackupRecord[]> {
+  return readTopLevelCollectionRecords(collectionName);
 }
 
 async function readPageSubcollections(
@@ -949,7 +967,7 @@ export async function exportUnifiedDatabaseJson(
   };
 
   const jsonText = `${JSON.stringify(payload, null, 2)}\n`;
-  const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+  const blob = new Blob([jsonText], { type: JSON_TEXT_MIME_TYPE });
   triggerBlobDownload(blob, fileName);
 
   return {
@@ -1040,7 +1058,7 @@ export async function exportSingleCollectionJson(
   const exportedAt = new Date().toISOString();
   const payload = buildCollectionFilePayload(key, records, exportedAt);
   const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], {
-    type: 'application/json;charset=utf-8',
+    type: JSON_TEXT_MIME_TYPE,
   });
   triggerBlobDownload(blob, meta.fileName);
 
@@ -1057,7 +1075,7 @@ function inferCollectionKeyFromFileName(fileName: string): BackupCollectionKey |
   if (COLLECTION_KEY_BY_FILENAME.has(base)) {
     return COLLECTION_KEY_BY_FILENAME.get(base)!;
   }
-  const stem = base.replace(/\.json$/i, '');
+  const stem = base.replace(/\.(json|txt)$/i, '');
   if (COLLECTION_META_BY_KEY.has(stem as BackupCollectionKey)) {
     return stem as BackupCollectionKey;
   }
@@ -1244,10 +1262,12 @@ export async function parseBackupUploadFiles(files: File[]): Promise<ParsedBacku
       try {
         const zip = await JSZip.loadAsync(file);
         const entryNames = Object.keys(zip.files).filter(
-          (name) => !zip.files[name].dir && name.toLowerCase().endsWith('.json')
+          (name) =>
+            !zip.files[name].dir &&
+            (name.toLowerCase().endsWith('.json') || name.toLowerCase().endsWith('.txt'))
         );
         if (entryNames.length === 0) {
-          globalWarnings.push(`ZIP archive "${file.name}" does not contain any .json files.`);
+          globalWarnings.push(`ZIP archive "${file.name}" does not contain any .json or .txt files.`);
           continue;
         }
         for (const entryName of entryNames) {
@@ -1261,11 +1281,11 @@ export async function parseBackupUploadFiles(files: File[]): Promise<ParsedBacku
           }.`
         );
       }
-    } else if (lower.endsWith('.json')) {
+    } else if (lower.endsWith('.json') || lower.endsWith('.txt')) {
       const text = await file.text();
       jsonEntries.push({ name: file.name, text });
     } else {
-      globalWarnings.push(`Skipped unsupported file "${file.name}" (expected .json or .zip).`);
+      globalWarnings.push(`Skipped unsupported file "${file.name}" (expected .json, .txt, or .zip).`);
     }
   }
 

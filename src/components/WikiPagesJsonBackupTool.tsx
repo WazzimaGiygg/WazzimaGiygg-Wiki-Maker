@@ -246,8 +246,8 @@ export const WikiPagesJsonBackupTool: React.FC<WikiPagesJsonBackupToolProps> = (
           </h3>
           <p className="text-xs text-slate-600 dark:text-slate-400 max-w-2xl">
             {variant === 'restore-panel'
-              ? 'Upload an exported pages ZIP archive or select multiple individual <slug>.json page files to preview conflicts and bulk-restore wiki articles.'
-              : 'Export every public and private wiki page into a ZIP archive with one individual <slug>.json file per page, or upload an archive / individual JSON files to bulk-restore wiki content.'}
+              ? 'Upload an exported pages ZIP archive or select multiple individual <slug>.json text files to preview conflicts and bulk-restore wiki articles.'
+              : 'Export every public and private wiki page into a ZIP archive with one individual <slug>.json text file per page inside the pages folder, or upload an archive / text JSON files to bulk-restore wiki content.'}
           </p>
         </div>
 
@@ -356,7 +356,7 @@ export const WikiPagesJsonBackupTool: React.FC<WikiPagesJsonBackupToolProps> = (
           id={inputId}
           type="file"
           multiple
-          accept=".zip,.json,application/zip,application/json"
+          accept=".zip,.json,.txt,application/zip,application/json,text/plain"
           onChange={(e) => {
             if (e.target.files) {
               void handleFilesSelected(e.target.files);

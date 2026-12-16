@@ -78,15 +78,15 @@ export interface RepoUpdatesSnapshot {
 
 export type SystemUpdateCategory = 'Sistema' | 'Estrutura';
 export type SystemUpdateStatus = 'Publicado' | 'Rascunho';
-export type SystemUpdateReportPeriod = '14/12/2026' | '12/12/2026';
+export type SystemUpdateReportPeriod = '16/12/2026' | '14/12/2026' | '12/12/2026';
 
-export const WIKI_UPDATE_ID_REGEX = /^WMK\.(E|C)\.C\.(\d{4,6})\.7EA$/;
+export const WIKI_UPDATE_ID_REGEX = /^WMK\.(E|C|\d{1,4})\.C\.(\d{4,6})\.7EA$/;
 
 export interface ParsedWikiUpdateId {
   raw: string;
   project: 'WMK';
-  scope: 'E' | 'C';
-  scopeLabel: 'Estrutura' | 'Sistema / Conteúdo';
+  scope: 'E' | 'C' | string;
+  scopeLabel: string;
   channel: 'C';
   sequence: string;
   suffix: '7EA';
@@ -100,12 +100,18 @@ export function parseWikiUpdateId(id: string): ParsedWikiUpdateId | null {
   const normalized = id.trim().toUpperCase();
   const match = WIKI_UPDATE_ID_REGEX.exec(normalized);
   if (!match) return null;
-  const scope = match[1] as 'E' | 'C';
+  const scope = match[1];
+  const scopeLabel =
+    scope === 'E'
+      ? 'Estrutura'
+      : scope === 'C'
+      ? 'Sistema / Conteúdo'
+      : `Sistema / Módulo ${scope}`;
   return {
     raw: normalized,
     project: 'WMK',
     scope,
-    scopeLabel: scope === 'E' ? 'Estrutura' : 'Sistema / Conteúdo',
+    scopeLabel,
     channel: 'C',
     sequence: match[2],
     suffix: '7EA',
@@ -113,11 +119,12 @@ export function parseWikiUpdateId(id: string): ParsedWikiUpdateId | null {
 }
 
 export function formatWikiUpdateId(
-  scope: 'E' | 'C',
+  scope: 'E' | 'C' | number | string,
   sequence: number | string
 ): string {
+  const scopeToken = String(scope).trim().toUpperCase() || 'C';
   const seqStr = String(sequence).trim().replace(/\D+/g, '') || '1000';
-  return `WMK.${scope}.C.${seqStr}.7EA`;
+  return `WMK.${scopeToken}.C.${seqStr}.7EA`;
 }
 
 export interface SystemUpdateSupplementalPreset {
@@ -157,6 +164,16 @@ export const SYSTEM_UPDATES_REPORTS: Record<
   SystemUpdateReportPeriod,
   SystemUpdateReportMeta
 > = {
+  '16/12/2026': {
+    periodId: '16/12/2026',
+    title: 'Central de Updates — Relatório de Atualizações',
+    period: 'Dia 16/12/2026',
+    projectLabel: 'WikiMaker (WMK)',
+    generatedAtLabel: '16/12/2026, 14:08',
+    totalRecords: 1,
+    totalProjects: 1,
+    categoryDistribution: 'Sistema: 1',
+  },
   '14/12/2026': {
     periodId: '14/12/2026',
     title: 'Central de Updates — Relatório de Atualizações',
@@ -179,7 +196,7 @@ export const SYSTEM_UPDATES_REPORTS: Record<
   },
 };
 
-export const SYSTEM_UPDATES_REPORT_META = SYSTEM_UPDATES_REPORTS['14/12/2026'];
+export const SYSTEM_UPDATES_REPORT_META = SYSTEM_UPDATES_REPORTS['16/12/2026'];
 
 export const SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS: SystemUpdateSupplementalPreset[] = [
   {
@@ -205,6 +222,24 @@ export const SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS: SystemUpdateSupplementalPreset
 export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
   {
     order: 1,
+    id: 'WMK.10.C.1407.7EA',
+    periodId: '16/12/2026',
+    projectTab: 'WikiMaker',
+    projectCode: 'WMK',
+    description:
+      'Classificar todos os arquivos JSON como arquivo texto, e as coleções como pastas, e adicionar um navegador de arquivos iguais ao que acontece em sistemas operacionais, no setor da administração, onde se faz o gerenciamento do banco de dados do Firebase',
+    category: 'Sistema',
+    status: 'Publicado',
+    registeredAtLabel: '16/12/2026, 14:07',
+    registeredAtIso: '2026-12-16T14:07:00-03:00',
+    highlights: [
+      'Classificação explícita de todas as coleções e subcoleções do Firestore como pastas (Pasta de Coleção / Subcoleção) e de todos os documentos e backups JSON como arquivos de texto (Arquivo de texto · text/plain).',
+      'Novo Explorador de Arquivos estilo sistema operacional no painel administrativo de Gerenciamento do Banco de Dados Firebase, com árvore de pastas, barra de caminho interativa, histórico Voltar/Avançar/Acima, modos Detalhes e Ícones, ordenação, filtragem e barra de status.',
+      'Visualizador integrado de arquivo texto para inspecionar documentos JSON com numeração de linhas, busca interna, cópia e download como .json ou .txt.',
+    ],
+  },
+  {
+    order: 2,
     id: 'WMK.E.C.1051.7EA',
     periodId: '14/12/2026',
     projectTab: 'WikiMaker',
@@ -221,7 +256,7 @@ export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
     supplementalPreset: SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS[0],
   },
   {
-    order: 2,
+    order: 3,
     id: 'WMK.E.C.1050.7EA',
     periodId: '14/12/2026',
     projectTab: 'WikiMaker',
@@ -239,7 +274,7 @@ export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
     ],
   },
   {
-    order: 3,
+    order: 4,
     id: 'WMK.E.C.1049.7EA',
     periodId: '14/12/2026',
     projectTab: 'WikiMaker',
@@ -256,7 +291,7 @@ export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
     ],
   },
   {
-    order: 4,
+    order: 5,
     id: 'WMK.E.C.104853.7EA',
     periodId: '14/12/2026',
     projectTab: 'WikiMaker',
@@ -272,7 +307,7 @@ export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
     ],
   },
   {
-    order: 5,
+    order: 6,
     id: 'WMK.E.C.1048.7EA',
     periodId: '14/12/2026',
     projectTab: 'WikiMaker',
@@ -289,7 +324,7 @@ export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
     ],
   },
   {
-    order: 6,
+    order: 7,
     id: 'WMK.E.C.1047.7EA',
     periodId: '14/12/2026',
     projectTab: 'WikiMaker',
@@ -306,7 +341,7 @@ export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
     supplementalPreset: SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS[1],
   },
   {
-    order: 7,
+    order: 8,
     id: 'WMK.E.C.1045.7EA',
     periodId: '14/12/2026',
     projectTab: 'WikiMaker',
@@ -324,7 +359,7 @@ export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
     supplementalPreset: SYSTEM_UPDATES_SUPPLEMENTAL_PRESETS[2],
   },
   {
-    order: 8,
+    order: 9,
     id: 'WMK.C.C.2148.7EA',
     periodId: '12/12/2026',
     projectTab: 'WikiMaker',
@@ -341,7 +376,7 @@ export const WIKI_SYSTEM_UPDATES: SystemUpdateRecord[] = [
     ],
   },
   {
-    order: 9,
+    order: 10,
     id: 'WMK.C.C.2144.7EA',
     periodId: '12/12/2026',
     projectTab: 'WikiMaker',

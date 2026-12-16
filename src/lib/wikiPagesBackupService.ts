@@ -170,7 +170,7 @@ function normalizePageRecord(
   const fileBaseStem = (sourceFile.split(':').pop() || sourceFile)
     .split('/')
     .pop()
-    ?.replace(/\.json$/i, '')
+    ?.replace(/\.(json|txt)$/i, '')
     .trim();
 
   const pathSlug =
@@ -531,11 +531,15 @@ export async function parseWikiPagesBackupFiles(
       try {
         const zip = await JSZip.loadAsync(file);
         const entryNames = Object.keys(zip.files)
-          .filter((name) => !zip.files[name].dir && name.toLowerCase().endsWith('.json'))
+          .filter(
+            (name) =>
+              !zip.files[name].dir &&
+              (name.toLowerCase().endsWith('.json') || name.toLowerCase().endsWith('.txt'))
+          )
           .sort((a, b) => a.localeCompare(b, 'en-US'));
 
         if (entryNames.length === 0) {
-          warnings.push(`ZIP archive "${file.name}" does not contain any .json files.`);
+          warnings.push(`ZIP archive "${file.name}" does not contain any .json or .txt files.`);
           continue;
         }
 
@@ -551,11 +555,11 @@ export async function parseWikiPagesBackupFiles(
           }.`,
         });
       }
-    } else if (lower.endsWith('.json')) {
+    } else if (lower.endsWith('.json') || lower.endsWith('.txt')) {
       const text = await file.text();
       jsonEntries.push({ name: file.name, text });
     } else {
-      warnings.push(`Skipped unsupported file "${file.name}" (expected .zip or .json).`);
+      warnings.push(`Skipped unsupported file "${file.name}" (expected .zip, .json, or .txt).`);
     }
   }
 
