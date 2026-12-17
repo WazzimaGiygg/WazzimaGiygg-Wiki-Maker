@@ -147,6 +147,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   const [editSearch, setEditSearch] = React.useState('');
   const [pageSearch, setPageSearch] = React.useState('');
   const [focusVerifyUid, setFocusVerifyUid] = React.useState<string | null>(null);
+  const [focusExtensionId, setFocusExtensionId] = React.useState<string | null>(null);
 
   // Action states
   const [busyKey, setBusyKey] = React.useState<string | null>(null);
@@ -1886,6 +1887,8 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
               currentUser={currentUser}
               isBureaucrat={isBureaucrat}
               extensionsState={extensionsState}
+              focusExtensionId={focusExtensionId}
+              onClearFocusExtensionId={() => setFocusExtensionId(null)}
             />
           )}
 
@@ -1899,6 +1902,10 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
               onAfterRestore={async () => {
                 await loadData();
                 onRefreshGlobalPages?.();
+              }}
+              onOpenExtensionManager={(extId) => {
+                setFocusExtensionId(extId);
+                setTab('extensions');
               }}
               onFeedback={handlePanelFeedback}
               onError={handlePanelError}

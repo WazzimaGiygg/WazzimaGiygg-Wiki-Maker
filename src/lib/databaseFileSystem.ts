@@ -2,13 +2,27 @@ import type { BackupCollectionKey, SerializedBackupRecord } from './databaseBack
 
 export const TEXT_FILE_CLASSIFICATION = 'Arquivo de texto' as const;
 export const TEXT_FILE_MIME_TYPE = 'text/plain;charset=utf-8' as const;
+export const EDITABLE_APP_FILE_CLASSIFICATION = 'Arquivo de aplicação editável' as const;
+export const EDITABLE_APP_MIME_TYPE = 'application/x-editable-app+json' as const;
 export const FOLDER_COLLECTION_TYPE_LABEL = 'Pasta (Coleção)' as const;
 export const FOLDER_SUBCOLLECTION_TYPE_LABEL = 'Pasta (Subcoleção)' as const;
 export const FOLDER_DOCUMENT_TYPE_LABEL = 'Pasta (Documento)' as const;
 export const FOLDER_ROOT_TYPE_LABEL = 'Pasta Raiz (Banco Firebase)' as const;
+export const FOLDER_SYSTEM_TYPE_LABEL = 'Pasta Principal (Sistema)' as const;
+export const FOLDER_EXTENSIONS_CONTAINER_TYPE_LABEL = 'Pasta de Extensões' as const;
+export const FOLDER_EXTENSIONS_COLLECTION_TYPE_LABEL = 'Pasta das Extensões (Coleção)' as const;
 
 export type OsFolderKind = 'root' | 'collection' | 'subcollection' | 'document-folder';
-export type OsCollectionGroup = 'core' | 'governance' | 'media' | 'bots' | 'subcollection';
+export type OsCollectionGroup =
+  | 'core'
+  | 'governance'
+  | 'media'
+  | 'bots'
+  | 'subcollection'
+  | 'system';
+export type OsFileClassification =
+  | typeof TEXT_FILE_CLASSIFICATION
+  | typeof EDITABLE_APP_FILE_CLASSIFICATION;
 
 export interface OsFolderNode {
   id: string;
@@ -37,9 +51,9 @@ export interface OsTextFileNode {
   path: string;
   parentPath: string;
   kind: 'file';
-  fileClassification: typeof TEXT_FILE_CLASSIFICATION;
-  typeLabel: typeof TEXT_FILE_CLASSIFICATION;
-  mimeType: typeof TEXT_FILE_MIME_TYPE;
+  fileClassification: OsFileClassification;
+  typeLabel: OsFileClassification;
+  mimeType: string;
   originalExtension: '.json';
   documentId: string;
   firestorePath: string;
@@ -49,6 +63,8 @@ export interface OsTextFileNode {
   sizeBytes: number;
   modifiedAtIso: string | null;
   subcollectionFolderPath?: string;
+  isEditableApp?: boolean;
+  extensionId?: string;
 }
 
 export type OsTreeEntry = OsFolderNode | OsTextFileNode;
@@ -145,12 +161,6 @@ const TOP_LEVEL_COLLECTION_BLUEPRINTS: CollectionFolderBlueprint[] = [
     group: 'governance',
     description: 'Trilha imutável de auditoria e anonimização LGPD.',
     backupCollectionKey: 'lgpd_logs',
-  },
-  {
-    name: 'extensions',
-    group: 'governance',
-    description: 'Extensões do site, título, temas e políticas globais.',
-    backupCollectionKey: 'extensions',
   },
   {
     name: 'admin_discussions',
@@ -329,10 +339,14 @@ export function extractRecordSummaryLabel(
   return str(data.title) || str(data.name) || record.id;
 }
 
-function serializeRecordAsPlainText(record: SerializedBackupRecord): string {
+function serializeRecordAsPlainText(
+  record: SerializedBackupRecord,
+  classification: OsFileClassification = TEXT_FILE_CLASSIFICATION,
+  mimeType: string = TEXT_FILE_MIME_TYPE
+): string {
   const payload = {
-    classification: TEXT_FILE_CLASSIFICATION,
-    mimeType: TEXT_FILE_MIME_TYPE,
+    classification,
+    mimeType,
     id: record.id,
     path: record.path,
     ...(record.parentIds ? { parentIds: record.parentIds } : {}),
@@ -433,12 +447,18 @@ export function buildFirebaseFileSystem(
     textContent: string;
     modifiedAtIso: string | null;
     subcollectionFolderPath?: string;
+    fileClassification?: OsFileClassification;
+    mimeType?: string;
+    isEditableApp?: boolean;
+    extensionId?: string;
   }): OsTextFileNode => {
     const cleanParent = normalizeExplorerPath(params.parentPath);
     const filePath =
       cleanParent === '/' ? `/${params.fileName}` : `${cleanParent}/${params.fileName}`;
     const sizeBytes = measureUtf8Bytes(params.textContent);
     const lineCount = params.textContent.split('\n').length;
+    const classification = params.fileClassification ?? TEXT_FILE_CLASSIFICATION;
+    const mimeType = params.mimeType ?? TEXT_FILE_MIME_TYPE;
 
     const fileNode: OsTextFileNode = {
       id: filePath,
@@ -446,9 +466,9 @@ export function buildFirebaseFileSystem(
       path: filePath,
       parentPath: cleanParent,
       kind: 'file',
-      fileClassification: TEXT_FILE_CLASSIFICATION,
-      typeLabel: TEXT_FILE_CLASSIFICATION,
-      mimeType: TEXT_FILE_MIME_TYPE,
+      fileClassification: classification,
+      typeLabel: classification,
+      mimeType,
       originalExtension: '.json',
       documentId: params.documentId,
       firestorePath: params.firestorePath,
@@ -458,6 +478,8 @@ export function buildFirebaseFileSystem(
       sizeBytes,
       modifiedAtIso: params.modifiedAtIso,
       subcollectionFolderPath: params.subcollectionFolderPath,
+      isEditableApp: params.isEditableApp,
+      extensionId: params.extensionId,
     };
 
     files[filePath] = fileNode;
@@ -475,7 +497,8 @@ export function buildFirebaseFileSystem(
     folderKind: 'root',
     typeLabel: FOLDER_ROOT_TYPE_LABEL,
     group: 'core',
-    description: 'Diretório raiz do banco de dados Firestore organizado em pastas e arquivos de texto.',
+    description:
+      'Diretório raiz do banco de dados Firestore organizado em pastas, arquivos de texto e arquivos de aplicações editáveis.',
   });
 
   // Top-level collection folders
@@ -499,6 +522,35 @@ export function buildFirebaseFileSystem(
     });
   }
 
+  // Main system hierarchy: /sistema -> /sistema/extensoes -> /sistema/extensoes/extensions
+  rootCollectionOrder.push('/sistema');
+  createFolder({
+    path: '/sistema',
+    name: 'sistema',
+    folderKind: 'collection',
+    typeLabel: FOLDER_SYSTEM_TYPE_LABEL,
+    group: 'system',
+    description: 'Pasta principal do sistema contendo a pasta de extensões da Wiki.',
+  });
+  createFolder({
+    path: '/sistema/extensoes',
+    name: 'extensoes',
+    folderKind: 'subcollection',
+    typeLabel: FOLDER_EXTENSIONS_CONTAINER_TYPE_LABEL,
+    group: 'system',
+    description: 'Pasta de extensões dentro do diretório principal sistema.',
+  });
+  createFolder({
+    path: '/sistema/extensoes/extensions',
+    name: 'extensions',
+    folderKind: 'collection',
+    typeLabel: FOLDER_EXTENSIONS_COLLECTION_TYPE_LABEL,
+    group: 'system',
+    description:
+      'Pasta das extensões do Wiki-site (todos os arquivos classificados como arquivos de aplicações editáveis).',
+    backupCollectionKey: 'extensions',
+  });
+
   // Index subcollections by parent document ID
   const pageRevsBySlug = groupByParentId(datasets.page_revisions ?? [], 'slug');
   const pageCommentsBySlug = groupByParentId(datasets.page_comments ?? [], 'slug');
@@ -514,18 +566,31 @@ export function buildFirebaseFileSystem(
   // Helper to populate simple top-level collections
   const populateFlatCollection = (
     collectionName: string,
-    records: SerializedBackupRecord[]
+    records: SerializedBackupRecord[],
+    options?: {
+      targetPath?: string;
+      fileClassification?: OsFileClassification;
+      mimeType?: string;
+      isEditableApp?: boolean;
+    }
   ) => {
+    const parentPath = options?.targetPath ?? `/${collectionName}`;
+    const classification = options?.fileClassification ?? TEXT_FILE_CLASSIFICATION;
+    const mimeType = options?.mimeType ?? TEXT_FILE_MIME_TYPE;
     const sorted = [...records].sort((a, b) => a.id.localeCompare(b.id, 'en-US'));
     for (const rec of sorted) {
       createTextFile({
-        parentPath: `/${collectionName}`,
+        parentPath,
         fileName: `${rec.id}.json`,
         documentId: rec.id,
         firestorePath: rec.path,
         summaryLabel: extractRecordSummaryLabel(collectionName, rec),
-        textContent: serializeRecordAsPlainText(rec),
+        textContent: serializeRecordAsPlainText(rec, classification, mimeType),
         modifiedAtIso: extractRecordModifiedIso(rec),
+        fileClassification: classification,
+        mimeType,
+        isEditableApp: options?.isEditableApp,
+        extensionId: options?.isEditableApp ? rec.id : undefined,
       });
     }
   };
@@ -893,7 +958,12 @@ export function buildFirebaseFileSystem(
   populateFlatCollection('sockpuppet_cases', datasets.sockpuppet_cases ?? []);
   populateFlatCollection('lgpd_requests', datasets.lgpd_requests ?? []);
   populateFlatCollection('lgpd_logs', datasets.lgpd_logs ?? []);
-  populateFlatCollection('extensions', datasets.extensions ?? []);
+  populateFlatCollection('extensions', datasets.extensions ?? [], {
+    targetPath: '/sistema/extensoes/extensions',
+    fileClassification: EDITABLE_APP_FILE_CLASSIFICATION,
+    mimeType: EDITABLE_APP_MIME_TYPE,
+    isEditableApp: true,
+  });
   populateFlatCollection('admin_notifications', datasets.admin_notifications ?? []);
   populateFlatCollection('live_presence', extraCollections?.live_presence ?? []);
 
@@ -944,7 +1014,8 @@ export function buildFirebaseFileSystem(
     mimeType: TEXT_FILE_MIME_TYPE,
     siteTitle: siteTitle || 'WikiMaker',
     generatedAt: generatedAtIso,
-    structure: 'Collections as Folders · JSON Documents as Text Files',
+    structure:
+      'Collections as Folders · JSON Documents as Text Files · Extensions as Editable Application Files (/sistema/extensoes/extensions)',
     folders: rootCollectionOrder.map((folderPath) => {
       const f = folders[folderPath];
       return {

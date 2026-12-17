@@ -1,6 +1,7 @@
 import React from 'react';
 import { Timestamp } from 'firebase/firestore';
 import {
+  AppWindow,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -12,6 +13,7 @@ import {
   Eye,
   FileText,
   Folder,
+  FolderCog,
   FolderLock,
   FolderOpen,
   HardDrive,
@@ -21,12 +23,14 @@ import {
   Loader2,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   WrapText,
   X,
 } from 'lucide-react';
 import { downloadJsonAsTextFile } from '../lib/databaseBackupService';
 import {
   buildFolderJsonTextBundle,
+  EDITABLE_APP_FILE_CLASSIFICATION,
   formatFileByteSize,
   getBreadcrumbSegments,
   getParentFolderPath,
@@ -38,7 +42,6 @@ import {
   type OsTreeEntry,
   searchExplorerTree,
   TEXT_FILE_CLASSIFICATION,
-  TEXT_FILE_MIME_TYPE,
 } from '../lib/databaseFileSystem';
 import { formatAbsoluteTime } from '../lib/markdownUtils';
 
@@ -47,6 +50,7 @@ interface FirebaseFileExplorerProps {
   loading: boolean;
   isBureaucrat: boolean;
   onRefresh: () => Promise<void> | void;
+  onOpenExtensionEditor?: (extensionId: string) => void;
   onFeedback: (message: string) => void;
   onError: (message: string) => void;
 }
@@ -68,6 +72,7 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
   loading,
   isBureaucrat,
   onRefresh,
+  onOpenExtensionEditor,
   onFeedback,
   onError,
 }) => {
@@ -85,7 +90,16 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
   const [pathInput, setPathInput] = React.useState('/');
 
   const [expandedTreeFolders, setExpandedTreeFolders] = React.useState<Set<string>>(
-    () => new Set(['/', '/pages', '/collaborators', '/users', '/admin_discussions'])
+    () =>
+      new Set([
+        '/',
+        '/sistema',
+        '/sistema/extensoes',
+        '/pages',
+        '/collaborators',
+        '/users',
+        '/admin_discussions',
+      ])
   );
 
   const [selectedEntryPath, setSelectedEntryPath] = React.useState<string | null>(null);
@@ -405,6 +419,12 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                 isActive ? 'text-amber-200' : 'text-amber-600 dark:text-amber-400'
               }`}
             />
+          ) : folder.group === 'system' ? (
+            <FolderCog
+              className={`w-3.5 h-3.5 shrink-0 ${
+                isActive ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'
+              }`}
+            />
           ) : isActive || isExpanded ? (
             <FolderOpen
               className={`w-3.5 h-3.5 shrink-0 ${
@@ -469,11 +489,11 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                 Explorador de Arquivos do Firebase (Firestore)
               </h2>
               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 whitespace-nowrap">
-                Coleções = Pastas · JSON = {TEXT_FILE_CLASSIFICATION}
+                Coleções = Pastas · JSON = {TEXT_FILE_CLASSIFICATION} · Extensões = {EDITABLE_APP_FILE_CLASSIFICATION}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 truncate">
-              Navegue pelas coleções e subcoleções como pastas e abra registros JSON classificados como arquivos de texto.
+              Navegue pelas coleções e subcoleções como pastas (com extensões em /sistema/extensoes/extensions) e abra registros JSON.
             </p>
           </div>
         </div>
@@ -694,8 +714,24 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md bg-blue-700 text-white hover:bg-blue-800 cursor-pointer"
                 >
                   <Eye className="w-3 h-3" />
-                  <span>Abrir arquivo texto</span>
+                  <span>
+                    {selectedEntry.isEditableApp
+                      ? 'Inspecionar aplicação'
+                      : 'Abrir arquivo texto'}
+                  </span>
                 </button>
+                {selectedEntry.isEditableApp &&
+                  selectedEntry.extensionId &&
+                  onOpenExtensionEditor && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenExtensionEditor(selectedEntry.extensionId!)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 cursor-pointer"
+                    >
+                      <SlidersHorizontal className="w-3 h-3" />
+                      <span>Editar no Navegador de Extensões</span>
+                    </button>
+                  )}
                 <button
                   type="button"
                   onClick={() =>
@@ -708,7 +744,7 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                   className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
-                  <span>Copiar texto</span>
+                  <span>Copiar conteúdo</span>
                 </button>
                 <button
                   type="button"
@@ -716,7 +752,7 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                   className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <Download className="w-3 h-3" />
-                  <span>Baixar .json (texto)</span>
+                  <span>Baixar .json</span>
                 </button>
                 <button
                   type="button"
@@ -740,7 +776,7 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
             )
           ) : (
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Clique para selecionar · Duplo clique para abrir pasta ou visualizar arquivo JSON como texto
+              Clique para selecionar · Duplo clique para abrir pasta ou visualizar arquivo
             </span>
           )}
         </div>
@@ -888,6 +924,8 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                         <div className="flex items-center gap-2.5 min-w-0">
                           {folder.restricted ? (
                             <FolderLock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                          ) : folder.group === 'system' ? (
+                            <FolderCog className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                           ) : (
                             <Folder className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
                           )}
@@ -935,7 +973,11 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                     >
                       <td className="py-2 px-3">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                          {file.isEditableApp ? (
+                            <AppWindow className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                          ) : (
+                            <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                          )}
                           <div className="min-w-0">
                             <div className="font-mono font-medium text-slate-900 dark:text-slate-100 truncate">
                               {file.name}
@@ -952,7 +994,7 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                         <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200 font-medium">
                           <span>{file.typeLabel}</span>
                           <span className="text-[10px] font-mono text-slate-400">
-                            (text/plain)
+                            {file.isEditableApp ? '(editável)' : '(text/plain)'}
                           </span>
                         </span>
                       </td>
@@ -984,9 +1026,17 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                         : 'border-transparent hover:border-slate-200 dark:hover:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900/50'
                     }`}
                   >
-                    <div className="w-11 h-11 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/50 flex items-center justify-center mb-2">
+                    <div
+                      className={`w-11 h-11 rounded-lg border flex items-center justify-center mb-2 ${
+                        folder.group === 'system'
+                          ? 'bg-indigo-50 dark:bg-indigo-950/30 border-indigo-200/70 dark:border-indigo-900/50'
+                          : 'bg-amber-50 dark:bg-amber-950/30 border-amber-200/70 dark:border-amber-900/50'
+                      }`}
+                    >
                       {folder.restricted ? (
                         <FolderLock className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+                      ) : folder.group === 'system' ? (
+                        <FolderCog className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
                       ) : (
                         <Folder className="w-6 h-6 text-amber-500 dark:text-amber-400" />
                       )}
@@ -1018,10 +1068,24 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                         : 'border-transparent hover:border-slate-200 dark:hover:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900/50'
                     }`}
                   >
-                    <div className="relative w-11 h-11 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 flex items-center justify-center mb-2">
-                      <FileText className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-                      <span className="absolute -bottom-1 -right-1 px-1 rounded bg-slate-800 text-white font-mono text-[8px] font-semibold">
-                        TXT
+                    <div
+                      className={`relative w-11 h-11 rounded-lg border flex items-center justify-center mb-2 ${
+                        file.isEditableApp
+                          ? 'bg-indigo-50 dark:bg-indigo-950/30 border-indigo-200/70 dark:border-indigo-900/50'
+                          : 'bg-blue-50 dark:bg-blue-950/30 border-blue-200/70 dark:border-blue-900/50'
+                      }`}
+                    >
+                      {file.isEditableApp ? (
+                        <AppWindow className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+                      ) : (
+                        <FileText className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                      )}
+                      <span
+                        className={`absolute -bottom-1 -right-1 px-1 rounded text-white font-mono text-[8px] font-semibold ${
+                          file.isEditableApp ? 'bg-indigo-700' : 'bg-slate-800'
+                        }`}
+                      >
+                        {file.isEditableApp ? 'APP' : 'TXT'}
                       </span>
                     </div>
                     <span className="font-mono text-xs font-medium text-slate-900 dark:text-slate-100 truncate w-full">
@@ -1073,14 +1137,24 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
             {/* Reader Title Bar */}
             <div className="px-4 py-3 bg-slate-900 text-slate-100 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
               <div className="flex items-center gap-2.5 min-w-0">
-                <FileText className="w-4 h-4 text-blue-400 shrink-0" />
+                {viewerFile.isEditableApp ? (
+                  <AppWindow className="w-4 h-4 text-indigo-400 shrink-0" />
+                ) : (
+                  <FileText className="w-4 h-4 text-blue-400 shrink-0" />
+                )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm font-semibold text-white truncate">
                       {viewerFile.name}
                     </span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-950 border border-blue-700 text-blue-200">
-                      {TEXT_FILE_CLASSIFICATION} · {TEXT_FILE_MIME_TYPE}
+                    <span
+                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                        viewerFile.isEditableApp
+                          ? 'bg-indigo-950 border-indigo-700 text-indigo-200'
+                          : 'bg-blue-950 border-blue-700 text-blue-200'
+                      }`}
+                    >
+                      {viewerFile.fileClassification} · {viewerFile.mimeType}
                     </span>
                   </div>
                   <div className="text-[11px] font-mono text-slate-400 truncate">
@@ -1178,6 +1252,22 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                   <FileText className="w-3 h-3" />
                   <span>Baixar .txt</span>
                 </button>
+                {viewerFile.isEditableApp &&
+                  viewerFile.extensionId &&
+                  onOpenExtensionEditor && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const extId = viewerFile.extensionId!;
+                        setViewerFile(null);
+                        onOpenExtensionEditor(extId);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md bg-indigo-700 text-white hover:bg-indigo-800 cursor-pointer"
+                    >
+                      <SlidersHorizontal className="w-3 h-3" />
+                      <span>Editar no Navegador de Extensões</span>
+                    </button>
+                  )}
                 {viewerFile.subcollectionFolderPath && (
                   <button
                     type="button"

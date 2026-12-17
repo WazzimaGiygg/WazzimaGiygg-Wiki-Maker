@@ -22,6 +22,7 @@ import {
   type BackupRestoreMode,
   type BackupRestoreReport,
   COLLECTION_FOLDER_TYPE_LABEL,
+  EDITABLE_APP_FILE_CLASSIFICATION,
   exportAllCollectionsZip,
   exportSingleCollectionJson,
   exportUnifiedDatabaseJson,
@@ -45,6 +46,7 @@ interface DatabaseBackupPanelProps {
   siteTitle?: string;
   existingPages?: WikiPage[];
   onAfterRestore: () => Promise<void> | void;
+  onOpenExtensionManager?: (extensionId: string) => void;
   onFeedback: (message: string) => void;
   onError: (message: string) => void;
 }
@@ -68,6 +70,7 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
   siteTitle,
   existingPages = [],
   onAfterRestore,
+  onOpenExtensionManager,
   onFeedback,
   onError,
 }) => {
@@ -289,12 +292,13 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* OS-Style Firebase File Explorer (Collections = Folders · JSON = Text Files) */}
+      {/* OS-Style Firebase File Explorer (Collections = Folders · JSON = Text Files · Extensions = Editable Apps) */}
       <FirebaseFileExplorer
         tree={explorerTree}
         loading={scanning}
         isBureaucrat={isBureaucrat}
         onRefresh={scanInventory}
+        onOpenExtensionEditor={onOpenExtensionManager}
         onFeedback={onFeedback}
         onError={onError}
       />
@@ -423,10 +427,12 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
               {BACKUP_COLLECTIONS.map((meta) => {
                 const count = counts ? counts[meta.key] : null;
                 const rowBusy = exportBusyKey === `col:${meta.key}`;
-                const folderClass =
-                  meta.category === 'subcollection'
-                    ? SUBCOLLECTION_FOLDER_TYPE_LABEL
-                    : COLLECTION_FOLDER_TYPE_LABEL;
+                const isExtensionsCollection = meta.key === 'extensions';
+                const folderClass = isExtensionsCollection
+                  ? 'Pasta das Extensões (/sistema/extensoes/extensions)'
+                  : meta.category === 'subcollection'
+                  ? SUBCOLLECTION_FOLDER_TYPE_LABEL
+                  : COLLECTION_FOLDER_TYPE_LABEL;
                 return (
                   <tr
                     key={meta.key}
@@ -438,13 +444,17 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
                         <span>{meta.label}</span>
                       </div>
                       <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 pl-5">
-                        {meta.firestorePathPattern}
+                        {isExtensionsCollection
+                          ? `/sistema/extensoes/extensions · Firestore: ${meta.firestorePathPattern}`
+                          : meta.firestorePathPattern}
                       </div>
                     </td>
                     <td className="py-2.5 px-3.5 text-slate-600 dark:text-slate-400 whitespace-nowrap">
                       <div>{folderClass}</div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-500">
-                        {CATEGORY_LABELS[meta.category] ?? meta.category}
+                        {isExtensionsCollection
+                          ? 'Sistema · Extensões'
+                          : CATEGORY_LABELS[meta.category] ?? meta.category}
                         {meta.appendOnly ? ' · Append-only' : ''}
                       </div>
                     </td>
@@ -454,7 +464,9 @@ export const DatabaseBackupPanel: React.FC<DatabaseBackupPanelProps> = ({
                         <span>{meta.fileName}</span>
                       </div>
                       <div className="text-[10px] text-slate-500 dark:text-slate-400 pl-5">
-                        {JSON_TEXT_FILE_TYPE_LABEL} (text/plain)
+                        {isExtensionsCollection
+                          ? `${EDITABLE_APP_FILE_CLASSIFICATION} (editável)`
+                          : `${JSON_TEXT_FILE_TYPE_LABEL} (text/plain)`}
                       </div>
                     </td>
                     <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">

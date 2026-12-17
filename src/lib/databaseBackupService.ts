@@ -43,6 +43,7 @@ export type BackupCollectionCategory = 'core' | 'subcollection' | 'governance' |
 
 export const JSON_TEXT_MIME_TYPE = 'text/plain;charset=utf-8';
 export const JSON_TEXT_FILE_TYPE_LABEL = 'Arquivo de texto';
+export const EDITABLE_APP_FILE_CLASSIFICATION = 'Arquivo de aplicação editável';
 export const COLLECTION_FOLDER_TYPE_LABEL = 'Pasta (Coleção)';
 export const SUBCOLLECTION_FOLDER_TYPE_LABEL = 'Pasta (Subcoleção)';
 
