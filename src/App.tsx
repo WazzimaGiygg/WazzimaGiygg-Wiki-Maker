@@ -4233,7 +4233,7 @@ function WikiWorkspace() {
           ) : view === 'categories' ? (
             <div
               data-wiki-surface="panel"
-              className="max-w-5xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8"
+              className="max-w-6xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6"
             >
               <CategoryView
                 siteTitle={siteTitle}
