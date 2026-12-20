@@ -1,69 +1,165 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://wikimaker.wazzimagiygg.com/</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/" />
+    <image:image>
+      <image:loc>https://wikimaker.wazzimagiygg.com/assets/aistudio/image_c25fcad0.png</image:loc>
+      <image:title>WazzimaGiygg Maker — Collaborative Markdown Wiki</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://wikimaker.wazzimagiygg.com/#/ecosystem</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/ecosystem" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/ecosystem" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/ecosystem" />
   </url>
   <url>
     <loc>https://wikimaker.wazzimagiygg.com/#/ecosystem/services</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/ecosystem/services" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/ecosystem/services" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/ecosystem/services" />
   </url>
   <url>
     <loc>https://wikimaker.wazzimagiygg.com/#/ecosystem/dossier</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/ecosystem/dossier" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/ecosystem/dossier" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/ecosystem/dossier" />
   </url>
   <url>
     <loc>https://wikimaker.wazzimagiygg.com/#/ecosystem/administrators</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://wikimaker.wazzimagiygg.com/#/page/ecossistema-wazzimagiygg</loc>
-    <lastmod>2026-11-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://wikimaker.wazzimagiygg.com/#/page/dossie-wikipedia-abusos</loc>
-    <lastmod>2026-11-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://wikimaker.wazzimagiygg.com/#/page/investigacao-lgpd-marco-civil-wmf-wikipedia</loc>
-    <lastmod>2026-11-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/ecosystem/administrators" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/ecosystem/administrators" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/ecosystem/administrators" />
   </url>
   <url>
     <loc>https://wikimaker.wazzimagiygg.com/#/comparison</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/comparison" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/comparison" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/comparison" />
+  </url>
+  <url>
+    <loc>https://wikimaker.wazzimagiygg.com/#/page/ecossistema-wazzimagiygg</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/page/ecossistema-wazzimagiygg" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/page/ecossistema-wazzimagiygg" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/page/ecossistema-wazzimagiygg" />
+  </url>
+  <url>
+    <loc>https://wikimaker.wazzimagiygg.com/#/page/dossie-wikipedia-abusos</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/page/dossie-wikipedia-abusos" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/page/dossie-wikipedia-abusos" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/page/dossie-wikipedia-abusos" />
+  </url>
+  <url>
+    <loc>https://wikimaker.wazzimagiygg.com/#/page/investigacao-lgpd-marco-civil-wmf-wikipedia</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/page/investigacao-lgpd-marco-civil-wmf-wikipedia" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/page/investigacao-lgpd-marco-civil-wmf-wikipedia" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/page/investigacao-lgpd-marco-civil-wmf-wikipedia" />
   </url>
   <url>
     <loc>https://wikimaker.wazzimagiygg.com/#/page/comparativo-wikis-conformidade-legal</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/page/comparativo-wikis-conformidade-legal" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/page/comparativo-wikis-conformidade-legal" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/page/comparativo-wikis-conformidade-legal" />
+  </url>
+  <url>
+    <loc>https://wikimaker.wazzimagiygg.com/#/pages</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/pages" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/pages" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/pages" />
+  </url>
+  <url>
+    <loc>https://wikimaker.wazzimagiygg.com/#/categories</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/categories" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/categories" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/categories" />
+  </url>
+  <url>
+    <loc>https://wikimaker.wazzimagiygg.com/#/recent</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/recent" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/recent" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/recent" />
+  </url>
+  <url>
+    <loc>https://wikimaker.wazzimagiygg.com/#/tags</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/tags" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/tags" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/tags" />
+  </url>
+  <url>
+    <loc>https://wikimaker.wazzimagiygg.com/#/special</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/special" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/special" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/special" />
   </url>
   <url>
     <loc>https://wikimaker.wazzimagiygg.com/#/page/start</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://wikimaker.wazzimagiygg.com/#/page/start" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://wikimaker.wazzimagiygg.com/#/page/start" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wikimaker.wazzimagiygg.com/#/page/start" />
+  </url>
+  <url>
+    <loc>https://wikimaker.wazzimagiygg.com/#/privacy</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://wikimaker.wazzimagiygg.com/#/terms</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

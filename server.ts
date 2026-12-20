@@ -158,7 +158,18 @@ function setBaselineSecurityHeaders(req: Request, res: Response): void {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-DNS-Prefetch-Control', 'off');
-  res.setHeader('X-Robots-Tag', 'noarchive, noai, noimageai');
+  res.setHeader(
+    'X-Robots-Tag',
+    req.path.startsWith('/api')
+      ? 'noindex, nofollow, noarchive, noai, noimageai'
+      : 'index, follow, noarchive, noai, noimageai, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+  );
+  if (!req.path.startsWith('/api')) {
+    res.setHeader(
+      'Link',
+      '<https://wikimaker.wazzimagiygg.com/sitemap-index.xml>; rel="sitemap"'
+    );
+  }
 
   const forwardedProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
   if (IS_PRODUCTION || req.secure || forwardedProto === 'https') {
@@ -231,13 +242,19 @@ const importArticleRateLimiter = createApiRateLimiter({
 });
 
 function waybackProtectionMiddleware(req: Request, res: Response, next: NextFunction): void {
-  // Always allow health checks and explicit crawler policy files (robots.txt disallows ia_archiver)
+  // Always allow health checks and explicit crawler/search discovery files
   if (
     req.path === '/healthz' ||
     req.path === '/api/health' ||
     req.path === '/robots.txt' ||
     req.path === '/ai.txt' ||
-    req.path === '/llms.txt'
+    req.path === '/llms.txt' ||
+    req.path === '/sitemap.xml' ||
+    req.path === '/sitemap-index.xml' ||
+    req.path === '/opensearch.xml' ||
+    req.path === '/feed.xml' ||
+    req.path === '/humans.txt' ||
+    req.path === '/site.webmanifest'
   ) {
     next();
     return;
@@ -273,13 +290,19 @@ function waybackProtectionMiddleware(req: Request, res: Response, next: NextFunc
 }
 
 function antiChatbotMiddleware(req: Request, res: Response, next: NextFunction): void {
-  // Always permit explicit health-check probes and crawler policy files
+  // Always permit explicit health-check probes and crawler/search discovery files
   if (
     req.path === '/healthz' ||
     req.path === '/api/health' ||
     req.path === '/robots.txt' ||
     req.path === '/ai.txt' ||
-    req.path === '/llms.txt'
+    req.path === '/llms.txt' ||
+    req.path === '/sitemap.xml' ||
+    req.path === '/sitemap-index.xml' ||
+    req.path === '/opensearch.xml' ||
+    req.path === '/feed.xml' ||
+    req.path === '/humans.txt' ||
+    req.path === '/site.webmanifest'
   ) {
     next();
     return;

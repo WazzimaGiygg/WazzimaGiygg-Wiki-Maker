@@ -1,6 +1,153 @@
-# Anti-Wayback Machine, Anti-Chatbot & AI Crawler Blocking Rules for WazzimaGiygg Maker
-# Wayback Machine archivers, automated chatbots, and LLM scrapers are strictly prohibited from archiving or indexing any URL.
+# High-Definition Search Engine Discovery & Protection Policy — WazzimaGiygg Maker
+# Legitimate search engines are explicitly configured for clean indexing.
+# Wayback Machine archivers, automated chatbots, and AI/LLM scrapers remain strictly prohibited.
 
+# === 1. Legitimate Search Engine Crawlers ===
+User-agent: Googlebot
+Allow: /
+Allow: /assets/
+Allow: /sitemap.xml
+Allow: /sitemap-index.xml
+Allow: /opensearch.xml
+Allow: /feed.xml
+Disallow: /api/
+Disallow: /#/admin
+Disallow: /#/import
+Disallow: /#/new
+Disallow: /#/appearance
+
+User-agent: Googlebot-Image
+Allow: /
+Allow: /assets/
+Disallow: /api/
+
+User-agent: Googlebot-Video
+Allow: /
+Allow: /assets/
+Disallow: /api/
+
+User-agent: Googlebot-News
+Allow: /
+Allow: /feed.xml
+Disallow: /api/
+
+User-agent: Google-InspectionTool
+Allow: /
+Allow: /assets/
+Allow: /sitemap.xml
+Allow: /sitemap-index.xml
+Disallow: /api/
+
+User-agent: Bingbot
+Allow: /
+Allow: /assets/
+Allow: /sitemap.xml
+Allow: /sitemap-index.xml
+Allow: /opensearch.xml
+Allow: /feed.xml
+Disallow: /api/
+Disallow: /#/admin
+Disallow: /#/import
+Disallow: /#/new
+Disallow: /#/appearance
+
+User-agent: msnbot
+Allow: /
+Disallow: /api/
+
+User-agent: BingPreview
+Allow: /
+Disallow: /api/
+
+User-agent: DuckDuckBot
+Allow: /
+Allow: /sitemap.xml
+Allow: /sitemap-index.xml
+Disallow: /api/
+Disallow: /#/admin
+Disallow: /#/import
+Disallow: /#/new
+Disallow: /#/appearance
+
+User-agent: Applebot
+Allow: /
+Allow: /assets/
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /#/admin
+Disallow: /#/import
+Disallow: /#/new
+Disallow: /#/appearance
+
+User-agent: Slurp
+Allow: /
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /#/admin
+Disallow: /#/import
+Disallow: /#/new
+Disallow: /#/appearance
+Crawl-delay: 2
+
+User-agent: YandexBot
+Allow: /
+Allow: /sitemap.xml
+Allow: /sitemap-index.xml
+Disallow: /api/
+Disallow: /#/admin
+Disallow: /#/import
+Disallow: /#/new
+Disallow: /#/appearance
+Crawl-delay: 2
+Clean-param: utm_source&utm_medium&utm_campaign&utm_term&utm_content&fbclid&gclid /
+
+User-agent: YandexImages
+Allow: /
+Allow: /assets/
+Disallow: /api/
+Crawl-delay: 2
+
+User-agent: Baiduspider
+Allow: /
+Allow: /sitemap.xml
+Disallow: /api/
+Disallow: /#/admin
+Disallow: /#/import
+Disallow: /#/new
+Disallow: /#/appearance
+Crawl-delay: 2
+
+User-agent: Bravebot
+Allow: /
+Allow: /sitemap.xml
+Disallow: /api/
+Crawl-delay: 2
+
+User-agent: Qwantify
+Allow: /
+Allow: /sitemap.xml
+Disallow: /api/
+Crawl-delay: 2
+
+User-agent: MojeekBot
+Allow: /
+Allow: /sitemap.xml
+Disallow: /api/
+Crawl-delay: 2
+
+User-agent: SeznamBot
+Allow: /
+Allow: /sitemap.xml
+Disallow: /api/
+Crawl-delay: 2
+
+User-agent: Yeti
+Allow: /
+Allow: /sitemap.xml
+Disallow: /api/
+Crawl-delay: 2
+
+# === 2. Blocked Wayback Machine & Archive Crawlers ===
 User-agent: ia_archiver
 Disallow: /
 
@@ -31,6 +178,7 @@ Disallow: /
 User-agent: Arquivo-web-crawler
 Disallow: /
 
+# === 3. Blocked AI Chatbots, LLM Trainers & Automated Scrapers ===
 User-agent: ChatGPT-User
 Disallow: /
 
@@ -181,8 +329,17 @@ Disallow: /
 User-agent: HeadlessChrome
 Disallow: /
 
+# === 4. Default Policy ===
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /#/admin
+Disallow: /#/import
+Disallow: /#/new
+Disallow: /#/appearance
 
-# Sitemap for canonical domain
+# === 5. Sitemaps & Discovery Feeds ===
+Sitemap: https://wikimaker.wazzimagiygg.com/sitemap-index.xml
 Sitemap: https://wikimaker.wazzimagiygg.com/sitemap.xml
+# OpenSearch: https://wikimaker.wazzimagiygg.com/opensearch.xml
+# Feed: https://wikimaker.wazzimagiygg.com/feed.xml

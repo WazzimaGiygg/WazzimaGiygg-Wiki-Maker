@@ -389,7 +389,14 @@ service cloud.firestore {
           'blazePlanConfirmed', 'maxUploadSizeMb', 'storageFolder',
           'showRecentPages', 'showRandomArticlesLink', 'showCategoriesLink',
           'showTagManagementLink', 'showSpecialPagesHubLink', 'showEcosystemLink',
-          'vandalismDeletionThreshold', 'vandalismAutoInsertPreset', 'vandalismAutoNotifyAdmins'
+          'vandalismDeletionThreshold', 'vandalismAutoInsertPreset', 'vandalismAutoNotifyAdmins',
+          'seoIndexingEnabled', 'seoFollowLinks', 'seoSnippetPolicy', 'seoImagePreview',
+          'seoVideoPreview', 'seoAllowNoArchive', 'seoBlockAiTrainingMeta',
+          'seoEnableGooglebot', 'seoEnableBingbot', 'seoEnableDuckDuckBot', 'seoEnableApplebot',
+          'seoEnableSlurp', 'seoEnableYandex', 'seoEnableBaidu', 'seoEnableBraveAndPrivacyBots',
+          'seoPrimaryLocale', 'seoCanonicalOrigin', 'seoMetaDescription',
+          'seoGoogleVerification', 'seoBingVerification', 'seoYandexVerification',
+          'seoCrawlDelaySeconds'
         ])
         && (!('siteTitle' in settings) || (settings.siteTitle is string && settings.siteTitle.size() >= 1 && settings.siteTitle.size() <= 80))
         && (!('themeId' in settings) || (settings.themeId is string && settings.themeId.size() >= 1 && settings.themeId.size() <= 40 && settings.themeId.matches('^[a-z0-9\\-]+$')))
@@ -440,7 +447,54 @@ service cloud.firestore {
         && (!('showEcosystemLink' in settings) || settings.showEcosystemLink is bool)
         && (!('vandalismDeletionThreshold' in settings) || (settings.vandalismDeletionThreshold is int && settings.vandalismDeletionThreshold >= 30 && settings.vandalismDeletionThreshold <= 95))
         && (!('vandalismAutoInsertPreset' in settings) || settings.vandalismAutoInsertPreset is bool)
-        && (!('vandalismAutoNotifyAdmins' in settings) || settings.vandalismAutoNotifyAdmins is bool);
+        && (!('vandalismAutoNotifyAdmins' in settings) || settings.vandalismAutoNotifyAdmins is bool)
+        && (!('seoIndexingEnabled' in settings) || settings.seoIndexingEnabled is bool)
+        && (!('seoFollowLinks' in settings) || settings.seoFollowLinks is bool)
+        && (!('seoSnippetPolicy' in settings) || settings.seoSnippetPolicy in ['full', 'standard', 'minimal', 'none'])
+        && (!('seoImagePreview' in settings) || settings.seoImagePreview in ['large', 'standard', 'none'])
+        && (!('seoVideoPreview' in settings) || settings.seoVideoPreview in ['full', 'short', 'none'])
+        && (!('seoAllowNoArchive' in settings) || settings.seoAllowNoArchive is bool)
+        && (!('seoBlockAiTrainingMeta' in settings) || settings.seoBlockAiTrainingMeta is bool)
+        && (!('seoEnableGooglebot' in settings) || settings.seoEnableGooglebot is bool)
+        && (!('seoEnableBingbot' in settings) || settings.seoEnableBingbot is bool)
+        && (!('seoEnableDuckDuckBot' in settings) || settings.seoEnableDuckDuckBot is bool)
+        && (!('seoEnableApplebot' in settings) || settings.seoEnableApplebot is bool)
+        && (!('seoEnableSlurp' in settings) || settings.seoEnableSlurp is bool)
+        && (!('seoEnableYandex' in settings) || settings.seoEnableYandex is bool)
+        && (!('seoEnableBaidu' in settings) || settings.seoEnableBaidu is bool)
+        && (!('seoEnableBraveAndPrivacyBots' in settings) || settings.seoEnableBraveAndPrivacyBots is bool)
+        && (!('seoPrimaryLocale' in settings) || settings.seoPrimaryLocale in ['en_US', 'pt_BR', 'es_ES'])
+        && (!('seoCanonicalOrigin' in settings) || (
+          settings.seoCanonicalOrigin is string
+          && settings.seoCanonicalOrigin.size() >= 8
+          && settings.seoCanonicalOrigin.size() <= 160
+          && !settings.seoCanonicalOrigin.matches('.*[\\s<>"\'].*')
+          && settings.seoCanonicalOrigin.matches('^https://[a-zA-Z0-9.\\-]+(:[0-9]{1,5})?$')
+        ))
+        && (!('seoMetaDescription' in settings) || (
+          settings.seoMetaDescription is string
+          && settings.seoMetaDescription.size() <= 180
+        ))
+        && (!('seoGoogleVerification' in settings) || (
+          settings.seoGoogleVerification is string
+          && settings.seoGoogleVerification.size() <= 120
+          && (settings.seoGoogleVerification == '' || settings.seoGoogleVerification.matches('^[a-zA-Z0-9._\\-=]+$'))
+        ))
+        && (!('seoBingVerification' in settings) || (
+          settings.seoBingVerification is string
+          && settings.seoBingVerification.size() <= 120
+          && (settings.seoBingVerification == '' || settings.seoBingVerification.matches('^[a-zA-Z0-9._\\-=]+$'))
+        ))
+        && (!('seoYandexVerification' in settings) || (
+          settings.seoYandexVerification is string
+          && settings.seoYandexVerification.size() <= 120
+          && (settings.seoYandexVerification == '' || settings.seoYandexVerification.matches('^[a-zA-Z0-9._\\-=]+$'))
+        ))
+        && (!('seoCrawlDelaySeconds' in settings) || (
+          settings.seoCrawlDelaySeconds is int
+          && settings.seoCrawlDelaySeconds >= 0
+          && settings.seoCrawlDelaySeconds <= 30
+        ));
     }
 
     function isValidWikiExtension(data, extensionId) {

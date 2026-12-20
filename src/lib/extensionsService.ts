@@ -31,6 +31,14 @@ import {
   WIKI_THEMES,
   type WikiThemeDefinition,
 } from './wikiThemes';
+import {
+  DEFAULT_CANONICAL_ORIGIN,
+  DEFAULT_SEARCH_ROBOTS_CONFIG,
+  normalizeCanonicalOrigin,
+  normalizeVerificationToken,
+  type ResolvedSearchRobotsConfig,
+  resolveSearchRobotsFromExtension,
+} from './seoSearchEngineConfig';
 
 export const DEFAULT_SITE_TITLE = 'WazzimaGiygg Maker';
 export const DEFAULT_EXTERNAL_LINK_PREFIX = 'https://wazzimagiygg.com/rv/?uid=';
@@ -351,6 +359,168 @@ export const EXTENSION_SETTING_DESCRIPTORS: Record<
       label: 'Notificar Central dos Administradores ao ignorar',
       hint: 'Envia automaticamente um alerta prioritário para a Central dos Administradores sempre que o usuário ignora o aviso e publica a edição.',
       type: 'boolean',
+    },
+  ],
+  'seo-search-robots': [
+    {
+      key: 'seoIndexingEnabled',
+      label: 'Indexação geral em buscadores (index)',
+      hint: 'Permite que mecanismos de busca legítimos localizem e indexem páginas públicas da Wiki.',
+      type: 'boolean',
+    },
+    {
+      key: 'seoFollowLinks',
+      label: 'Seguir links internos e públicos (follow)',
+      hint: 'Permite que robôs de busca descubram artigos relacionados através dos links das páginas.',
+      type: 'boolean',
+    },
+    {
+      key: 'seoSnippetPolicy',
+      label: 'Tamanho máximo de resumo (max-snippet)',
+      hint: 'Define o nível de detalhe do trecho exibido nos resultados de pesquisa.',
+      type: 'select',
+      options: [
+        { value: 'full', label: 'Completo / Alta definição (-1)', hint: 'Permite trechos completos sem truncamento artificial.' },
+        { value: 'standard', label: 'Padrão (320 caracteres)', hint: 'Resumo equilibrado para páginas longas.' },
+        { value: 'minimal', label: 'Curto (160 caracteres)', hint: 'Exibe apenas uma descrição breve.' },
+        { value: 'none', label: 'Sem trecho (0)', hint: 'Oculta o resumo nos resultados.' },
+      ],
+    },
+    {
+      key: 'seoImagePreview',
+      label: 'Pré-visualização de imagem (max-image-preview)',
+      hint: 'Permite miniaturas em alta definição no Google Discover, Bing e resultados visuais.',
+      type: 'select',
+      options: [
+        { value: 'large', label: 'Alta definição (large)', hint: 'Recomendado para melhor destaque visual nos buscadores.' },
+        { value: 'standard', label: 'Padrão (standard)', hint: 'Miniatura convencional.' },
+        { value: 'none', label: 'Desativada (none)', hint: 'Não exibe prévia de imagem.' },
+      ],
+    },
+    {
+      key: 'seoVideoPreview',
+      label: 'Pré-visualização de vídeo (max-video-preview)',
+      hint: 'Controla o limite de prévia para conteúdos multimídia.',
+      type: 'select',
+      options: [
+        { value: 'full', label: 'Completa (-1)', hint: 'Sem limite fixo de segundos.' },
+        { value: 'short', label: 'Curta (15s)', hint: 'Limita a prévia em vídeo a 15 segundos.' },
+        { value: 'none', label: 'Desativada (0)', hint: 'Sem prévia em vídeo.' },
+      ],
+    },
+    {
+      key: 'seoAllowNoArchive',
+      label: 'Impedir cópias em cache / snapshot (noarchive)',
+      hint: 'Mantém proteção contra arquivamento e espelhos externos sem prejudicar a busca.',
+      type: 'boolean',
+    },
+    {
+      key: 'seoBlockAiTrainingMeta',
+      label: 'Bloquear treino de IA via meta tags (noai, noimageai)',
+      hint: 'Mantém buscadores tradicionais autorizados enquanto sinaliza proibição de treino por IA.',
+      type: 'boolean',
+    },
+    {
+      key: 'seoEnableGooglebot',
+      label: 'Googlebot (Web, Imagens, Vídeo, Notícias)',
+      hint: 'Autoriza Google Search e Search Console (Google-Extended de IA permanece bloqueado).',
+      type: 'boolean',
+    },
+    {
+      key: 'seoEnableBingbot',
+      label: 'Bingbot (Microsoft Bing, MSN, Preview)',
+      hint: 'Autoriza indexação e prévia de links no Microsoft Bing.',
+      type: 'boolean',
+    },
+    {
+      key: 'seoEnableDuckDuckBot',
+      label: 'DuckDuckBot (DuckDuckGo Search)',
+      hint: 'Autoriza busca tradicional (DuckAssistBot de IA permanece bloqueado).',
+      type: 'boolean',
+    },
+    {
+      key: 'seoEnableApplebot',
+      label: 'Applebot (Safari / Spotlight / Siri)',
+      hint: 'Autoriza busca Apple (Applebot-Extended de IA permanece bloqueado).',
+      type: 'boolean',
+    },
+    {
+      key: 'seoEnableSlurp',
+      label: 'Slurp (Yahoo Search)',
+      hint: 'Autoriza rastreamento controlado pelo buscador Yahoo.',
+      type: 'boolean',
+    },
+    {
+      key: 'seoEnableYandex',
+      label: 'YandexBot & YandexImages',
+      hint: 'Autoriza indexação no Yandex com limpeza de parâmetros UTM.',
+      type: 'boolean',
+    },
+    {
+      key: 'seoEnableBaidu',
+      label: 'Baiduspider (Baidu Search)',
+      hint: 'Autoriza indexação no buscador Baidu com atraso controlado.',
+      type: 'boolean',
+    },
+    {
+      key: 'seoEnableBraveAndPrivacyBots',
+      label: 'Buscadores independentes (Brave, Qwant, Mojeek, Seznam, Naver)',
+      hint: 'Autoriza mecanismos de busca alternativos e orientados à privacidade.',
+      type: 'boolean',
+    },
+    {
+      key: 'seoPrimaryLocale',
+      label: 'Idioma principal (og:locale)',
+      hint: 'Define o idioma principal para cards sociais mantendo hreflang pt-BR e en.',
+      type: 'select',
+      options: [
+        { value: 'en_US', label: 'English (en_US)', hint: 'Padrão internacional atual.' },
+        { value: 'pt_BR', label: 'Português — Brasil (pt_BR)', hint: 'Prioriza localização para o Brasil.' },
+        { value: 'es_ES', label: 'Español (es_ES)', hint: 'Prioriza público hispânico.' },
+      ],
+    },
+    {
+      key: 'seoCrawlDelaySeconds',
+      label: 'Atraso de rastreamento para buscadores secundários (s)',
+      hint: 'Valor de 0 a 30 segundos aplicado a Slurp, Yandex, Baidu, Brave, Qwant, Mojeek, Seznam e Yeti.',
+      type: 'number',
+      min: 0,
+      max: 30,
+    },
+    {
+      key: 'seoCanonicalOrigin',
+      label: 'Domínio canônico (HTTPS)',
+      hint: 'URL base usada em canonical, sitemap.xml, OpenSearch e robots.txt.',
+      type: 'text',
+      maxLength: 160,
+    },
+    {
+      key: 'seoMetaDescription',
+      label: 'Descrição padrão para buscadores (meta description)',
+      hint: 'Resumo exibido na página inicial e fallback (recomendado entre 120 e 160 caracteres).',
+      type: 'text',
+      maxLength: 180,
+    },
+    {
+      key: 'seoGoogleVerification',
+      label: 'Token Google Search Console (google-site-verification)',
+      hint: 'Opcional. Apenas o valor do atributo content fornecido pelo Google.',
+      type: 'text',
+      maxLength: 120,
+    },
+    {
+      key: 'seoBingVerification',
+      label: 'Token Bing Webmaster (msvalidate.01)',
+      hint: 'Opcional. Apenas o valor do atributo content fornecido pelo Bing.',
+      type: 'text',
+      maxLength: 120,
+    },
+    {
+      key: 'seoYandexVerification',
+      label: 'Token Yandex Webmaster (yandex-verification)',
+      hint: 'Opcional. Apenas o valor do atributo content fornecido pelo Yandex.',
+      type: 'text',
+      maxLength: 120,
     },
   ],
 };
@@ -995,6 +1165,45 @@ export const DEFAULT_WIKI_EXTENSIONS: ResolvedWikiExtension[] = [
     updatedAt: null,
     persisted: false,
   },
+  {
+    id: 'seo-search-robots',
+    scope: 'site',
+    name: 'Robôs de Busca & Indexação SEO',
+    description:
+      'Configuração completa de descoberta para mecanismos de busca legítimos (Googlebot, Bingbot, DuckDuckBot, Applebot, Yahoo, Yandex, Baidu, Brave), OpenSearch, Sitemap, hreflang e tokens de verificação — preservando os bloqueios anti-IA e anti-Wayback.',
+    category: 'navigation',
+    enabled: true,
+    sortOrder: 37,
+    settings: {
+      seoIndexingEnabled: true,
+      seoFollowLinks: true,
+      seoSnippetPolicy: 'full',
+      seoImagePreview: 'large',
+      seoVideoPreview: 'full',
+      seoAllowNoArchive: true,
+      seoBlockAiTrainingMeta: true,
+      seoEnableGooglebot: true,
+      seoEnableBingbot: true,
+      seoEnableDuckDuckBot: true,
+      seoEnableApplebot: true,
+      seoEnableSlurp: true,
+      seoEnableYandex: true,
+      seoEnableBaidu: true,
+      seoEnableBraveAndPrivacyBots: true,
+      seoPrimaryLocale: 'en_US',
+      seoCanonicalOrigin: DEFAULT_CANONICAL_ORIGIN,
+      seoMetaDescription: DEFAULT_SEARCH_ROBOTS_CONFIG.defaultMetaDescription,
+      seoGoogleVerification: '',
+      seoBingVerification: '',
+      seoYandexVerification: '',
+      seoCrawlDelaySeconds: 2,
+    },
+    updatedBy: 'system-default',
+    updatedByName: 'Built-in Default',
+    createdAt: null,
+    updatedAt: null,
+    persisted: false,
+  },
 ];
 
 export type SiteExtensionsMap = Record<WikiExtensionId, ResolvedWikiExtension>;
@@ -1234,6 +1443,104 @@ export function sanitizeExtensionSettings(
           typeof src.vandalismAutoNotifyAdmins === 'boolean'
             ? src.vandalismAutoNotifyAdmins
             : base.vandalismAutoNotifyAdmins ?? true,
+      };
+    }
+    case 'seo-search-robots': {
+      const snippetPolicy =
+        src.seoSnippetPolicy === 'full' ||
+        src.seoSnippetPolicy === 'standard' ||
+        src.seoSnippetPolicy === 'minimal' ||
+        src.seoSnippetPolicy === 'none'
+          ? src.seoSnippetPolicy
+          : base.seoSnippetPolicy || 'full';
+      const imagePreview =
+        src.seoImagePreview === 'large' ||
+        src.seoImagePreview === 'standard' ||
+        src.seoImagePreview === 'none'
+          ? src.seoImagePreview
+          : base.seoImagePreview || 'large';
+      const videoPreview =
+        src.seoVideoPreview === 'full' ||
+        src.seoVideoPreview === 'short' ||
+        src.seoVideoPreview === 'none'
+          ? src.seoVideoPreview
+          : base.seoVideoPreview || 'full';
+      const primaryLocale =
+        src.seoPrimaryLocale === 'pt_BR' ||
+        src.seoPrimaryLocale === 'en_US' ||
+        src.seoPrimaryLocale === 'es_ES'
+          ? src.seoPrimaryLocale
+          : base.seoPrimaryLocale || 'en_US';
+      const rawDelay =
+        typeof src.seoCrawlDelaySeconds === 'number' && Number.isFinite(src.seoCrawlDelaySeconds)
+          ? Math.round(src.seoCrawlDelaySeconds)
+          : base.seoCrawlDelaySeconds ?? 2;
+      const metaDesc =
+        typeof src.seoMetaDescription === 'string'
+          ? src.seoMetaDescription.replace(/\s+/g, ' ').trim().slice(0, 180)
+          : '';
+      return {
+        seoIndexingEnabled:
+          typeof src.seoIndexingEnabled === 'boolean'
+            ? src.seoIndexingEnabled
+            : base.seoIndexingEnabled ?? true,
+        seoFollowLinks:
+          typeof src.seoFollowLinks === 'boolean'
+            ? src.seoFollowLinks
+            : base.seoFollowLinks ?? true,
+        seoSnippetPolicy: snippetPolicy,
+        seoImagePreview: imagePreview,
+        seoVideoPreview: videoPreview,
+        seoAllowNoArchive:
+          typeof src.seoAllowNoArchive === 'boolean'
+            ? src.seoAllowNoArchive
+            : base.seoAllowNoArchive ?? true,
+        seoBlockAiTrainingMeta:
+          typeof src.seoBlockAiTrainingMeta === 'boolean'
+            ? src.seoBlockAiTrainingMeta
+            : base.seoBlockAiTrainingMeta ?? true,
+        seoEnableGooglebot:
+          typeof src.seoEnableGooglebot === 'boolean'
+            ? src.seoEnableGooglebot
+            : base.seoEnableGooglebot ?? true,
+        seoEnableBingbot:
+          typeof src.seoEnableBingbot === 'boolean'
+            ? src.seoEnableBingbot
+            : base.seoEnableBingbot ?? true,
+        seoEnableDuckDuckBot:
+          typeof src.seoEnableDuckDuckBot === 'boolean'
+            ? src.seoEnableDuckDuckBot
+            : base.seoEnableDuckDuckBot ?? true,
+        seoEnableApplebot:
+          typeof src.seoEnableApplebot === 'boolean'
+            ? src.seoEnableApplebot
+            : base.seoEnableApplebot ?? true,
+        seoEnableSlurp:
+          typeof src.seoEnableSlurp === 'boolean'
+            ? src.seoEnableSlurp
+            : base.seoEnableSlurp ?? true,
+        seoEnableYandex:
+          typeof src.seoEnableYandex === 'boolean'
+            ? src.seoEnableYandex
+            : base.seoEnableYandex ?? true,
+        seoEnableBaidu:
+          typeof src.seoEnableBaidu === 'boolean'
+            ? src.seoEnableBaidu
+            : base.seoEnableBaidu ?? true,
+        seoEnableBraveAndPrivacyBots:
+          typeof src.seoEnableBraveAndPrivacyBots === 'boolean'
+            ? src.seoEnableBraveAndPrivacyBots
+            : base.seoEnableBraveAndPrivacyBots ?? true,
+        seoPrimaryLocale: primaryLocale,
+        seoCanonicalOrigin: normalizeCanonicalOrigin(
+          typeof src.seoCanonicalOrigin === 'string' ? src.seoCanonicalOrigin : base.seoCanonicalOrigin
+        ),
+        seoMetaDescription:
+          metaDesc || base.seoMetaDescription || DEFAULT_SEARCH_ROBOTS_CONFIG.defaultMetaDescription,
+        seoGoogleVerification: normalizeVerificationToken(src.seoGoogleVerification),
+        seoBingVerification: normalizeVerificationToken(src.seoBingVerification),
+        seoYandexVerification: normalizeVerificationToken(src.seoYandexVerification),
+        seoCrawlDelaySeconds: Math.max(0, Math.min(30, rawDelay)),
       };
     }
   }
@@ -1500,6 +1807,12 @@ export function resolveVandalismAlertConfig(
     autoInsertPreset: ext?.settings.vandalismAutoInsertPreset !== false,
     autoNotifyAdmins: ext?.settings.vandalismAutoNotifyAdmins !== false,
   };
+}
+
+export function resolveSearchRobotsExtensionConfig(
+  state: SiteExtensionsState
+): ResolvedSearchRobotsConfig {
+  return resolveSearchRobotsFromExtension(state.byId['seo-search-robots']);
 }
 
 export function applyExternalLinkPrefix(

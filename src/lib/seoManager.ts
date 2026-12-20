@@ -14,8 +14,15 @@ import { WIKI_COMPARISON_PAGE_SLUG } from './wikiComparisonContent';
 import { formatCategoryDisplayName } from './categoryUtils';
 import type { WikiPage, WorkspaceView } from '../types/wiki';
 import type { LegalSectionTab } from '../components/LegalComplianceView';
+import {
+  buildPerEngineMetaDirectives,
+  buildRobotsDirective,
+  DEFAULT_CANONICAL_ORIGIN,
+  DEFAULT_SEARCH_ROBOTS_CONFIG,
+  PER_ENGINE_META_NAMES,
+  type ResolvedSearchRobotsConfig,
+} from './seoSearchEngineConfig';
 
-const CANONICAL_PROD_ORIGIN = 'https://wikimaker.wazzimagiygg.com';
 const DYNAMIC_JSONLD_SCRIPT_ID = 'wazzimagiygg-dynamic-jsonld';
 
 function upsertMetaTag(attr: 'name' | 'property', key: string, content: string): void {
@@ -55,8 +62,27 @@ function upsertJsonLdScript(graph: Record<string, unknown>[]): void {
   });
 }
 
-function resolveCanonicalBaseUrl(): string {
-  if (typeof window === 'undefined') return `${CANONICAL_PROD_ORIGIN}/`;
+function removeMetaTag(attr: 'name' | 'property', key: string): void {
+  if (typeof document === 'undefined') return;
+  const el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (el) el.remove();
+}
+
+function upsertHreflangLink(hreflang: string, href: string): void {
+  if (typeof document === 'undefined') return;
+  let link = document.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${hreflang}"]`);
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', hreflang);
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', href);
+}
+
+function resolveCanonicalBaseUrl(canonicalOrigin: string): string {
+  const safeOrigin = canonicalOrigin || DEFAULT_CANONICAL_ORIGIN;
+  if (typeof window === 'undefined') return `${safeOrigin}/`;
   const { hostname, origin, pathname } = window.location;
   const isLocalOrPreview =
     hostname === 'localhost' ||
@@ -64,7 +90,7 @@ function resolveCanonicalBaseUrl(): string {
     hostname.endsWith('.run.app') ||
     hostname.endsWith('.web.app');
   if (isLocalOrPreview) {
-    return `${CANONICAL_PROD_ORIGIN}/`;
+    return `${safeOrigin}/`;
   }
   const normalizedPath = pathname.endsWith('/') ? pathname : `${pathname}/`;
   return `${origin}${normalizedPath}`;
@@ -91,6 +117,7 @@ export interface DynamicSeoParams {
   selectedCategorySlug?: string | null;
   activePage: WikiPage | null;
   isBootError: boolean;
+  searchRobotsConfig?: ResolvedSearchRobotsConfig;
 }
 
 export function applyDynamicSeo({
@@ -101,6 +128,7 @@ export function applyDynamicSeo({
   selectedCategorySlug,
   activePage,
   isBootError,
+  searchRobotsConfig,
 }: DynamicSeoParams): void {
   if (typeof document === 'undefined') return;
   if (
@@ -111,7 +139,9 @@ export function applyDynamicSeo({
     return;
   }
 
-  const baseUrl = resolveCanonicalBaseUrl();
+  const robotsConfig = searchRobotsConfig ?? DEFAULT_SEARCH_ROBOTS_CONFIG;
+  const CANONICAL_PROD_ORIGIN = robotsConfig.canonicalOrigin || DEFAULT_CANONICAL_ORIGIN;
+  const baseUrl = resolveCanonicalBaseUrl(CANONICAL_PROD_ORIGIN);
   const baseKeywords = [
     'WazzimaGiygg',
     'WazzimaGiygg Maker',
@@ -130,10 +160,12 @@ export function applyDynamicSeo({
   ];
 
   let nextTitle = `${siteTitle} — Collaborative Markdown Wiki`;
-  let nextDesc = `Create, edit, and organize collaborative Markdown wiki pages, infoboxes, and revision histories in real time with ${siteTitle}.`;
+  let nextDesc =
+    robotsConfig.defaultMetaDescription ||
+    `Create, edit, and organize collaborative Markdown wiki pages, infoboxes, and revision histories in real time with ${siteTitle}.`;
   let nextKeywords = [...baseKeywords];
-  let robotsValue =
-    'index, follow, noarchive, noai, noimageai, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+  let forceNoIndex = false;
+  let forceNoFollow = false;
   let canonicalUrl = baseUrl;
   let ogType = 'website';
 
@@ -141,7 +173,9 @@ export function applyDynamicSeo({
     '@type': 'Organization',
     '@id': 'https://wazzimagiygg.com/#organization',
     name: 'WazzimaGiygg',
+    alternateName: 'WazzimaGiygg Ecosystem',
     url: 'https://wazzimagiygg.com/',
+    logo: `${CANONICAL_PROD_ORIGIN}/assets/aistudio/image_370f9ede_370f9ede.png`,
     sameAs: [
       ...WAZZIMAGIYGG_ECOSYSTEM_PRODUCTS.map((p) => p.url),
       CANONICAL_PROD_ORIGIN + '/',
@@ -149,23 +183,41 @@ export function applyDynamicSeo({
     ],
   };
 
-  const graphNodes: Record<string, unknown>[] = [organizationNode];
+  const websiteNode: Record<string, unknown> = {
+    '@type': 'WebSite',
+    '@id': `${CANONICAL_PROD_ORIGIN}/#website`,
+    name: siteTitle,
+    alternateName: 'WikiMaker',
+    url: baseUrl,
+    inLanguage: ['en', 'pt-BR'],
+    publisher: { '@id': 'https://wazzimagiygg.com/#organization' },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${baseUrl}#/pages?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+
+  const graphNodes: Record<string, unknown>[] = [organizationNode, websiteNode];
 
   if (isBootError) {
     nextTitle = `Unavailable — ${siteTitle}`;
-    robotsValue = 'noindex, nofollow, noarchive, noai, noimageai';
+    forceNoIndex = true;
+    forceNoFollow = true;
   } else if (view === 'admin') {
     nextTitle = `Administration Console — ${siteTitle}`;
-    robotsValue = 'noindex, nofollow, noarchive, noai, noimageai';
+    forceNoIndex = true;
+    forceNoFollow = true;
     canonicalUrl = `${baseUrl}#/admin`;
   } else if (view === 'create') {
     nextTitle = `Create New Page — ${siteTitle}`;
-    robotsValue = 'noindex, follow, noarchive, noai, noimageai';
+    forceNoIndex = true;
     canonicalUrl = `${baseUrl}#/new`;
   } else if (view === 'import') {
     nextTitle = `Bureaucrat Certified Article Importer — ${siteTitle}`;
     nextDesc = `Bureaucrat-only certified English article importer (Wikipedia excluded) for ${siteTitle}.`;
-    robotsValue = 'noindex, nofollow, noarchive, noai, noimageai';
+    forceNoIndex = true;
+    forceNoFollow = true;
     canonicalUrl = `${baseUrl}#/import`;
   } else if (view === 'ecosystem') {
     const subpageHash = getEcosystemSubpageHash(ecosystemSubpage);
@@ -442,7 +494,7 @@ export function applyDynamicSeo({
     canonicalUrl = `${baseUrl}#/appearance`;
     nextTitle = `Appearance Settings — ${siteTitle}`;
     nextDesc = `Switch between Light, Dark, and System color modes on ${siteTitle}.`;
-    robotsValue = 'noindex, follow, noarchive, noai, noimageai';
+    forceNoIndex = true;
   } else if (view === 'page' && activePage) {
     canonicalUrl = activePage.slug === 'start' ? baseUrl : `${baseUrl}#/page/${activePage.slug}`;
     nextTitle = `${activePage.title} — ${siteTitle}`;
@@ -460,7 +512,8 @@ export function applyDynamicSeo({
     }
 
     if (activePage.visibility === 'private') {
-      robotsValue = 'noindex, nofollow, noarchive, noai, noimageai';
+      forceNoIndex = true;
+      forceNoFollow = true;
     } else {
       nextKeywords = [...baseKeywords, ...activePage.tags];
 
@@ -518,16 +571,97 @@ export function applyDynamicSeo({
     }
   }
 
+  const robotsValue = buildRobotsDirective(robotsConfig, {
+    forceNoIndex,
+    forceNoFollow,
+  });
+  const perEngineDirectives = buildPerEngineMetaDirectives(robotsConfig, {
+    forceNoIndex,
+    forceNoFollow,
+  });
+
   document.title = nextTitle;
   upsertCanonicalLink(canonicalUrl);
+  upsertHreflangLink('pt-BR', canonicalUrl);
+  upsertHreflangLink('pt', canonicalUrl);
+  upsertHreflangLink('en', canonicalUrl);
+  upsertHreflangLink('x-default', canonicalUrl);
+
   upsertMetaTag('name', 'description', nextDesc);
   upsertMetaTag('name', 'keywords', Array.from(new Set(nextKeywords)).join(', '));
   upsertMetaTag('name', 'robots', robotsValue);
+  for (const botMetaName of PER_ENGINE_META_NAMES) {
+    upsertMetaTag('name', botMetaName, perEngineDirectives[botMetaName]);
+  }
+
+  if (robotsConfig.googleVerification) {
+    upsertMetaTag('name', 'google-site-verification', robotsConfig.googleVerification);
+  } else {
+    removeMetaTag('name', 'google-site-verification');
+  }
+  if (robotsConfig.bingVerification) {
+    upsertMetaTag('name', 'msvalidate.01', robotsConfig.bingVerification);
+  } else {
+    removeMetaTag('name', 'msvalidate.01');
+  }
+  if (robotsConfig.yandexVerification) {
+    upsertMetaTag('name', 'yandex-verification', robotsConfig.yandexVerification);
+  } else {
+    removeMetaTag('name', 'yandex-verification');
+  }
+
   upsertMetaTag('property', 'og:type', ogType);
+  upsertMetaTag('property', 'og:locale', robotsConfig.primaryLocale);
   upsertMetaTag('property', 'og:url', canonicalUrl);
   upsertMetaTag('property', 'og:title', nextTitle);
   upsertMetaTag('property', 'og:description', nextDesc);
+  upsertMetaTag('property', 'og:image:alt', nextTitle);
   upsertMetaTag('name', 'twitter:title', nextTitle);
   upsertMetaTag('name', 'twitter:description', nextDesc);
+  upsertMetaTag('name', 'twitter:image:alt', nextTitle);
+
+  if (ogType === 'article' && activePage) {
+    const toIso = (raw: unknown): string => {
+      if (!raw) return '';
+      if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+        return raw.toISOString();
+      }
+      if (
+        typeof raw === 'object' &&
+        'toDate' in raw &&
+        typeof (raw as { toDate?: unknown }).toDate === 'function'
+      ) {
+        const d = (raw as { toDate: () => Date }).toDate();
+        if (d instanceof Date && !Number.isNaN(d.getTime())) return d.toISOString();
+      }
+      if (typeof raw === 'string') {
+        const parsed = new Date(raw);
+        if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
+      }
+      return '';
+    };
+    const publishedIso = toIso(activePage.createdAt);
+    const modifiedIso = toIso(activePage.updatedAt);
+    if (publishedIso) {
+      upsertMetaTag('property', 'article:published_time', publishedIso);
+    } else {
+      removeMetaTag('property', 'article:published_time');
+    }
+    if (modifiedIso) {
+      upsertMetaTag('property', 'article:modified_time', modifiedIso);
+    } else {
+      removeMetaTag('property', 'article:modified_time');
+    }
+    if (activePage.category) {
+      upsertMetaTag('property', 'article:section', activePage.category);
+    } else {
+      removeMetaTag('property', 'article:section');
+    }
+  } else {
+    removeMetaTag('property', 'article:published_time');
+    removeMetaTag('property', 'article:modified_time');
+    removeMetaTag('property', 'article:section');
+  }
+
   upsertJsonLdScript(graphNodes);
 }

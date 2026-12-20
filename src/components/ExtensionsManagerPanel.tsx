@@ -25,6 +25,7 @@ import type {
   ResolvedWikiExtension,
   WikiExtensionCategory,
   WikiExtensionSettings,
+  WikiPage,
 } from '../types/wiki';
 import {
   type ExtensionDraftValue,
@@ -38,6 +39,8 @@ interface ExtensionsManagerPanelProps {
   extensionsState: SiteExtensionsState;
   focusExtensionId?: string | null;
   onClearFocusExtensionId?: () => void;
+  existingPages?: WikiPage[];
+  siteTitle?: string;
 }
 
 type ManagerViewMode = 'explorer' | 'cards';
@@ -60,6 +63,8 @@ export const ExtensionsManagerPanel: React.FC<ExtensionsManagerPanelProps> = ({
   extensionsState,
   focusExtensionId,
   onClearFocusExtensionId,
+  existingPages = [],
+  siteTitle,
 }) => {
   const [panelViewMode, setPanelViewMode] = React.useState<ManagerViewMode>('explorer');
   const [search, setSearch] = React.useState('');
@@ -545,6 +550,8 @@ export const ExtensionsManagerPanel: React.FC<ExtensionsManagerPanelProps> = ({
             setFeedbackMsg(null);
             setErrorMsg(msg);
           }}
+          existingPages={existingPages}
+          siteTitle={siteTitle}
         />
       ) : filteredExtensions.length === 0 ? (
         <div className="py-10 text-center border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/40 dark:bg-[#0b0f17]">
@@ -629,6 +636,8 @@ export const ExtensionsManagerPanel: React.FC<ExtensionsManagerPanelProps> = ({
                 onDownloadBrowserExtension={() => void handleDownloadBrowserExtension()}
                 downloadingBundle={downloadingBundle}
                 onError={(msg) => setErrorMsg(msg)}
+                existingPages={existingPages}
+                siteTitle={siteTitle}
               />
             </div>
 

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>WazzimaGiygg Maker — Collaborative Markdown Wiki</title>
+    <link>https://wikimaker.wazzimagiygg.com/</link>
+    <description>Official discovery feed for WazzimaGiygg Maker, WazzimaGiygg Ecosystem services, legal compliance comparison, and public dossier indexes.</description>
+    <language>en-us</language>
+    <lastBuildDate>Sun, 20 Dec 2026 11:00:00 -0800</lastBuildDate>
+    <atom:link href="https://wikimaker.wazzimagiygg.com/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>WazzimaGiygg Maker — Home</title>
+      <link>https://wikimaker.wazzimagiygg.com/</link>
+      <guid isPermaLink="true">https://wikimaker.wazzimagiygg.com/</guid>
+      <description>Collaborative Markdown wiki with infoboxes, 900+ templates, revision history, categories, and file-explorer navigation.</description>
+    </item>
+    <item>
+      <title>WazzimaGiygg Ecosystem Services</title>
+      <link>https://wikimaker.wazzimagiygg.com/#/ecosystem/services</link>
+      <guid isPermaLink="true">https://wikimaker.wazzimagiygg.com/#/ecosystem/services</guid>
+      <description>Official directory of WikiZero, WikiMinimo, NotMediaWiki, WikiWazzimaGiygg, Jornal WazzimaGiygg, Portal Científico, and Core.</description>
+    </item>
+    <item>
+      <title>A Verdade Dossier — Wikipedia &amp; Wikimedia Foundation</title>
+      <link>https://wikimaker.wazzimagiygg.com/#/ecosystem/dossier</link>
+      <guid isPermaLink="true">https://wikimaker.wazzimagiygg.com/#/ecosystem/dossier</guid>
+      <description>Public investigation documenting moderation disputes, LGPD, and Marco Civil da Internet concerns on Wikipedia and Wikimedia Foundation.</description>
+    </item>
+    <item>
+      <title>Wiki Compliance Comparison — LGPD, Marco Civil &amp; GDPR</title>
+      <link>https://wikimaker.wazzimagiygg.com/#/comparison</link>
+      <guid isPermaLink="true">https://wikimaker.wazzimagiygg.com/#/comparison</guid>
+      <description>Side-by-side comparison covering privacy governance, LGPD, Marco Civil da Internet, GDPR, and crawler shields.</description>
+    </item>
+    <item>
+      <title>All Wiki Pages Directory</title>
+      <link>https://wikimaker.wazzimagiygg.com/#/pages</link>
+      <guid isPermaLink="true">https://wikimaker.wazzimagiygg.com/#/pages</guid>
+      <description>Browse published wiki pages, categories, tags, and recent changes across WazzimaGiygg Maker.</description>
+    </item>
+  </channel>
+</rss>

@@ -2020,6 +2020,8 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
               extensionsState={extensionsState}
               focusExtensionId={focusExtensionId}
               onClearFocusExtensionId={() => setFocusExtensionId(null)}
+              existingPages={snapshot?.pages ?? []}
+              siteTitle={siteTitle}
             />
           )}
 

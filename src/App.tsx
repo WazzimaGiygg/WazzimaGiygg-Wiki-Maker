@@ -92,6 +92,7 @@ import {
   getInitialSiteExtensionsState,
   resolveExternalLinkConfig,
   resolveImageUploadConfig,
+  resolveSearchRobotsExtensionConfig,
   resolveSidebarNavigationVisibility,
   resolveSiteTheme,
   resolveSiteTitle,
@@ -767,6 +768,10 @@ function WikiWorkspace() {
   );
   const vandalismAlertConfig = React.useMemo(
     () => resolveVandalismAlertConfig(extensionsState),
+    [extensionsState]
+  );
+  const searchRobotsConfig = React.useMemo(
+    () => resolveSearchRobotsExtensionConfig(extensionsState),
     [extensionsState]
   );
   const sidebarNavVisibility = React.useMemo(
@@ -3533,6 +3538,7 @@ function WikiWorkspace() {
       selectedCategorySlug,
       activePage,
       isBootError: !isWikiBootReady && extensionsBootStatus === 'error',
+      searchRobotsConfig,
     });
   }, [
     siteTitle,
@@ -3543,6 +3549,7 @@ function WikiWorkspace() {
     legalSection,
     selectedCategorySlug,
     activePage,
+    searchRobotsConfig,
   ]);
 
   const handleRetryExtensionsBoot = () => {

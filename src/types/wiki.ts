@@ -122,7 +122,8 @@ export type WikiExtensionId =
   | 'anti-chatbot-shield'
   | 'image-upload'
   | 'sidebar-navigation'
-  | 'vandalism-alert';
+  | 'vandalism-alert'
+  | 'seo-search-robots';
 
 export type WikiExtensionCategory =
   | 'appearance'
@@ -165,6 +166,28 @@ export interface WikiExtensionSettings {
   vandalismDeletionThreshold?: number;
   vandalismAutoInsertPreset?: boolean;
   vandalismAutoNotifyAdmins?: boolean;
+  seoIndexingEnabled?: boolean;
+  seoFollowLinks?: boolean;
+  seoSnippetPolicy?: 'full' | 'standard' | 'minimal' | 'none';
+  seoImagePreview?: 'large' | 'standard' | 'none';
+  seoVideoPreview?: 'full' | 'short' | 'none';
+  seoAllowNoArchive?: boolean;
+  seoBlockAiTrainingMeta?: boolean;
+  seoEnableGooglebot?: boolean;
+  seoEnableBingbot?: boolean;
+  seoEnableDuckDuckBot?: boolean;
+  seoEnableApplebot?: boolean;
+  seoEnableSlurp?: boolean;
+  seoEnableYandex?: boolean;
+  seoEnableBaidu?: boolean;
+  seoEnableBraveAndPrivacyBots?: boolean;
+  seoPrimaryLocale?: 'en_US' | 'pt_BR' | 'es_ES';
+  seoCanonicalOrigin?: string;
+  seoMetaDescription?: string;
+  seoGoogleVerification?: string;
+  seoBingVerification?: string;
+  seoYandexVerification?: string;
+  seoCrawlDelaySeconds?: number;
 }
 
 export interface WikiExtensionRecord {

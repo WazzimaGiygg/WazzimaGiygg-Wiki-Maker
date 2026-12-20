@@ -619,7 +619,7 @@
         },
         "settings": {
           "type": "object",
-          "description": "Typed per-extension configuration options map (including siteTitle branding, themeId, colorScheme, externalLinkPrefix, encodeTargetUrl, sidebar-navigation visibility toggles, and vandalism-alert thresholds/auto-actions: vandalismDeletionThreshold, vandalismAutoInsertPreset, vandalismAutoNotifyAdmins)."
+          "description": "Typed per-extension configuration options map (including siteTitle branding, themeId, colorScheme, externalLinkPrefix, encodeTargetUrl, sidebar-navigation visibility toggles, vandalism-alert thresholds/auto-actions, and seo-search-robots indexing/crawler/locale/verification settings)."
         },
         "updatedBy": {
           "type": "string",

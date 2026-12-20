@@ -44,6 +44,7 @@ import type {
   ResolvedWikiExtension,
   WikiExtensionCategory,
   WikiExtensionSettings,
+  WikiPage,
 } from '../types/wiki';
 import {
   type ExtensionDraftValue,
@@ -79,6 +80,8 @@ interface ExtensionsFileExplorerProps {
   onDownloadBrowserExtension: () => Promise<void> | void;
   onFeedback: (msg: string) => void;
   onError: (msg: string) => void;
+  existingPages?: WikiPage[];
+  siteTitle?: string;
 }
 
 type ExplorerViewMode = 'details' | 'icons';
@@ -188,6 +191,8 @@ export const ExtensionsFileExplorer: React.FC<ExtensionsFileExplorerProps> = ({
   onDownloadBrowserExtension,
   onFeedback,
   onError,
+  existingPages = [],
+  siteTitle,
 }) => {
   const [history, setHistory] = React.useState<string[]>([EXT_COLLECTION_PATH]);
   const [historyIndex, setHistoryIndex] = React.useState(0);
@@ -1597,10 +1602,13 @@ export const ExtensionsFileExplorer: React.FC<ExtensionsFileExplorerProps> = ({
                     onDownloadBrowserExtension={onDownloadBrowserExtension}
                     downloadingBundle={downloadingBundle}
                     onError={onError}
+                    existingPages={existingPages}
+                    siteTitle={siteTitle}
                   />
 
                   {openedAppFile.ext.id !== 'anti-chatbot-shield' &&
                     openedAppFile.ext.id !== 'image-upload' &&
+                    openedAppFile.ext.id !== 'seo-search-robots' &&
                     Object.keys(openedAppFile.ext.settings).length === 0 && (
                       <div className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0b0f17] text-xs text-slate-600 dark:text-slate-400">
                         Esta extensão é controlada diretamente pela chave{' '}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>WazzimaGiygg Maker</ShortName>
+  <Description>Search collaborative Markdown wiki pages, categories, tags, and ecosystem documentation on WazzimaGiygg Maker.</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Image height="64" width="64" type="image/png">https://wikimaker.wazzimagiygg.com/assets/aistudio/image_370f9ede_370f9ede.png</Image>
+  <Url type="text/html" method="get" template="https://wikimaker.wazzimagiygg.com/#/pages?q={searchTerms}" />
+  <Url type="application/opensearchdescription+xml" rel="self" template="https://wikimaker.wazzimagiygg.com/opensearch.xml" />
+</OpenSearchDescription>

@@ -1,0 +1,12 @@
+/* TEAM */
+Project: WazzimaGiygg Maker
+Organization: WazzimaGiygg
+Canonical Site: https://wikimaker.wazzimagiygg.com/
+Portal: https://wazzimagiygg.com/
+
+/* SITE */
+Standards: HTML5, CSS3, Schema.org JSON-LD, OpenGraph, OpenSearch 1.1, Sitemap 0.9, RSS 2.0
+Languages: English, Portuguese (pt-BR)
+Crawler Policy: https://wikimaker.wazzimagiygg.com/robots.txt
+Sitemap: https://wikimaker.wazzimagiygg.com/sitemap-index.xml
+Last update: 2026-12-20

@@ -6,6 +6,7 @@ import {
   CreditCard,
   Download,
   ExternalLink,
+  Globe,
   HardDriveUpload,
   ShieldBan,
 } from 'lucide-react';
@@ -15,6 +16,15 @@ import {
   detectChatbotRequest,
 } from '../lib/chatbotBlocker';
 import { EXTENSION_SETTING_DESCRIPTORS } from '../lib/extensionsService';
+import {
+  buildRobotsDirective,
+  generateOpenSearchXml,
+  generateRobotsTxt,
+  generateSitemapXml,
+  getSearchEngineCounts,
+  resolveSearchRobotsSettings,
+  simulateSearchCrawler,
+} from '../lib/seoSearchEngineConfig';
 import {
   FIREBASE_BLAZE_UPGRADE_URL,
   FIREBASE_PROJECT_ID,
@@ -27,6 +37,7 @@ import type {
   ResolvedWikiExtension,
   WikiExtensionId,
   WikiExtensionSettings,
+  WikiPage,
 } from '../types/wiki';
 
 export interface ExtensionDraftValue {
@@ -44,6 +55,8 @@ interface ExtensionSettingsFormProps {
   onDownloadBrowserExtension?: () => void;
   downloadingBundle?: boolean;
   onError?: (msg: string) => void;
+  existingPages?: WikiPage[];
+  siteTitle?: string;
 }
 
 export const ExtensionSettingsForm: React.FC<ExtensionSettingsFormProps> = ({
@@ -56,10 +69,14 @@ export const ExtensionSettingsForm: React.FC<ExtensionSettingsFormProps> = ({
   onDownloadBrowserExtension,
   downloadingBundle = false,
   onError,
+  existingPages = [],
+  siteTitle = 'WazzimaGiygg Maker',
 }) => {
   const descriptors = EXTENSION_SETTING_DESCRIPTORS[ext.id as WikiExtensionId] ?? [];
   const [botProbeInput, setBotProbeInput] = React.useState('ChatGPT-User/1.0');
+  const [searchBotProbe, setSearchBotProbe] = React.useState('Googlebot/2.1');
   const [copiedStorageRules, setCopiedStorageRules] = React.useState(false);
+  const [copiedSeoArtifact, setCopiedSeoArtifact] = React.useState<string | null>(null);
 
   const probeResult = React.useMemo(() => {
     const trimmed = botProbeInput.trim();
@@ -69,6 +86,43 @@ export const ExtensionSettingsForm: React.FC<ExtensionSettingsFormProps> = ({
       isUrl ? { referer: trimmed, url: trimmed } : { userAgent: trimmed }
     );
   }, [botProbeInput]);
+
+  const seoConfig = React.useMemo(
+    () =>
+      ext.id === 'seo-search-robots'
+        ? resolveSearchRobotsSettings(draft.settings, draft.enabled)
+        : null,
+    [ext.id, draft.settings, draft.enabled]
+  );
+
+  const seoSimulation = React.useMemo(() => {
+    if (!seoConfig) return null;
+    const trimmed = searchBotProbe.trim();
+    if (!trimmed) return null;
+    return simulateSearchCrawler(trimmed, seoConfig);
+  }, [seoConfig, searchBotProbe]);
+
+  const handleCopyText = async (text: string, key: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedSeoArtifact(key);
+      window.setTimeout(() => setCopiedSeoArtifact(null), 2000);
+    } catch {
+      onError?.(`Could not copy ${label} to clipboard.`);
+    }
+  };
+
+  const handleDownloadTextFile = (filename: string, content: string, mimeType: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const handleCopyStorageRules = async () => {
     try {
@@ -507,6 +561,140 @@ export const ExtensionSettingsForm: React.FC<ExtensionSettingsFormProps> = ({
           </div>
         </div>
       )}
+      {ext.id === 'seo-search-robots' && seoConfig && (() => {
+        const counts = getSearchEngineCounts(seoConfig);
+        const liveDirective = buildRobotsDirective(seoConfig);
+        const robotsTxt = generateRobotsTxt(seoConfig);
+        const sitemapXml = generateSitemapXml(seoConfig, existingPages);
+        const openSearchXml = generateOpenSearchXml(seoConfig, siteTitle);
+        const publicPagesCount = existingPages.filter((p) => p.visibility !== 'private').length;
+
+        return (
+          <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5 font-medium text-slate-800 dark:text-slate-200">
+                <Globe className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
+                <span>Buscadores legítimos + Proteção anti-IA/Arquivo</span>
+              </span>
+              <span className="font-mono tabular-nums">
+                {counts.enabledAgents}/{counts.totalSearchAgents} buscadores ·{' '}
+                {counts.blockedArchiveAndAiAgents} IA/arquivos bloqueados
+              </span>
+            </div>
+
+            <div className="p-2.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0f1623] space-y-1.5">
+              <span className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                Diretiva meta <code className="font-mono">robots</code> ativa
+              </span>
+              <code className="block p-2 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b0f17] text-[11px] font-mono text-slate-800 dark:text-slate-200 break-all">
+                {liveDirective}
+              </code>
+            </div>
+
+            <div className="p-2.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0f1623] space-y-2">
+              <label
+                htmlFor={`${idPrefix}-seo-bot-probe`}
+                className="block text-[11px] font-medium text-slate-700 dark:text-slate-300"
+              >
+                Simulador de robô de busca (User-Agent ou URL de origem)
+              </label>
+              <input
+                id={`${idPrefix}-seo-bot-probe`}
+                type="text"
+                value={searchBotProbe}
+                onChange={(e) => setSearchBotProbe(e.target.value)}
+                placeholder="Ex: Googlebot/2.1, Bingbot/2.0, Applebot, DuckDuckBot, GPTBot, ia_archiver"
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-700"
+              />
+              {seoSimulation && (
+                <div className="space-y-1">
+                  <p
+                    className={`text-[11px] font-medium ${
+                      seoSimulation.status === 'allowed' || seoSimulation.status === 'generic-allowed'
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : seoSimulation.status === 'disabled-by-policy'
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-red-700 dark:text-red-400'
+                    }`}
+                  >
+                    {seoSimulation.label}
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    {seoSimulation.detail}
+                  </p>
+                  <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 break-all">
+                    {seoSimulation.directive}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="p-2.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0f1623] space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                  Exportar arquivos de indexação ({publicPagesCount} páginas públicas incluídas)
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyText(robotsTxt, 'robots', 'robots.txt')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  {copiedSeoArtifact === 'robots' ? (
+                    <Check className="w-3 h-3 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-3 h-3" />
+                  )}
+                  <span>{copiedSeoArtifact === 'robots' ? 'Copiado' : 'Copiar robots.txt'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDownloadTextFile('robots.txt', robotsTxt, 'text/plain;charset=utf-8')
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Baixar robots.txt</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDownloadTextFile(
+                      'sitemap.xml',
+                      sitemapXml,
+                      'application/xml;charset=utf-8'
+                    )
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Baixar sitemap.xml</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDownloadTextFile(
+                      'opensearch.xml',
+                      openSearchXml,
+                      'application/opensearchdescription+xml;charset=utf-8'
+                    )
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Baixar opensearch.xml</span>
+                </button>
+              </div>
+              <pre className="p-2 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b0f17] text-[10px] font-mono leading-relaxed text-slate-700 dark:text-slate-300 overflow-x-auto max-h-40">
+                {robotsTxt.slice(0, 1400)}
+                {robotsTxt.length > 1400 ? '\n# ... (baixe para visualizar o arquivo completo)' : ''}
+              </pre>
+            </div>
+          </div>
+        );
+      })()}
     </>
   );
 };

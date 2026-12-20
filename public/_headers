@@ -7,7 +7,28 @@
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Origin-Agent-Cluster: ?1
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  X-Robots-Tag: noarchive, noai, noimageai
+  X-Robots-Tag: index, follow, noarchive, noai, noimageai, max-image-preview:large, max-snippet:-1, max-video-preview:-1
+  Link: <https://wikimaker.wazzimagiygg.com/sitemap-index.xml>; rel="sitemap"
+
+/api/*
+  X-Robots-Tag: noindex, nofollow, noarchive, noai, noimageai
+  Cache-Control: no-store
+
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/sitemap-index.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/opensearch.xml
+  Content-Type: application/opensearchdescription+xml; charset=utf-8
+  Cache-Control: public, max-age=86400
+
+/feed.xml
+  Content-Type: application/rss+xml; charset=utf-8
+  Cache-Control: public, max-age=3600
 
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
