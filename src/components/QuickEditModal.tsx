@@ -17,7 +17,10 @@ import {
   SplitSquareHorizontal,
   X,
 } from 'lucide-react';
-import type { ImageUploadExtensionConfig } from '../lib/extensionsService';
+import type {
+  ImageUploadExtensionConfig,
+  VandalismAlertExtensionConfig,
+} from '../lib/extensionsService';
 import {
   findCategoryCodeTagsInMarkdown,
   getCategorySlugFromPage,
@@ -45,12 +48,28 @@ import {
 
 type QuickEditPaneMode = 'write' | 'split' | 'preview';
 
+import {
+  analyzeEditForVandalism,
+  type VandalismAnalysisResult,
+} from '../lib/vandalismDetector';
+import {
+  VandalismAlertModal,
+  VandalismLiveWarningBanner,
+} from './VandalismAlertModal';
+
 const DEFAULT_IMAGE_UPLOAD_CONFIG: ImageUploadExtensionConfig = {
   extensionEnabled: false,
   blazePlanConfirmed: false,
   canUpload: false,
   maxUploadSizeMb: 5,
   storageFolder: 'wiki-images',
+};
+
+const DEFAULT_VANDALISM_CONFIG: VandalismAlertExtensionConfig = {
+  enabled: true,
+  deletionThresholdPercent: 60,
+  autoInsertPreset: true,
+  autoNotifyAdmins: true,
 };
 
 interface QuickEditModalProps {
@@ -61,6 +80,7 @@ interface QuickEditModalProps {
   currentUser?: User | null;
   isAdmin?: boolean;
   imageUploadConfig?: ImageUploadExtensionConfig;
+  vandalismAlertConfig?: VandalismAlertExtensionConfig;
   isSaving: boolean;
   errorMessage: string | null;
   enableInfoboxPreview?: boolean;
@@ -69,7 +89,15 @@ interface QuickEditModalProps {
   referencesTitle?: string;
   externalLinkPrefix?: string;
   encodeExternalLinkTarget?: boolean;
-  onSave: (data: { title: string; content: string; summary: string }) => Promise<void>;
+  onSave: (data: {
+    title: string;
+    content: string;
+    summary: string;
+    vandalismOverride?: {
+      ignored: boolean;
+      analysis: VandalismAnalysisResult;
+    };
+  }) => Promise<void>;
   onClose: () => void;
   onNavigateSlug: (slug: string) => void;
   onSelectCategory?: (slug: string) => void;
@@ -90,6 +118,7 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
   currentUser = null,
   isAdmin = false,
   imageUploadConfig = DEFAULT_IMAGE_UPLOAD_CONFIG,
+  vandalismAlertConfig = DEFAULT_VANDALISM_CONFIG,
   isSaving,
   errorMessage,
   enableInfoboxPreview = true,
@@ -114,6 +143,11 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
   const [confirmDiscardOpen, setConfirmDiscardOpen] = React.useState(false);
   const [imageModalOpen, setImageModalOpen] = React.useState(false);
   const [userMentionModalOpen, setUserMentionModalOpen] = React.useState(false);
+  const [vandalismModalOpen, setVandalismModalOpen] = React.useState(false);
+  const [pendingVandalismAnalysis, setPendingVandalismAnalysis] =
+    React.useState<VandalismAnalysisResult | null>(null);
+  const [liveVandalismAnalysis, setLiveVandalismAnalysis] =
+    React.useState<VandalismAnalysisResult | null>(null);
 
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
   const titleInputId = React.useId();
@@ -128,6 +162,9 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     setSummary('');
     setLocalError(null);
     setConfirmDiscardOpen(false);
+    setVandalismModalOpen(false);
+    setPendingVandalismAnalysis(null);
+    setLiveVandalismAnalysis(null);
     setPaneMode('write');
 
     const focusTimer = window.setTimeout(() => {
@@ -146,6 +183,35 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     [isCategoryPage, content]
   );
   const hasForbiddenCategoryCodeTag = categoryCodeTagsInCategoryPage.length > 0;
+
+  React.useEffect(() => {
+    if (!isOpen || !vandalismAlertConfig.enabled) {
+      setLiveVandalismAnalysis(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const result = analyzeEditForVandalism({
+        mode: 'edit',
+        previousTitle: page.title,
+        nextTitle: title,
+        previousContent: page.content,
+        nextContent: content,
+        deletionThresholdPercent: vandalismAlertConfig.deletionThresholdPercent,
+        isCategoryPage,
+      });
+      setLiveVandalismAnalysis(result.isSuspicious ? result : null);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [
+    isOpen,
+    vandalismAlertConfig.enabled,
+    vandalismAlertConfig.deletionThresholdPercent,
+    page.title,
+    page.content,
+    title,
+    content,
+    isCategoryPage,
+  ]);
 
   const [directoryRefreshTick, setDirectoryRefreshTick] = React.useState(0);
 
@@ -235,63 +301,101 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     });
   };
 
-  const handleSubmit = React.useCallback(async () => {
-    setLocalError(null);
-    const trimmedTitle = title.trim();
-    if (!trimmedTitle) {
-      setLocalError('Please enter a page title.');
-      return;
-    }
-    if (content.length > VALIDATION_LIMITS.CONTENT_MAX_LENGTH) {
-      setLocalError(
-        `Content exceeds the maximum limit of ${VALIDATION_LIMITS.CONTENT_MAX_LENGTH.toLocaleString(
-          'en-US'
-        )} characters.`
-      );
-      return;
-    }
+  const handleSubmit = React.useCallback(
+    async (ignoreVandalismAlert = false) => {
+      setLocalError(null);
+      const trimmedTitle = title.trim();
+      if (!trimmedTitle) {
+        setLocalError('Please enter a page title.');
+        return;
+      }
+      if (content.length > VALIDATION_LIMITS.CONTENT_MAX_LENGTH) {
+        setLocalError(
+          `Content exceeds the maximum limit of ${VALIDATION_LIMITS.CONTENT_MAX_LENGTH.toLocaleString(
+            'en-US'
+          )} characters.`
+        );
+        return;
+      }
 
-    if (isCategoryPage && hasForbiddenCategoryCodeTag) {
-      setLocalError(
-        `Category pages cannot contain category code tags (${categoryCodeTagsInCategoryPage
-          .slice(0, 3)
-          .join(', ')}). Remove all [[Category:...]] / [[Categoria:...]] tags before saving.`
-      );
-      return;
-    }
+      if (isCategoryPage && hasForbiddenCategoryCodeTag) {
+        setLocalError(
+          `Category pages cannot contain category code tags (${categoryCodeTagsInCategoryPage
+            .slice(0, 3)
+            .join(', ')}). Remove all [[Category:...]] / [[Categoria:...]] tags before saving.`
+        );
+        return;
+      }
 
-    const profanity = checkArticleProfanity({
-      title: trimmedTitle,
+      const profanity = checkArticleProfanity({
+        title: trimmedTitle,
+        content,
+        summary: summary.trim(),
+      });
+      if (profanity.hasProfanity) {
+        setLocalError(
+          `Language filter: disallowed terms found (${profanity.uniqueMaskedTerms
+            .slice(0, 5)
+            .join(', ')}). Remove or replace them before saving.`
+        );
+        return;
+      }
+
+      let vandalismOverride:
+        | { ignored: boolean; analysis: VandalismAnalysisResult }
+        | undefined;
+
+      if (vandalismAlertConfig.enabled) {
+        const analysis = analyzeEditForVandalism({
+          mode: 'edit',
+          previousTitle: page.title,
+          nextTitle: trimmedTitle,
+          previousContent: page.content,
+          nextContent: content,
+          deletionThresholdPercent: vandalismAlertConfig.deletionThresholdPercent,
+          isCategoryPage,
+        });
+        if (analysis.isSuspicious) {
+          if (!ignoreVandalismAlert) {
+            setPendingVandalismAnalysis(analysis);
+            setVandalismModalOpen(true);
+            return;
+          }
+          vandalismOverride = {
+            ignored: true,
+            analysis,
+          };
+        }
+      }
+
+      setVandalismModalOpen(false);
+      setPendingVandalismAnalysis(null);
+
+      await onSave({
+        title: trimmedTitle,
+        content,
+        summary: summary.trim() || 'Quick edit',
+        vandalismOverride,
+      });
+    },
+    [
+      title,
       content,
-      summary: summary.trim(),
-    });
-    if (profanity.hasProfanity) {
-      setLocalError(
-        `Language filter: disallowed terms found (${profanity.uniqueMaskedTerms
-          .slice(0, 5)
-          .join(', ')}). Remove or replace them before saving.`
-      );
-      return;
-    }
-
-    await onSave({
-      title: trimmedTitle,
-      content,
-      summary: summary.trim() || 'Quick edit',
-    });
-  }, [
-    title,
-    content,
-    summary,
-    onSave,
-    isCategoryPage,
-    hasForbiddenCategoryCodeTag,
-    categoryCodeTagsInCategoryPage,
-  ]);
+      summary,
+      onSave,
+      isCategoryPage,
+      hasForbiddenCategoryCodeTag,
+      categoryCodeTagsInCategoryPage,
+      vandalismAlertConfig.enabled,
+      vandalismAlertConfig.deletionThresholdPercent,
+      page.title,
+      page.content,
+    ]
+  );
 
   // Handle Esc to close and Ctrl/Cmd+S or Ctrl/Cmd+Enter to save inside modal
   React.useEffect(() => {
-    if (!isOpen || imageModalOpen || userMentionModalOpen) return;
+    if (!isOpen || imageModalOpen || userMentionModalOpen || vandalismModalOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing) return;
       if (e.key === 'Escape') {
@@ -319,6 +423,7 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     isOpen,
     imageModalOpen,
     userMentionModalOpen,
+    vandalismModalOpen,
     confirmDiscardOpen,
     requestClose,
     isSaving,
@@ -432,6 +537,14 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-700 dark:text-red-400" />
               <span>{displayedError}</span>
             </div>
+          )}
+
+          {vandalismAlertConfig.enabled && liveVandalismAnalysis && (
+            <VandalismLiveWarningBanner
+              analysis={liveVandalismAnalysis}
+              autoInsertPreset={vandalismAlertConfig.autoInsertPreset}
+              autoNotifyAdmins={vandalismAlertConfig.autoNotifyAdmins}
+            />
           )}
 
           <EditorialGovernanceAlerts
@@ -777,6 +890,21 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
         onDirectoryExpanded={() => setDirectoryRefreshTick((n) => n + 1)}
         onSelectUser={handleSelectUserFromCitationModal}
         onClose={() => setUserMentionModalOpen(false)}
+      />
+
+      <VandalismAlertModal
+        isOpen={vandalismModalOpen}
+        analysis={pendingVandalismAnalysis}
+        autoInsertPreset={vandalismAlertConfig.autoInsertPreset}
+        autoNotifyAdmins={vandalismAlertConfig.autoNotifyAdmins}
+        isSaving={isSaving}
+        onReview={() => {
+          setVandalismModalOpen(false);
+          setPendingVandalismAnalysis(null);
+        }}
+        onIgnoreAndSave={() => {
+          void handleSubmit(true);
+        }}
       />
     </div>
   );

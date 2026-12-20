@@ -15,21 +15,29 @@ export const PrivacyNoticeBanner: React.FC<PrivacyNoticeBannerProps> = ({
 }) => {
   const [visible, setVisible] = React.useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return !localStorage.getItem(CONSENT_STORAGE_KEY);
+    try {
+      return !window.localStorage.getItem(CONSENT_STORAGE_KEY);
+    } catch {
+      return true;
+    }
   });
   const [showDetails, setShowDetails] = React.useState(false);
 
   if (!visible) return null;
 
   const handleAccept = () => {
-    localStorage.setItem(
-      CONSENT_STORAGE_KEY,
-      JSON.stringify({
-        status: 'accepted-essential',
-        version: 'v2-lgpd-mci-gdpr',
-        acceptedAt: new Date().toISOString(),
-      })
-    );
+    try {
+      window.localStorage.setItem(
+        CONSENT_STORAGE_KEY,
+        JSON.stringify({
+          status: 'accepted-essential',
+          version: 'v2-lgpd-mci-gdpr',
+          acceptedAt: new Date().toISOString(),
+        })
+      );
+    } catch {
+      // Ignore storage quota or restricted iframe errors
+    }
     setVisible(false);
   };
 

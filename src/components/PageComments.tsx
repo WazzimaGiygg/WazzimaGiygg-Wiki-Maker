@@ -3,6 +3,7 @@ import { AtSign, Ban, MessageSquare, Send, Trash2 } from 'lucide-react';
 import type { PageComment, WikiPage } from '../types/wiki';
 import { VALIDATION_LIMITS } from '../types/wiki';
 import { formatAbsoluteTime, formatRelativeTime } from '../lib/markdownUtils';
+import { checkArticleProfanity } from '../lib/profanityFilter';
 import {
   buildUserMentionDirectory,
   detectBlockedUserPage,
@@ -126,11 +127,21 @@ export const PageComments: React.FC<PageCommentsProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!body.trim()) return;
+    const trimmed = body.trim();
+    if (!trimmed) return;
+    const profanity = checkArticleProfanity({ content: trimmed });
+    if (profanity.hasProfanity) {
+      setError(
+        `Seu comentário contém termos não permitidos pela política editorial (${profanity.uniqueMaskedTerms
+          .slice(0, 3)
+          .join(', ')}). Revise o texto antes de publicar.`
+      );
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
-      await onAddComment(body.trim());
+      await onAddComment(trimmed);
       setBody('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to post comment.');

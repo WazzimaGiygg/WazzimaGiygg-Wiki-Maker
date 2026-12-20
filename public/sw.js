@@ -17,11 +17,13 @@ const BYPASS_HOSTS = new Set([
   'firestore.googleapis.com',
   'firebase.googleapis.com',
   'firebaseinstallations.googleapis.com',
+  'firebasestorage.googleapis.com',
   'identitytoolkit.googleapis.com',
   'securetoken.googleapis.com',
   'apis.google.com',
   'accounts.google.com',
   'www.googleapis.com',
+  'lh3.googleusercontent.com',
 ]);
 
 const STATIC_EXTENSIONS = /\.(?:js|mjs|css|png|jpg|jpeg|gif|svg|ico|webp|woff|woff2|ttf|webmanifest)$/i;
@@ -105,14 +107,12 @@ async function networkFirstNavigation(request) {
   const cache = await caches.open(STATIC_CACHE);
   try {
     const response = await fetch(request);
-    if (response && response.status === 200) {
+    if (response && response.ok && !response.redirected) {
       await cache.put('/index.html', response.clone());
-      await cache.put(request, response.clone());
     }
     return response;
   } catch {
     return (
-      (await cache.match(request)) ||
       (await cache.match('/index.html')) ||
       (await cache.match('/')) ||
       new Response('Offline', { status: 503, statusText: 'Service Unavailable' })
@@ -136,10 +136,11 @@ self.addEventListener('fetch', (event) => {
   // Never intercept Firebase / Firestore / Auth requests
   if (BYPASS_HOSTS.has(url.hostname)) return;
 
-  // Never cache Vite dev internals or the service worker script itself
+  // Never cache API endpoints, Vite dev internals, or the service worker script itself
   if (
     url.origin === self.location.origin &&
     (url.pathname === '/sw.js' ||
+      url.pathname.startsWith('/api/') ||
       url.pathname.startsWith('/@vite') ||
       url.pathname.startsWith('/@react-refresh') ||
       url.pathname.startsWith('/node_modules/'))

@@ -124,7 +124,11 @@ service cloud.firestore {
         && url.size() <= 200000
         && (
           url == '' ||
-          (url.size() <= 1000 && url.matches('^https?://.*$')) ||
+          (
+            url.size() <= 1000
+            && url.matches('^https?://.*$')
+            && !url.matches('.*[\\s<>"\'].*')
+          ) ||
           url.matches('^data:image/(png|jpeg|jpg|webp|gif|avif);base64,[A-Za-z0-9+/=]+$')
         );
     }
@@ -151,7 +155,9 @@ service cloud.firestore {
         && url.size() >= 8
         && url.size() <= 1000
         && url.matches('^https?://.*$')
-        && !url.matches('(?i).*\\b(wikipedia|wikimedia|wikimediafoundation|wikidata|wiktionary|wikiquote|wikibooks|wikisource|wikiversity|wikivoyage|wikinews|mediawiki|wmflabs|wmcloud|toolforge|wikiwand)\\.(org|com)\\b.*');
+        && !url.matches('.*[\\s<>"\'].*')
+        && !url.matches('^https?://[^/?#@]*@.*$')
+        && !url.matches('(?i)^https?://([^/?#]*\\.)?(wikipedia|wikimedia|wikimediafoundation|wikidata|wiktionary|wikiquote|wikibooks|wikisource|wikiversity|wikivoyage|wikinews|mediawiki|wmflabs|wmcloud|toolforge|wikiwand)\\.[a-z]{2,}(\\.[a-z]{2,})?([:/?#].*)?$');
     }
 
     function hasAnyCertificationField(data) {
@@ -284,7 +290,7 @@ service cloud.firestore {
         && data.uid is string && data.uid == userId && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
         && data.photoURL is string && data.photoURL.size() <= 500
-        && (data.photoURL == '' || data.photoURL.matches('^https?://.*$'))
+        && (data.photoURL == '' || (data.photoURL.matches('^https?://.*$') && !data.photoURL.matches('.*[\\s<>"\'].*')))
         && data.personalPageSlug is string && isValidId(data.personalPageSlug)
         && data.discussionPageSlug is string && isValidId(data.discussionPageSlug)
         && data.createdAt is timestamp
@@ -382,7 +388,8 @@ service cloud.firestore {
           'autoExitOnNavigate', 'externalLinkPrefix', 'encodeTargetUrl',
           'blazePlanConfirmed', 'maxUploadSizeMb', 'storageFolder',
           'showRecentPages', 'showRandomArticlesLink', 'showCategoriesLink',
-          'showTagManagementLink', 'showSpecialPagesHubLink', 'showEcosystemLink'
+          'showTagManagementLink', 'showSpecialPagesHubLink', 'showEcosystemLink',
+          'vandalismDeletionThreshold', 'vandalismAutoInsertPreset', 'vandalismAutoNotifyAdmins'
         ])
         && (!('siteTitle' in settings) || (settings.siteTitle is string && settings.siteTitle.size() >= 1 && settings.siteTitle.size() <= 80))
         && (!('themeId' in settings) || (settings.themeId is string && settings.themeId.size() >= 1 && settings.themeId.size() <= 40 && settings.themeId.matches('^[a-z0-9\\-]+$')))
@@ -406,8 +413,13 @@ service cloud.firestore {
           && settings.externalLinkPrefix.size() <= 300
           && (
             settings.externalLinkPrefix == '' ||
-            settings.externalLinkPrefix.matches('^https?://.*') ||
-            (settings.externalLinkPrefix.matches('^/.*') && !settings.externalLinkPrefix.matches('^//.*'))
+            (
+              !settings.externalLinkPrefix.matches('.*[\\s<>"\'].*')
+              && (
+                settings.externalLinkPrefix.matches('^https?://.*') ||
+                (settings.externalLinkPrefix.matches('^/.*') && !settings.externalLinkPrefix.matches('^//.*'))
+              )
+            )
           )
         ))
         && (!('encodeTargetUrl' in settings) || settings.encodeTargetUrl is bool)
@@ -425,7 +437,10 @@ service cloud.firestore {
         && (!('showCategoriesLink' in settings) || settings.showCategoriesLink is bool)
         && (!('showTagManagementLink' in settings) || settings.showTagManagementLink is bool)
         && (!('showSpecialPagesHubLink' in settings) || settings.showSpecialPagesHubLink is bool)
-        && (!('showEcosystemLink' in settings) || settings.showEcosystemLink is bool);
+        && (!('showEcosystemLink' in settings) || settings.showEcosystemLink is bool)
+        && (!('vandalismDeletionThreshold' in settings) || (settings.vandalismDeletionThreshold is int && settings.vandalismDeletionThreshold >= 30 && settings.vandalismDeletionThreshold <= 95))
+        && (!('vandalismAutoInsertPreset' in settings) || settings.vandalismAutoInsertPreset is bool)
+        && (!('vandalismAutoNotifyAdmins' in settings) || settings.vandalismAutoNotifyAdmins is bool);
     }
 
     function isValidWikiExtension(data, extensionId) {
@@ -578,8 +593,8 @@ service cloud.firestore {
         && data.scope == 'site'
         && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
         && data.altText is string && data.altText.size() <= 200
-        && data.downloadUrl is string && data.downloadUrl.size() >= 1 && data.downloadUrl.size() <= 1000 && data.downloadUrl.matches('^https://.*$')
-        && data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 300
+        && data.downloadUrl is string && data.downloadUrl.size() >= 1 && data.downloadUrl.size() <= 1000 && data.downloadUrl.matches('^https://.*$') && !data.downloadUrl.matches('.*[\\s<>"\'].*')
+        && data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 300 && data.storagePath.matches('^[a-zA-Z0-9][a-zA-Z0-9/_\\-.]{0,298}$') && !data.storagePath.matches('.*\\.\\..*') && !data.storagePath.matches('.*//.*')
         && data.contentType in ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']
         && data.sizeBytes is int && data.sizeBytes >= 1 && data.sizeBytes <= 26214400
         && data.width is int && data.width >= 0 && data.width <= 16384
@@ -625,7 +640,7 @@ service cloud.firestore {
         && data.requestNote is string && data.requestNote.size() <= 500
         && data.evidenceRef is string && data.evidenceRef.size() <= 240 && (
           data.evidenceRef == '' ||
-          data.evidenceRef.matches('^https?://.*$') ||
+          (data.evidenceRef.matches('^https?://.*$') && !data.evidenceRef.matches('.*[\\s<>"\'].*')) ||
           data.evidenceRef.matches('^:?[a-zA-Z0-9_\\-]+$')
         )
         && data.reviewNote is string && data.reviewNote.size() <= 500
@@ -682,14 +697,14 @@ service cloud.firestore {
         ])
         && data.id is string && data.id == notificationId && isValidId(data.id)
         && data.scope == 'admins'
-        && data.kind in ['verification-request', 'lgpd-request', 'sockpuppet-alert', 'admin-discussion']
+        && data.kind in ['verification-request', 'lgpd-request', 'sockpuppet-alert', 'admin-discussion', 'vandalism-alert']
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
         && data.actorUid is string && isValidId(data.actorUid)
         && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
         && data.targetUid is string && (data.targetUid == '' || isValidId(data.targetUid))
         && data.targetName is string && data.targetName.size() <= 80
-        && data.relatedId is string && data.relatedId.size() <= 128
+        && data.relatedId is string && data.relatedId.size() <= 128 && !data.relatedId.matches('.*[\\s<>].*')
         && data.severity in ['info', 'warning', 'critical']
         && data.status in ['open', 'acknowledged', 'resolved']
         && data.acknowledgedBy is string && (data.acknowledgedBy == '' || isValidId(data.acknowledgedBy))
@@ -887,7 +902,7 @@ service cloud.firestore {
                     && existing().content.size() < 190000
                     && incoming().content.size() > existing().content.size()
                     && incoming().content[0:existing().content.size()] == existing().content
-                    && incoming().content[existing().content.size():incoming().content.size()].matches('(?s).*\\{\\{\\s*(Aviso|Notice|Alerta|Nota|Eliminacao rapida|Eliminação rápida|Speedy delete|Vandalismo|Teste|Aviso spam|Remocao de conteudo|Remoção de conteúdo|Carece de fontes|Sem consenso)\\b.*\\}\\}.*')
+                    && incoming().content[existing().content.size():incoming().content.size()].matches('(?s).*\\{\\{\\s*(Aviso|Notice|Alerta|Nota|Eliminacao rapida|Eliminação rápida|Speedy delete|Vandalismo|Possivel vandalismo|Possível vandalismo|Teste|Aviso spam|Remocao de conteudo|Remoção de conteúdo|Carece de fontes|Sem consenso)\\b.*\\}\\}.*')
                   )
                 )
               ) ||
@@ -1904,7 +1919,7 @@ service cloud.firestore {
             && incoming().requestedAt == request.time
             && incoming().updatedAt == request.time
           ) ||
-          isBureaucrat()
+          (isBureaucrat() && (!isTargetBootstrappedBureaucrat(userId) || isBootstrappedBureaucrat()))
         );
 
       allow update: if isVerified()
@@ -1952,6 +1967,7 @@ service cloud.firestore {
           ) ||
           (
             isBureaucrat()
+            && (!isTargetBootstrappedBureaucrat(userId) || isBootstrappedBureaucrat())
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'status', 'tier', 'badgeLabel', 'verificationMethod',
               'requestNote', 'evidenceRef', 'reviewNote', 'clearanceState',
@@ -1961,7 +1977,9 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isValidId(userId) && (isBureaucrat() || canModerateTarget(userId));
+      allow delete: if isValidId(userId)
+        && (!isTargetBootstrappedBureaucrat(userId) || isBootstrappedBureaucrat())
+        && (isBureaucrat() || canModerateTarget(userId));
     }
 
     // Collection: /admin_notifications/{notificationId} (Governance alerts for verified Admins & Bureaucrats)
@@ -1982,7 +2000,17 @@ service cloud.firestore {
             && incoming().acknowledgedBy == ''
             && incoming().acknowledgedByName == ''
             && (
-              incoming().kind in ['verification-request', 'lgpd-request'] ||
+              (
+                incoming().kind in ['verification-request', 'lgpd-request']
+                && (incoming().targetUid == '' || incoming().targetUid == request.auth.uid)
+                && incoming().severity in ['info', 'warning']
+              ) ||
+              (
+                incoming().kind == 'vandalism-alert'
+                && incoming().targetUid == ''
+                && incoming().relatedId != ''
+                && incoming().severity in ['warning', 'critical']
+              ) ||
               (
                 isAdmin()
                 && incoming().kind in ['sockpuppet-alert', 'admin-discussion']
@@ -2022,6 +2050,8 @@ service cloud.firestore {
             && incoming().relatedId == existing().relatedId
             && incoming().severity == existing().severity
             && incoming().createdAt == existing().createdAt
+            && existing().status != 'resolved'
+            && incoming().status in ['acknowledged', 'resolved']
             && incoming().updatedAt == request.time
             && incoming().acknowledgedBy == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([

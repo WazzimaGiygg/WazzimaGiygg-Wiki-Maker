@@ -157,6 +157,7 @@ function setBaselineSecurityHeaders(req: Request, res: Response): void {
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
   res.setHeader('X-Robots-Tag', 'noarchive, noai, noimageai');
 
   const forwardedProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
@@ -335,7 +336,28 @@ async function startServer(): Promise<void> {
   app.use(waybackProtectionMiddleware);
   app.use(antiChatbotMiddleware);
 
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/api', express.json({ limit: '32kb' }));
+  app.use((err: Error & { status?: number; type?: string }, _req: Request, res: Response, next: NextFunction) => {
+    if (err && (err.type === 'entity.parse.failed' || err.status === 400)) {
+      res.status(400).json({
+        error: 'Malformed JSON request body.',
+        code: 'INVALID_JSON',
+      });
+      return;
+    }
+    if (err && (err.type === 'entity.too.large' || err.status === 413)) {
+      res.status(413).json({
+        error: 'Request payload exceeds the 32 KB limit.',
+        code: 'PAYLOAD_TOO_LARGE',
+      });
+      return;
+    }
+    next(err);
+  });
 
   app.get('/api/popular-english-articles', popularArticlesRateLimiter, async (req, res) => {
     try {

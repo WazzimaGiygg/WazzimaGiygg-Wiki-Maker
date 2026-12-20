@@ -20,10 +20,7 @@ export const ChatbotBlockedScreen: React.FC<ChatbotBlockedScreenProps> = ({ dete
             <ShieldBan className="w-4 h-4 text-[#9A3412] dark:text-amber-400 shrink-0" />
             <span>HTTP 403 · Anti-Chatbot Shield Active</span>
           </div>
-          <h1
-            className="font-serif text-3xl sm:text-4xl font-semibold text-stone-900 dark:text-slate-50 leading-tight"
-            style={{ textWrap: 'balance' }}
-          >
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-stone-900 dark:text-slate-50 leading-tight text-balance">
             Chatbot and automated access is blocked
           </h1>
         </div>

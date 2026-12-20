@@ -100,7 +100,8 @@ export async function exportPublicWikiArchiveZip(
   const exportedAt = new Date().toISOString();
 
   const manifestEntries = publicPages.map((page) => {
-    const entryFileName = `${page.slug}.md`;
+    const safeSlug = toWikiSlug(page.slug) || 'page';
+    const entryFileName = `${safeSlug}.md`;
     zip.file(entryFileName, buildMarkdownDocument(page));
 
     return {

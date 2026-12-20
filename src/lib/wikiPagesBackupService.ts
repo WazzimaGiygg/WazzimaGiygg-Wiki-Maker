@@ -127,7 +127,10 @@ function isValidHeaderImageUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   if (value.length > VALIDATION_LIMITS.HEADER_IMAGE_URL_MAX_LENGTH) return false;
   if (value === '') return true;
-  if (value.length <= VALIDATION_LIMITS.HEADER_IMAGE_EXTERNAL_URL_MAX_LENGTH && /^https?:\/\//.test(value)) {
+  if (
+    value.length <= VALIDATION_LIMITS.HEADER_IMAGE_EXTERNAL_URL_MAX_LENGTH &&
+    /^https?:\/\/[^\s"'<>]+$/.test(value)
+  ) {
     return true;
   }
   return /^data:image\/(png|jpeg|jpg|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/.test(value);
@@ -329,7 +332,7 @@ function normalizePageRecord(
       rawSourceUrl &&
       rawSourceUrl.length >= 8 &&
       rawSourceUrl.length <= VALIDATION_LIMITS.CERTIFICATION_SOURCE_URL_MAX_LENGTH &&
-      /^https?:\/\/.+$/i.test(rawSourceUrl) &&
+      /^https?:\/\/[^\s"'<>]+$/i.test(rawSourceUrl) &&
       !isBlockedWikipediaUrl(rawSourceUrl)
         ? rawSourceUrl
         : '';
@@ -529,13 +532,31 @@ export async function parseWikiPagesBackupFiles(
 
     if (lower.endsWith('.zip')) {
       try {
+        const MAX_ZIP_ENTRIES = 2000;
+        const MAX_ZIP_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
         const zip = await JSZip.loadAsync(file);
-        const entryNames = Object.keys(zip.files)
-          .filter(
-            (name) =>
-              !zip.files[name].dir &&
-              (name.toLowerCase().endsWith('.json') || name.toLowerCase().endsWith('.txt'))
-          )
+        const allNames = Object.keys(zip.files);
+        if (allNames.length > MAX_ZIP_ENTRIES) {
+          errors.push({
+            sourceFile: file.name,
+            reason: `ZIP archive exceeds maximum entry count (${MAX_ZIP_ENTRIES}).`,
+          });
+          continue;
+        }
+        const entryNames = allNames
+          .filter((name) => {
+            if (zip.files[name].dir) return false;
+            if (
+              name.includes('\0') ||
+              name.includes('\\') ||
+              name.startsWith('/') ||
+              name.split('/').includes('..')
+            ) {
+              warnings.push(`Skipped unsafe ZIP path "${name}" in "${file.name}".`);
+              return false;
+            }
+            return name.toLowerCase().endsWith('.json') || name.toLowerCase().endsWith('.txt');
+          })
           .sort((a, b) => a.localeCompare(b, 'en-US'));
 
         if (entryNames.length === 0) {
@@ -543,8 +564,17 @@ export async function parseWikiPagesBackupFiles(
           continue;
         }
 
+        let totalUncompressed = 0;
         for (const entryName of entryNames) {
           const text = await zip.files[entryName].async('string');
+          totalUncompressed += text.length;
+          if (totalUncompressed > MAX_ZIP_UNCOMPRESSED_BYTES) {
+            errors.push({
+              sourceFile: file.name,
+              reason: 'ZIP archive exceeded maximum extracted size (64 MB).',
+            });
+            break;
+          }
           jsonEntries.push({ name: `${file.name}:${entryName}`, text });
         }
       } catch (err) {
@@ -933,6 +963,18 @@ export async function bulkRestoreWikiPages(input: {
           });
         } else {
           const existingData = existingSnap.data();
+          if (existingData.isCertified === true) {
+            skipped += 1;
+            results.push({
+              slug: page.slug,
+              title: page.title,
+              action: 'skipped',
+              version:
+                typeof existingData.version === 'number' ? existingData.version : undefined,
+              message: 'Certified page can only be overwritten by a Bureaucrat.',
+            });
+            continue;
+          }
           const currentVersion =
             typeof existingData.version === 'number' && existingData.version >= 1
               ? existingData.version

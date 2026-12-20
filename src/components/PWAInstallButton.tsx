@@ -53,10 +53,15 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       <button
         type="button"
         onClick={async () => {
-          await deferredPrompt.prompt();
-          const { outcome } = await deferredPrompt.userChoice;
-          if (outcome === 'accepted') {
-            setIsInstalled(true);
+          try {
+            await deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+              setIsInstalled(true);
+            }
+          } catch {
+            // Prompt unavailable or already consumed
+          } finally {
             setDeferredPrompt(null);
           }
         }}

@@ -323,7 +323,7 @@ export const AdminDiscussionPanel: React.FC<AdminDiscussionPanelProps> = ({
                   onClick={() => setSelectedThreadId(thread.id)}
                   className={`w-full text-left p-3.5 transition-colors cursor-pointer space-y-1.5 ${
                     selected
-                      ? 'bg-blue-50/70 dark:bg-blue-950/30 border-l-2 border-l-blue-700'
+                      ? 'bg-blue-50/75 dark:bg-blue-950/35 ring-1 ring-inset ring-blue-600/35 dark:ring-blue-400/35'
                       : 'hover:bg-slate-50 dark:hover:bg-slate-900/50'
                   }`}
                 >

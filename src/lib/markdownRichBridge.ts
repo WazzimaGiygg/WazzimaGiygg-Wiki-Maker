@@ -22,7 +22,13 @@ import type {
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import { normalizeCategoryName, normalizeCategorySlug, toWikiSlug } from './markdownUtils';
+import {
+  normalizeCategoryName,
+  normalizeCategorySlug,
+  sanitizeSafeImageSrc,
+  sanitizeSafeLinkHref,
+  toWikiSlug,
+} from './markdownUtils';
 
 const WIKI_BLOCK_REGEX =
   /(^:::(?:infobox|predefinicao)(?:[ \t]+[a-zA-Z0-9_-]+)?[ \t]*\r?\n[\s\S]*?^:::[ \t]*$)/gm;
@@ -49,12 +55,7 @@ function escapeHtml(text: string): string {
 }
 
 function sanitizeSafeUrl(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return '#';
-  if (/^(javascript|vbscript|data:text\/html):/i.test(trimmed)) {
-    return '#';
-  }
-  return trimmed;
+  return sanitizeSafeLinkHref(raw);
 }
 
 function summarizeWikiToken(raw: string, kind: ProtectedWikiToken['kind']): string {
@@ -315,7 +316,9 @@ function renderInlineNodes(
         }
         case 'image': {
           const img = node as Image;
-          const src = escapeHtml(sanitizeSafeUrl(img.url));
+          const safeSrc = sanitizeSafeImageSrc(img.url);
+          if (!safeSrc) return '';
+          const src = escapeHtml(safeSrc);
           const alt = escapeHtml(img.alt ?? '');
           return `<img src="${src}" alt="${alt}" />`;
         }
@@ -594,12 +597,13 @@ function serializeInlineNode(node: Node): string {
           ? `[[${extractedSlug}|${inner}]]`
           : `[[${extractedSlug}]]`;
       }
-      return `[${inner || href}](${href || 'https://example.com'})`;
+      const safeHref = sanitizeSafeLinkHref(href);
+      return `[${inner || safeHref}](${safeHref})`;
     }
     case 'img': {
-      const src = el.getAttribute('src') || '';
+      const safeSrc = sanitizeSafeImageSrc(el.getAttribute('src'));
       const alt = el.getAttribute('alt') || '';
-      return src ? `![${alt}](${src})` : '';
+      return safeSrc ? `![${alt}](${safeSrc})` : '';
     }
     case 'input':
       return '';

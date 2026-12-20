@@ -485,11 +485,24 @@ export class GitHubUpdatesError extends Error {
 async function fetchGitHubJson<T>(
   url: string
 ): Promise<{ data: T; rateLimitRemaining: number | null }> {
-  const response = await fetch(url, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-    },
-  });
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), 12_000);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+      },
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new GitHubUpdatesError('GitHub API request timed out after 12 seconds.', 504);
+    }
+    throw err;
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+  }
 
   const remainingHeader = response.headers.get('X-RateLimit-Remaining');
   const rateLimitRemaining =

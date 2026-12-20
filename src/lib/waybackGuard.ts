@@ -144,8 +144,13 @@ function matchWaybackQuerySource(rawUrl: string | null | undefined): string | nu
     for (const param of sourceParams) {
       const value = (parsed.searchParams.get(param) || '').trim().toLowerCase();
       if (!value) continue;
+      const parsedHost = extractHostname(value);
       for (const domain of WAYBACK_ARCHIVE_DOMAINS) {
-        if (value === domain || value.includes(domain)) {
+        if (parsedHost && isHostMatch(parsedHost, domain)) {
+          return `${param}=${domain}`;
+        }
+        const escaped = domain.replace(/\./g, '\\.');
+        if (new RegExp(`(^|[^a-z0-9-])${escaped}([^a-z0-9-]|$)`).test(value)) {
           return `${param}=${domain}`;
         }
       }

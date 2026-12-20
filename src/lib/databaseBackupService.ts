@@ -419,6 +419,7 @@ export function serializeFirestoreValue(value: unknown): unknown {
   if (typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
       if (v !== undefined) {
         out[k] = serializeFirestoreValue(v);
       }
@@ -463,6 +464,7 @@ export function reviveFirestoreValue(value: unknown, fieldName?: string): unknow
 
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(obj)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
       if (v !== undefined) {
         out[k] = reviveFirestoreValue(v, k);
       }
@@ -1267,18 +1269,43 @@ export async function parseBackupUploadFiles(files: File[]): Promise<ParsedBacku
 
     if (lower.endsWith('.zip')) {
       try {
+        const MAX_ZIP_ENTRIES = 2000;
+        const MAX_ZIP_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
         const zip = await JSZip.loadAsync(file);
-        const entryNames = Object.keys(zip.files).filter(
-          (name) =>
-            !zip.files[name].dir &&
-            (name.toLowerCase().endsWith('.json') || name.toLowerCase().endsWith('.txt'))
-        );
+        const allNames = Object.keys(zip.files);
+        if (allNames.length > MAX_ZIP_ENTRIES) {
+          globalWarnings.push(
+            `ZIP archive "${file.name}" rejected: exceeds maximum entry count (${MAX_ZIP_ENTRIES}).`
+          );
+          continue;
+        }
+        const entryNames = allNames.filter((name) => {
+          if (zip.files[name].dir) return false;
+          if (
+            name.includes('\0') ||
+            name.includes('\\') ||
+            name.startsWith('/') ||
+            name.split('/').includes('..')
+          ) {
+            globalWarnings.push(`Skipped unsafe ZIP path "${name}" in "${file.name}".`);
+            return false;
+          }
+          return name.toLowerCase().endsWith('.json') || name.toLowerCase().endsWith('.txt');
+        });
         if (entryNames.length === 0) {
           globalWarnings.push(`ZIP archive "${file.name}" does not contain any .json or .txt files.`);
           continue;
         }
+        let totalUncompressed = 0;
         for (const entryName of entryNames) {
           const text = await zip.files[entryName].async('string');
+          totalUncompressed += text.length;
+          if (totalUncompressed > MAX_ZIP_UNCOMPRESSED_BYTES) {
+            globalWarnings.push(
+              `ZIP archive "${file.name}" stopped: exceeded maximum extracted size (64 MB).`
+            );
+            break;
+          }
           jsonEntries.push({ name: `${file.name}:${entryName}`, text });
         }
       } catch (err) {

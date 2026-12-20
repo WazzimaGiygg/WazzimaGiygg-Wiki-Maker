@@ -210,8 +210,19 @@ function matchChatbotQuerySource(rawUrl: string | null | undefined): string | nu
     for (const param of sourceParams) {
       const value = (parsed.searchParams.get(param) || '').trim().toLowerCase();
       if (!value) continue;
+      let parsedHost: string | null = null;
+      try {
+        const candidateUrl = /^[a-z]+:\/\//i.test(value) ? value : `https://${value}`;
+        parsedHost = new URL(candidateUrl).hostname.toLowerCase();
+      } catch {
+        parsedHost = null;
+      }
       for (const domain of CHATBOT_REFERRER_DOMAINS) {
-        if (value === domain || value.includes(domain)) {
+        if (parsedHost && isHostMatch(parsedHost, domain)) {
+          return `${param}=${domain}`;
+        }
+        const escaped = domain.replace(/\./g, '\\.');
+        if (new RegExp(`(^|[^a-z0-9-])${escaped}([^a-z0-9-]|$)`).test(value)) {
           return `${param}=${domain}`;
         }
       }

@@ -331,6 +331,28 @@ export const EXTENSION_SETTING_DESCRIPTORS: Record<
       type: 'boolean',
     },
   ],
+  'vandalism-alert': [
+    {
+      key: 'vandalismDeletionThreshold',
+      label: 'Limite de remoção massiva (%)',
+      hint: 'Percentual mínimo de exclusão de texto em artigos existentes (30% a 95%) para disparar alerta de possível vandalismo.',
+      type: 'number',
+      min: VALIDATION_LIMITS.EXTENSION_VANDALISM_THRESHOLD_MIN,
+      max: VALIDATION_LIMITS.EXTENSION_VANDALISM_THRESHOLD_MAX,
+    },
+    {
+      key: 'vandalismAutoInsertPreset',
+      label: 'Inserir predefinição {{Possível vandalismo}} ao ignorar',
+      hint: 'Quando o editor ignora o alerta e salva mesmo assim, adiciona automaticamente a predefinição editorial de possível vandalismo no topo do artigo.',
+      type: 'boolean',
+    },
+    {
+      key: 'vandalismAutoNotifyAdmins',
+      label: 'Notificar Central dos Administradores ao ignorar',
+      hint: 'Envia automaticamente um alerta prioritário para a Central dos Administradores sempre que o usuário ignora o aviso e publica a edição.',
+      type: 'boolean',
+    },
+  ],
 };
 
 export const DEFAULT_WIKI_EXTENSIONS: ResolvedWikiExtension[] = [
@@ -953,6 +975,26 @@ export const DEFAULT_WIKI_EXTENSIONS: ResolvedWikiExtension[] = [
     updatedAt: null,
     persisted: false,
   },
+  {
+    id: 'vandalism-alert',
+    scope: 'site',
+    name: 'Alerta de Possível Vandalismo',
+    description:
+      'Detecta sinais de possível vandalismo durante a edição (esvaziamento, remoção massiva, spam, repetição ou graffiti). O editor pode ignorar o aviso, mas a predefinição {{Possível vandalismo}} é adicionada e a Central dos Administradores é notificada.',
+    category: 'authoring',
+    enabled: true,
+    sortOrder: 36,
+    settings: {
+      vandalismDeletionThreshold: 60,
+      vandalismAutoInsertPreset: true,
+      vandalismAutoNotifyAdmins: true,
+    },
+    updatedBy: 'system-default',
+    updatedByName: 'Built-in Default',
+    createdAt: null,
+    updatedAt: null,
+    persisted: false,
+  },
 ];
 
 export type SiteExtensionsMap = Record<WikiExtensionId, ResolvedWikiExtension>;
@@ -1172,6 +1214,28 @@ export function sanitizeExtensionSettings(
             ? src.showEcosystemLink
             : base.showEcosystemLink ?? true,
       };
+    case 'vandalism-alert': {
+      const rawThreshold =
+        typeof src.vandalismDeletionThreshold === 'number' &&
+        Number.isFinite(src.vandalismDeletionThreshold)
+          ? Math.round(src.vandalismDeletionThreshold)
+          : base.vandalismDeletionThreshold ?? 60;
+      const vandalismDeletionThreshold = Math.max(
+        VALIDATION_LIMITS.EXTENSION_VANDALISM_THRESHOLD_MIN,
+        Math.min(VALIDATION_LIMITS.EXTENSION_VANDALISM_THRESHOLD_MAX, rawThreshold)
+      );
+      return {
+        vandalismDeletionThreshold,
+        vandalismAutoInsertPreset:
+          typeof src.vandalismAutoInsertPreset === 'boolean'
+            ? src.vandalismAutoInsertPreset
+            : base.vandalismAutoInsertPreset ?? true,
+        vandalismAutoNotifyAdmins:
+          typeof src.vandalismAutoNotifyAdmins === 'boolean'
+            ? src.vandalismAutoNotifyAdmins
+            : base.vandalismAutoNotifyAdmins ?? true,
+      };
+    }
   }
 }
 
@@ -1407,6 +1471,34 @@ export function resolveSidebarNavigationVisibility(
     showTagManagementLink: ext.settings.showTagManagementLink !== false,
     showSpecialPagesHubLink: ext.settings.showSpecialPagesHubLink !== false,
     showEcosystemLink: ext.settings.showEcosystemLink !== false,
+  };
+}
+
+export interface VandalismAlertExtensionConfig {
+  enabled: boolean;
+  deletionThresholdPercent: number;
+  autoInsertPreset: boolean;
+  autoNotifyAdmins: boolean;
+}
+
+export function resolveVandalismAlertConfig(
+  state: SiteExtensionsState
+): VandalismAlertExtensionConfig {
+  const ext = state.byId['vandalism-alert'];
+  const rawThreshold =
+    typeof ext?.settings.vandalismDeletionThreshold === 'number' &&
+    Number.isFinite(ext.settings.vandalismDeletionThreshold)
+      ? Math.round(ext.settings.vandalismDeletionThreshold)
+      : 60;
+  const deletionThresholdPercent = Math.max(
+    VALIDATION_LIMITS.EXTENSION_VANDALISM_THRESHOLD_MIN,
+    Math.min(VALIDATION_LIMITS.EXTENSION_VANDALISM_THRESHOLD_MAX, rawThreshold)
+  );
+  return {
+    enabled: ext ? ext.enabled : true,
+    deletionThresholdPercent,
+    autoInsertPreset: ext?.settings.vandalismAutoInsertPreset !== false,
+    autoNotifyAdmins: ext?.settings.vandalismAutoNotifyAdmins !== false,
   };
 }
 

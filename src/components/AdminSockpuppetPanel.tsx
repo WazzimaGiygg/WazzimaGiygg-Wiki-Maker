@@ -946,7 +946,7 @@ export const AdminSockpuppetPanel: React.FC<AdminSockpuppetPanelProps> = ({
                             <strong className="text-slate-800 dark:text-slate-200">
                               Evidence ref:
                             </strong>{' '}
-                            {/^https?:\/\//i.test(v.evidenceRef) ? (
+                            {/^https?:\/\/[^\s"'<>]+$/i.test(v.evidenceRef) ? (
                               <a
                                 href={v.evidenceRef}
                                 target="_blank"

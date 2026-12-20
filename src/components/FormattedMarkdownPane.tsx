@@ -6,7 +6,7 @@ import {
   markdownToEditorHtml,
   wikiSnippetToEditorHtml,
 } from '../lib/markdownRichBridge';
-import { toWikiSlug } from '../lib/markdownUtils';
+import { sanitizeSafeImageSrc, sanitizeSafeLinkHref, toWikiSlug } from '../lib/markdownUtils';
 import { getActiveMentionAutocompleteQuery } from '../lib/userMentionUtils';
 import type { ExternalMentionTrigger, UserCitationInsertMode } from './UserMentionControls';
 
@@ -377,7 +377,12 @@ export const FormattedMarkdownPane = React.forwardRef<
             break;
           }
           case 'checklist': {
-            const itemLabel = selectedText || 'Pending task';
+            const itemLabel = (selectedText || 'Pending task')
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
             insertHtmlAtSelection(
               `<ul data-task-list="true"><li data-task-item="true"><input type="checkbox" /> ${itemLabel}</li></ul><p><br /></p>`
             );
@@ -404,7 +409,12 @@ export const FormattedMarkdownPane = React.forwardRef<
             return;
           }
           case 'wikilink': {
-            const label = selectedText || 'Link Text';
+            const label = (selectedText || 'Link Text')
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
             const slug = selectedText ? toWikiSlug(selectedText) || 'page-slug' : 'page-slug';
             insertHtmlAtSelection(
               `<a href="https://wiki.internal/${slug}" data-wiki-slug="${slug}" class="wiki-rich-wikilink">${label}</a>`
@@ -418,7 +428,12 @@ export const FormattedMarkdownPane = React.forwardRef<
             return;
           }
           case 'externallink': {
-            const label = selectedText || 'Link Text';
+            const label = (selectedText || 'Link Text')
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
             const href = 'https://example.com';
             insertHtmlAtSelection(`<a href="${href}">${label}</a>`);
             const anchors = el.querySelectorAll(`a[href="${href}"]`);
@@ -590,19 +605,125 @@ export const FormattedMarkdownPane = React.forwardRef<
       }
 
       if (htmlData) {
-        // Strip unsafe scripts/styles/event handlers from pasted HTML
+        // Strict allowlist sanitizer for pasted HTML (blocks scripts, embeds, SVGs, math, forms, styles, event handlers, and unsafe URL schemes)
         e.preventDefault();
+        const ALLOWED_TAGS = new Set([
+          'p',
+          'br',
+          'h1',
+          'h2',
+          'h3',
+          'h4',
+          'h5',
+          'h6',
+          'strong',
+          'b',
+          'em',
+          'i',
+          'del',
+          's',
+          'strike',
+          'u',
+          'code',
+          'pre',
+          'blockquote',
+          'ul',
+          'ol',
+          'li',
+          'table',
+          'thead',
+          'tbody',
+          'tr',
+          'th',
+          'td',
+          'hr',
+          'a',
+          'img',
+          'span',
+          'div',
+        ]);
+        const DROP_WITH_CONTENT_TAGS = new Set([
+          'script',
+          'style',
+          'iframe',
+          'object',
+          'embed',
+          'svg',
+          'math',
+          'noscript',
+          'template',
+          'form',
+          'input',
+          'button',
+          'textarea',
+          'select',
+          'option',
+          'link',
+          'meta',
+          'base',
+          'title',
+          'head',
+        ]);
+
         const parser = new DOMParser();
         const doc = parser.parseFromString(htmlData, 'text/html');
-        doc.querySelectorAll('script, style, iframe, object, embed, svg').forEach((el) => el.remove());
-        doc.querySelectorAll('*').forEach((node) => {
-          Array.from(node.attributes).forEach((attr) => {
-            if (attr.name.toLowerCase().startsWith('on')) {
-              node.removeAttribute(attr.name);
+        const cleanRoot = document.createDocumentFragment();
+
+        const sanitizeNode = (node: Node, targetParent: Node): void => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            targetParent.appendChild(document.createTextNode(node.textContent ?? ''));
+            return;
+          }
+          if (node.nodeType !== Node.ELEMENT_NODE) {
+            return;
+          }
+
+          const srcEl = node as HTMLElement;
+          const tag = srcEl.tagName.toLowerCase();
+
+          if (DROP_WITH_CONTENT_TAGS.has(tag)) {
+            return;
+          }
+
+          if (!ALLOWED_TAGS.has(tag)) {
+            Array.from(srcEl.childNodes).forEach((child) => sanitizeNode(child, targetParent));
+            return;
+          }
+
+          if (tag === 'img') {
+            const safeSrc = sanitizeSafeImageSrc(srcEl.getAttribute('src'));
+            if (!safeSrc) return;
+            const cleanImg = document.createElement('img');
+            cleanImg.setAttribute('src', safeSrc);
+            const alt = srcEl.getAttribute('alt');
+            if (alt) cleanImg.setAttribute('alt', alt.slice(0, 200));
+            targetParent.appendChild(cleanImg);
+            return;
+          }
+
+          const cleanEl = document.createElement(tag);
+
+          if (tag === 'a') {
+            const safeHref = sanitizeSafeLinkHref(srcEl.getAttribute('href'));
+            cleanEl.setAttribute('href', safeHref);
+            if (/^https?:\/\//i.test(safeHref)) {
+              cleanEl.setAttribute('rel', 'noopener noreferrer');
             }
-          });
-        });
-        document.execCommand('insertHTML', false, doc.body.innerHTML);
+          } else if (tag === 'ol') {
+            const rawStart = srcEl.getAttribute('start');
+            if (rawStart && /^\d+$/.test(rawStart)) {
+              cleanEl.setAttribute('start', String(Math.max(1, Number.parseInt(rawStart, 10))));
+            }
+          }
+
+          Array.from(srcEl.childNodes).forEach((child) => sanitizeNode(child, cleanEl));
+          targetParent.appendChild(cleanEl);
+        };
+
+        Array.from(doc.body.childNodes).forEach((child) => sanitizeNode(child, cleanRoot));
+        const wrapper = document.createElement('div');
+        wrapper.appendChild(cleanRoot);
+        document.execCommand('insertHTML', false, wrapper.innerHTML);
         syncFromDom();
       }
     };
@@ -635,9 +756,8 @@ export const FormattedMarkdownPane = React.forwardRef<
         anchor.textContent = cleanedLabel;
       } else {
         const trimmedUrl = target.trim();
-        const safeUrl = /^(https?:\/\/|mailto:|\/)/i.test(trimmedUrl)
-          ? trimmedUrl
-          : 'https://example.com';
+        const candidate = sanitizeSafeLinkHref(trimmedUrl);
+        const safeUrl = candidate && candidate !== '#' ? candidate : 'https://example.com';
         anchor.removeAttribute('data-wiki-slug');
         anchor.removeAttribute('data-wiki-user');
         anchor.removeAttribute('data-wiki-user-format');

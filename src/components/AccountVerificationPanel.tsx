@@ -134,7 +134,7 @@ export const AccountVerificationPanel: React.FC<AccountVerificationPanelProps> =
 
   const renderEvidenceLink = (rawRef: string) => {
     if (!rawRef) return null;
-    if (/^https?:\/\//i.test(rawRef)) {
+    if (/^https?:\/\/[^\s"'<>]+$/i.test(rawRef)) {
       return (
         <a
           href={rawRef}

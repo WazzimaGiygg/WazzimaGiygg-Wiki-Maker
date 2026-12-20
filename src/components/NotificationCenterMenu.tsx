@@ -40,7 +40,7 @@ interface NotificationCenterMenuProps {
   userNotifications: UserNotification[];
   adminNotifications: AdminNotification[];
   onOpenPage: (slug: string, options?: PageHashOptions) => void;
-  onOpenAdminTab: (tab: 'users' | 'sockpuppets' | 'lgpd' | 'discussions') => void;
+  onOpenAdminTab: (tab: 'users' | 'sockpuppets' | 'edits' | 'lgpd' | 'discussions') => void;
   onOpenVerification?: () => void;
   onFeedbackToast?: (toast: {
     tone: 'info' | 'success' | 'warning';
@@ -54,6 +54,7 @@ const ADMIN_KIND_LABEL: Record<AdminNotificationKind, string> = {
   'verification-request': 'Verification',
   'lgpd-request': 'LGPD',
   'admin-discussion': 'Staff Talk',
+  'vandalism-alert': 'Vandalismo',
 };
 
 function renderUserKindIcon(kind: UserNotificationKind, severity: UserNotification['severity']) {
@@ -144,7 +145,11 @@ export const NotificationCenterMenu: React.FC<NotificationCenterMenuProps> = ({
     );
     const urgentStaff =
       isAdmin &&
-      adminNotifications.some((a) => a.status === 'open' && a.kind === 'sockpuppet-alert');
+      adminNotifications.some(
+        (a) =>
+          a.status === 'open' &&
+          (a.kind === 'sockpuppet-alert' || a.kind === 'vandalism-alert')
+      );
     return urgentUser || urgentStaff;
   }, [userNotifications, adminNotifications, isAdmin]);
 
@@ -248,6 +253,8 @@ export const NotificationCenterMenu: React.FC<NotificationCenterMenuProps> = ({
     setOpen(false);
     if (item.kind === 'sockpuppet-alert' || item.kind === 'verification-request') {
       onOpenAdminTab('sockpuppets');
+    } else if (item.kind === 'vandalism-alert') {
+      onOpenAdminTab('edits');
     } else if (item.kind === 'lgpd-request') {
       onOpenAdminTab('lgpd');
     } else if (item.kind === 'admin-discussion') {
@@ -410,7 +417,7 @@ export const NotificationCenterMenu: React.FC<NotificationCenterMenuProps> = ({
                         <div className="flex items-start gap-2 min-w-0">
                           <ShieldAlert
                             className={`w-4 h-4 shrink-0 mt-0.5 ${
-                              item.kind === 'sockpuppet-alert'
+                              item.kind === 'sockpuppet-alert' || item.kind === 'vandalism-alert'
                                 ? 'text-red-600 dark:text-red-400'
                                 : 'text-blue-700 dark:text-blue-400'
                             }`}
@@ -444,6 +451,24 @@ export const NotificationCenterMenu: React.FC<NotificationCenterMenuProps> = ({
                         </span>
 
                         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          {item.kind === 'vandalism-alert' && item.relatedId && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (item.status === 'open') {
+                                  void updateAdminNotificationStatus(item.id, 'acknowledged', user).catch(
+                                    () => {}
+                                  );
+                                }
+                                setOpen(false);
+                                onOpenPage(item.relatedId, { tab: 'read' });
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-md border border-red-300 dark:border-red-800 bg-white dark:bg-[#0b0f17] text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>Open Page</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => void handleAdminNavigate(item)}

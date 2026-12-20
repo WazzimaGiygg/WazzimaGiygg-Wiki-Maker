@@ -102,20 +102,69 @@ export function getImageUploadBlockedReason(
   };
 }
 
+function hasMatchingImageMagicBytes(
+  bytes: Uint8Array,
+  contentType: WikiMediaContentType
+): boolean {
+  if (bytes.length < 12) return false;
+  if (contentType === 'image/png') {
+    return (
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47
+    );
+  }
+  if (contentType === 'image/jpeg') {
+    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (contentType === 'image/gif') {
+    return (
+      bytes[0] === 0x47 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x38
+    );
+  }
+  if (contentType === 'image/webp') {
+    return (
+      bytes[0] === 0x52 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x46 &&
+      bytes[8] === 0x57 &&
+      bytes[9] === 0x45 &&
+      bytes[10] === 0x42 &&
+      bytes[11] === 0x50
+    );
+  }
+  if (contentType === 'image/avif') {
+    const ftyp = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
+    const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+    return ftyp === 'ftyp' && (brand === 'avif' || brand === 'avis' || brand === 'mif1');
+  }
+  return false;
+}
+
 function readImageDimensions(file: File): Promise<{ width: number; height: number }> {
   return new Promise((resolve) => {
     const objectUrl = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => {
-      const width = Number.isFinite(img.naturalWidth) ? Math.max(0, Math.round(img.naturalWidth)) : 0;
-      const height = Number.isFinite(img.naturalHeight) ? Math.max(0, Math.round(img.naturalHeight)) : 0;
+    let settled = false;
+    const finish = (width: number, height: number) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
       URL.revokeObjectURL(objectUrl);
       resolve({ width, height });
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve({ width: 0, height: 0 });
+    const timer = window.setTimeout(() => finish(0, 0), 5000);
+    img.onload = () => {
+      const width = Number.isFinite(img.naturalWidth) ? Math.max(0, Math.round(img.naturalWidth)) : 0;
+      const height = Number.isFinite(img.naturalHeight) ? Math.max(0, Math.round(img.naturalHeight)) : 0;
+      finish(width, height);
     };
+    img.onerror = () => finish(0, 0);
     img.src = objectUrl;
   });
 }
@@ -190,13 +239,26 @@ export async function uploadWikiImage(params: {
     );
   }
 
+  const headerBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (!hasMatchingImageMagicBytes(headerBytes, contentType)) {
+    throw new Error(
+      'File contents do not match the declared image format. Please choose a valid PNG, JPEG, WebP, GIF, or AVIF image.'
+    );
+  }
+
   const dimensions = await readImageDimensions(file);
   const mediaId = `img_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const safeBaseName = sanitizeBaseFileName(file.name);
   const ext = EXTENSION_BY_MIME[contentType] || 'png';
   const safePageSlug = pageSlug ? toWikiSlug(pageSlug).slice(0, 128) : '';
   const folderSegment = safePageSlug || 'shared';
-  const storagePath = `${config.storageFolder}/${folderSegment}/${mediaId}-${safeBaseName}.${ext}`;
+  const safeStorageFolder =
+    config.storageFolder
+      .split('/')
+      .map((seg) => seg.replace(/[^a-zA-Z0-9_-]/g, ''))
+      .filter((seg) => seg.length > 0 && seg !== '.' && seg !== '..')
+      .join('/') || 'wiki-images';
+  const storagePath = `${safeStorageFolder}/${folderSegment}/${mediaId}-${safeBaseName}.${ext}`;
 
   const storageRef = ref(storage, storagePath);
 

@@ -31,7 +31,7 @@ export function isValidHeaderImageUrl(url: string): boolean {
   if (!trimmed) return true;
   if (trimmed.length > VALIDATION_LIMITS.HEADER_IMAGE_URL_MAX_LENGTH) return false;
 
-  if (/^https?:\/\//i.test(trimmed)) {
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(trimmed)) {
     return trimmed.length <= VALIDATION_LIMITS.HEADER_IMAGE_EXTERNAL_URL_MAX_LENGTH;
   }
 
@@ -47,7 +47,7 @@ export function sanitizeHeaderImageUrl(raw: unknown): string {
     return '';
   }
 
-  if (/^https?:\/\//i.test(trimmed)) {
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(trimmed)) {
     const normalized = trimmed.replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase());
     return normalized.length <= VALIDATION_LIMITS.HEADER_IMAGE_EXTERNAL_URL_MAX_LENGTH
       ? normalized
@@ -68,11 +68,24 @@ function loadImageElement(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const img = new Image();
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Timed out while decoding the selected image file.'));
+    }, 8000);
     img.onload = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
       URL.revokeObjectURL(objectUrl);
       resolve(img);
     };
     img.onerror = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
       URL.revokeObjectURL(objectUrl);
       reject(new Error('Could not decode the selected image file.'));
     };

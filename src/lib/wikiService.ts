@@ -1196,7 +1196,6 @@ export async function restorePageRevision(
 
 export async function deleteWikiPage(page: WikiPage): Promise<void> {
   const pagePath = `pages/${page.slug}`;
-  const batch = writeBatch(db);
   const filterField = page.visibility === 'public' ? 'pageVisibility' : 'pageAuthorId';
   const filterValue = page.visibility === 'public' ? 'public' : page.authorId;
 
@@ -1222,12 +1221,21 @@ export async function deleteWikiPage(page: WikiPage): Promise<void> {
       ),
     ]);
 
-    revsSnap.forEach((d) => batch.delete(d.ref));
-    commentsSnap.forEach((d) => batch.delete(d.ref));
-    ratingsSnap.forEach((d) => batch.delete(d.ref));
-    batch.delete(doc(db, 'pages', page.slug));
+    const refs = [
+      ...revsSnap.docs.map((d) => d.ref),
+      ...commentsSnap.docs.map((d) => d.ref),
+      ...ratingsSnap.docs.map((d) => d.ref),
+      doc(db, 'pages', page.slug),
+    ];
 
-    await batch.commit();
+    const CHUNK_SIZE = 400;
+    for (let i = 0; i < refs.length; i += CHUNK_SIZE) {
+      const batch = writeBatch(db);
+      for (const ref of refs.slice(i, i + CHUNK_SIZE)) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, pagePath);
   }
@@ -1258,6 +1266,14 @@ export async function addPageComment(page: WikiPage, body: string, user: User): 
   const cleanedBody = sanitizeString(body, VALIDATION_LIMITS.COMMENT_BODY_MAX_LENGTH);
   if (!cleanedBody) {
     throw new Error('Comment cannot be empty.');
+  }
+  const profanity = checkArticleProfanity({ content: cleanedBody });
+  if (profanity.hasProfanity) {
+    throw new Error(
+      `Comment blocked by editorial policy: disallowed language detected (${profanity.uniqueMaskedTerms
+        .slice(0, 3)
+        .join(', ')}).`
+    );
   }
 
   const commentRef = doc(collection(db, 'pages', page.slug, 'comments'));
@@ -1848,8 +1864,12 @@ const LEGACY_PORTUGUESE_TITLES: Record<string, string> = {
  * user-customized revisions.
  */
 export async function ensureDossierArticlePublished(user: User): Promise<void> {
-  if (typeof window !== 'undefined' && localStorage.getItem(BUILTIN_EN_SYNC_FLAG) === '1') {
-    return;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage.getItem(BUILTIN_EN_SYNC_FLAG) === '1') {
+      return;
+    }
+  } catch {
+    // Ignore storage access restrictions in incognito/sandboxed iframes
   }
 
   const builtinArticles = [
@@ -2036,7 +2056,11 @@ export async function ensureDossierArticlePublished(user: User): Promise<void> {
       await batch.commit();
     }
     if (typeof window !== 'undefined') {
-      localStorage.setItem(BUILTIN_EN_SYNC_FLAG, '1');
+      try {
+        window.localStorage.setItem(BUILTIN_EN_SYNC_FLAG, '1');
+      } catch {
+        // Ignore storage quota / access restrictions
+      }
     }
   } catch (error) {
     console.warn('Could not auto-publish or translate built-in reference articles:', error);

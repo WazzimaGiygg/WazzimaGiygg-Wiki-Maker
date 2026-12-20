@@ -95,6 +95,7 @@ import {
   resolveSidebarNavigationVisibility,
   resolveSiteTheme,
   resolveSiteTitle,
+  resolveVandalismAlertConfig,
   type SiteExtensionsState,
 } from './lib/extensionsService';
 import { ADMIN_EMAIL, auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
@@ -203,10 +204,16 @@ import {
 } from './lib/wikiService';
 import {
   buildDeterministicNotificationId,
+  createAdminNotification,
   createUserNotification,
   isExcludedBureaucratTarget,
   markUserNotificationRead,
 } from './lib/notificationService';
+import {
+  buildVandalismAdminNotificationText,
+  injectPossibleVandalismPreset,
+  type VandalismAnalysisResult,
+} from './lib/vandalismDetector';
 import {
   computeAccountTrustProfile,
   fetchAccountVerification,
@@ -229,6 +236,7 @@ import {
   type ThemePreference,
   type UserEdit,
   type UserNotification,
+  VALIDATION_LIMITS,
   type WatchlistItem,
   WIKI_CATEGORIES,
   type WikiPage,
@@ -755,6 +763,10 @@ function WikiWorkspace() {
   );
   const imageUploadConfig = React.useMemo(
     () => resolveImageUploadConfig(extensionsState),
+    [extensionsState]
+  );
+  const vandalismAlertConfig = React.useMemo(
+    () => resolveVandalismAlertConfig(extensionsState),
     [extensionsState]
   );
   const sidebarNavVisibility = React.useMemo(
@@ -2061,6 +2073,8 @@ function WikiWorkspace() {
                   ? 'lgpd'
                   : item.kind === 'admin-discussion'
                   ? 'discussions'
+                  : item.kind === 'vandalism-alert'
+                  ? 'edits'
                   : 'sockpuppets';
               pushToast({
                 tone: item.severity === 'info' ? 'info' : 'warning',
@@ -2069,7 +2083,10 @@ function WikiWorkspace() {
                 meta: item.targetName || item.actorName,
                 actionLabel: 'Inspect',
                 onAction: () => navigateToAdminTab(targetTab),
-                durationMs: item.kind === 'sockpuppet-alert' ? 11000 : 7500,
+                durationMs:
+                  item.kind === 'sockpuppet-alert' || item.kind === 'vandalism-alert'
+                    ? 11000
+                    : 7500,
               });
             }
           }
@@ -2503,6 +2520,106 @@ function WikiWorkspace() {
     [user, isBureaucrat, allPages, pushToast, navigateToAdminTab, navigateToPage]
   );
 
+  const applyVandalismOverrideIfNeeded = React.useCallback(
+    (
+      rawContent: string,
+      rawSummary: string,
+      override?: { ignored: boolean; analysis: VandalismAnalysisResult }
+    ): {
+      content: string;
+      summary: string;
+      presetInserted: boolean;
+      analysis: VandalismAnalysisResult | null;
+    } => {
+      if (!vandalismAlertConfig.enabled || !override?.ignored || !override.analysis.isSuspicious) {
+        return {
+          content: rawContent,
+          summary: rawSummary,
+          presetInserted: false,
+          analysis: null,
+        };
+      }
+      const editorName = user?.displayName || user?.email?.split('@')[0] || 'Colaborador';
+      let nextContent = rawContent;
+      let presetInserted = false;
+      if (vandalismAlertConfig.autoInsertPreset) {
+        const injected = injectPossibleVandalismPreset(rawContent, {
+          reasons: override.analysis.signals.map((s) => s.label),
+          editorName,
+        });
+        nextContent = injected.content;
+        presetInserted = injected.inserted;
+      }
+      const baseSummary = rawSummary.trim();
+      const marker = '[Possível vandalismo]';
+      const nextSummary = baseSummary.includes(marker)
+        ? baseSummary
+        : `${baseSummary ? `${baseSummary} ` : ''}${marker}`.slice(
+            0,
+            VALIDATION_LIMITS.SUMMARY_MAX_LENGTH
+          );
+      return {
+        content: nextContent,
+        summary: nextSummary,
+        presetInserted,
+        analysis: override.analysis,
+      };
+    },
+    [vandalismAlertConfig.enabled, vandalismAlertConfig.autoInsertPreset, user]
+  );
+
+  const dispatchVandalismEscalation = React.useCallback(
+    async (input: {
+      pageSlug: string;
+      pageTitle: string;
+      analysis: VandalismAnalysisResult;
+      presetInserted: boolean;
+    }) => {
+      if (!user) return;
+      const editorName = user.displayName || user.email?.split('@')[0] || 'Colaborador';
+      let adminsNotified = false;
+      if (vandalismAlertConfig.autoNotifyAdmins) {
+        const { title, message } = buildVandalismAdminNotificationText({
+          pageSlug: input.pageSlug,
+          pageTitle: input.pageTitle,
+          editorName,
+          analysis: input.analysis,
+          presetInserted: input.presetInserted,
+        });
+        const created = await createAdminNotification({
+          kind: 'vandalism-alert',
+          title,
+          message,
+          actorUid: user.uid,
+          actorName: editorName,
+          targetUid: '',
+          targetName: input.pageTitle.slice(0, VALIDATION_LIMITS.AUTHOR_NAME_MAX_LENGTH),
+          relatedId: input.pageSlug.slice(0, VALIDATION_LIMITS.NOTIFICATION_RELATED_ID_MAX_LENGTH),
+          severity: input.analysis.severity,
+          silentFail: true,
+        });
+        adminsNotified = Boolean(created);
+      }
+      const parts: string[] = [];
+      if (input.presetInserted) {
+        parts.push('a predefinição {{Possível vandalismo}} foi adicionada ao artigo');
+      }
+      if (adminsNotified) {
+        parts.push('a Central dos Administradores foi notificada');
+      }
+      if (parts.length > 0) {
+        pushToast({
+          tone: 'warning',
+          title: 'Edição publicada com alerta de possível vandalismo',
+          description: `Como o aviso foi ignorado, ${parts.join(' e ')}.`,
+          meta: `:${input.pageSlug}`,
+          durationMs: 9000,
+        });
+      }
+    },
+    [user, vandalismAlertConfig.autoNotifyAdmins, pushToast]
+  );
+
   const handleCreateSave = async (data: {
     slug: string;
     title: string;
@@ -2514,19 +2631,41 @@ function WikiWorkspace() {
     headerImageUrl?: string;
     summary: string;
     certification?: PageCertificationInput;
+    vandalismOverride?: {
+      ignored: boolean;
+      analysis: VandalismAnalysisResult;
+    };
   }) => {
     if (!user) return;
     setIsSaving(true);
     setSaveError(null);
     try {
-      const createdSlug = await createWikiPage(data, user);
+      const prepared = applyVandalismOverrideIfNeeded(
+        data.content,
+        data.summary,
+        data.vandalismOverride
+      );
+      const effectiveData = {
+        ...data,
+        content: prepared.content,
+        summary: prepared.summary,
+      };
+      const createdSlug = await createWikiPage(effectiveData, user);
       knownPublicSlugsRef.current?.add(createdSlug);
       hasUnsavedChangesRef.current = false;
       setHasUnsavedChanges(false);
       notifiedDirtySessionRef.current = false;
       navigateToPage(createdSlug);
+      if (prepared.analysis) {
+        void dispatchVandalismEscalation({
+          pageSlug: createdSlug,
+          pageTitle: data.title,
+          analysis: prepared.analysis,
+          presetInserted: prepared.presetInserted,
+        });
+      }
       void runAutoNewArticleBotVerification({
-        ...data,
+        ...effectiveData,
         slug: createdSlug,
       });
     } catch (err) {
@@ -2552,20 +2691,34 @@ function WikiWorkspace() {
       reason: string;
       preset?: NoticePresetId;
     };
+    vandalismOverride?: {
+      ignored: boolean;
+      analysis: VandalismAnalysisResult;
+    };
   }) => {
     if (!user || !activePage) return;
     setIsSaving(true);
     setSaveError(null);
     try {
+      const prepared = applyVandalismOverrideIfNeeded(
+        data.content,
+        data.summary,
+        data.vandalismOverride
+      );
+      const effectiveData = {
+        ...data,
+        content: prepared.content,
+        summary: prepared.summary,
+      };
       if (activePage.authorId === 'builtin-editorial') {
-        const createdSlug = await createWikiPage({ ...data, slug: activePage.slug }, user);
+        const createdSlug = await createWikiPage({ ...effectiveData, slug: activePage.slug }, user);
         knownPublicSlugsRef.current?.add(createdSlug);
         void runAutoNewArticleBotVerification({
-          ...data,
+          ...effectiveData,
           slug: createdSlug,
         });
       } else {
-        await updateWikiPage(activePage, data, user, canManageActiveMeta);
+        await updateWikiPage(activePage, effectiveData, user, canManageActiveMeta);
 
         const isArticleByOtherAuthor =
           !isPersonalProfilePage &&
@@ -2684,6 +2837,14 @@ function WikiWorkspace() {
           }
         }
       }
+      if (prepared.analysis) {
+        void dispatchVandalismEscalation({
+          pageSlug: activePage.slug,
+          pageTitle: data.title,
+          analysis: prepared.analysis,
+          presetInserted: prepared.presetInserted,
+        });
+      }
       hasUnsavedChangesRef.current = false;
       setHasUnsavedChanges(false);
       notifiedDirtySessionRef.current = false;
@@ -2699,21 +2860,30 @@ function WikiWorkspace() {
     title: string;
     content: string;
     summary: string;
+    vandalismOverride?: {
+      ignored: boolean;
+      analysis: VandalismAnalysisResult;
+    };
   }) => {
     if (!user || !activePage) return;
     setQuickEditSaving(true);
     setQuickEditError(null);
     try {
+      const prepared = applyVandalismOverrideIfNeeded(
+        data.content,
+        data.summary,
+        data.vandalismOverride
+      );
       const payload = {
         slug: activePage.slug,
         title: data.title,
-        content: data.content,
+        content: prepared.content,
         category: activePage.category,
         tags: activePage.tags,
         visibility: activePage.visibility,
         isLocked: activePage.isLocked,
         headerImageUrl: activePage.headerImageUrl ?? '',
-        summary: data.summary,
+        summary: prepared.summary,
       };
 
       if (activePage.authorId === 'builtin-editorial') {
@@ -2784,6 +2954,15 @@ function WikiWorkspace() {
             });
           }
         }
+      }
+
+      if (prepared.analysis) {
+        void dispatchVandalismEscalation({
+          pageSlug: activePage.slug,
+          pageTitle: data.title,
+          analysis: prepared.analysis,
+          presetInserted: prepared.presetInserted,
+        });
       }
 
       setQuickEditOpen(false);
@@ -3500,7 +3679,7 @@ function WikiWorkspace() {
         data-wiki-surface="nav"
         className="sticky top-0 z-30 bg-white/95 dark:bg-[#0f1623]/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 print:hidden"
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 lg:gap-8">
           {/* Zone 1: Single-element Brand Wordmark */}
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -3526,7 +3705,7 @@ function WikiWorkspace() {
           {/* Zone 2: 4 Clean Single-Line Nav Links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
+            className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
           >
             <a
               href="#/page/start"
@@ -4086,6 +4265,7 @@ function WikiWorkspace() {
                   extensionsState={extensionsState}
                   siteTitle={siteTitle}
                   allPublicPages={allPages}
+                  adminNotifications={adminNotifications}
                   requestedTab={requestedAdminTab}
                   onSelectPage={navigateToPage}
                 />
@@ -4185,6 +4365,7 @@ function WikiWorkspace() {
                   isAdmin={isAdmin}
                   isBureaucrat={isBureaucrat}
                   imageUploadConfig={imageUploadConfig}
+                  vandalismAlertConfig={vandalismAlertConfig}
                   isSaving={isSaving}
                   errorMessage={saveError}
                   enableHeaderBanner={headerBannerExt.enabled}
@@ -4596,7 +4777,7 @@ function WikiWorkspace() {
                   </div>
 
                   <div className="flex flex-wrap items-start justify-between gap-4">
-                    <h1 className="font-display text-3xl sm:text-4xl font-semibold text-slate-900 dark:text-slate-50 tracking-tight">
+                    <h1 className="font-display text-3xl sm:text-4xl font-semibold text-slate-900 dark:text-slate-50 tracking-tight leading-tight text-balance">
                       {activePage.title}
                     </h1>
 
@@ -5600,6 +5781,7 @@ function WikiWorkspace() {
                   initialCertificationLevel={activePage.certificationLevel}
                   initialCertifiedSourceUrl={activePage.certifiedSourceUrl ?? ''}
                   imageUploadConfig={imageUploadConfig}
+                  vandalismAlertConfig={vandalismAlertConfig}
                   isSaving={isSaving}
                   errorMessage={saveError}
                   enableHeaderBanner={headerBannerExt.enabled}
@@ -5783,7 +5965,7 @@ function WikiWorkspace() {
                   {LEGAL_GOVERNANCE.dpoEmail}
                 </a>
               </div>
-              <p className="pt-0.5 text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="pt-0.5 max-w-3xl text-slate-600 dark:text-slate-300 leading-relaxed">
                 This Wiki-site is a project of the{' '}
                 <strong className="font-semibold text-slate-800 dark:text-slate-100">
                   WazzimaGiygg
@@ -5819,7 +6001,7 @@ function WikiWorkspace() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-slate-200/70 dark:border-slate-800/70 lg:pt-0 lg:border-t-0 shrink-0">
               {ecosystemExt.enabled && sidebarNavVisibility.showEcosystemLink && (
                 <a
                   href="#/ecosystem"
@@ -5958,6 +6140,7 @@ function WikiWorkspace() {
           currentUser={user}
           isAdmin={isAdmin}
           imageUploadConfig={imageUploadConfig}
+          vandalismAlertConfig={vandalismAlertConfig}
           isSaving={quickEditSaving}
           errorMessage={quickEditError}
           enableInfoboxPreview={infoboxExt.enabled}

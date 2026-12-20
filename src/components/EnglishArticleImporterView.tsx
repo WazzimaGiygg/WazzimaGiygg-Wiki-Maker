@@ -161,6 +161,8 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
       }
       setFeedLoading(true);
       setFeedError(null);
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
       try {
         const idToken = await user.getIdToken();
         const endpoint = forceRefresh
@@ -171,14 +173,26 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
             Accept: 'application/json',
             Authorization: `Bearer ${idToken}`,
           },
+          signal: controller.signal,
         });
-        const data = (await res.json()) as {
+        const rawText = await res.text();
+        let data: {
           items?: PopularEnglishArticleItem[];
           fetchedAt?: string;
           error?: string;
-        };
+        } = {};
+        if (rawText) {
+          try {
+            data = JSON.parse(rawText) as typeof data;
+          } catch {
+            if (!res.ok) {
+              throw new Error(`Failed to load popular English articles (HTTP ${res.status}).`);
+            }
+            throw new Error('Server returned an unexpected non-JSON response for article feeds.');
+          }
+        }
         if (!res.ok) {
-          throw new Error(data.error || 'Failed to load popular English articles.');
+          throw new Error(data.error || `Failed to load popular English articles (HTTP ${res.status}).`);
         }
         const cleanItems = (data.items || []).filter((item) => !isBlockedWikipediaUrl(item.url));
         const cleanUrlSet = new Set(cleanItems.map((item) => item.url));
@@ -190,10 +204,15 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
         });
         setFeedFetchedAt(data.fetchedAt || '');
       } catch (err) {
-        setFeedError(
-          err instanceof Error ? err.message : 'Unable to reach popular English article feeds.'
-        );
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          setFeedError('Timed out while loading popular English article feeds. Please try again.');
+        } else {
+          setFeedError(
+            err instanceof Error ? err.message : 'Unable to reach popular English article feeds.'
+          );
+        }
       } finally {
+        window.clearTimeout(timeoutId);
         setFeedLoading(false);
       }
     },
@@ -245,17 +264,42 @@ export const EnglishArticleImporterView: React.FC<EnglishArticleImporterViewProp
     }
 
     const idToken = await user.getIdToken();
-    const res = await fetch('/api/import-article', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        Authorization: `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({ url: trimmed }),
-    });
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
+    let res: Response;
+    let rawText = '';
+    try {
+      res = await fetch('/api/import-article', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ url: trimmed }),
+        signal: controller.signal,
+      });
+      rawText = await res.text();
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw new Error('Timed out while fetching and converting this article. Please try again.');
+      }
+      throw err;
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
 
-    const data = (await res.json()) as Partial<ImportedArticlePayload> & { error?: string };
+    let data: Partial<ImportedArticlePayload> & { error?: string } = {};
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText) as typeof data;
+      } catch {
+        if (!res.ok) {
+          throw new Error(`Could not fetch or convert this article (HTTP ${res.status}).`);
+        }
+        throw new Error('Server returned an unexpected non-JSON response while importing.');
+      }
+    }
     if (!res.ok || !data.title || !data.wikiContent) {
       throw new Error(data.error || 'Could not fetch or convert this article into Wiki format.');
     }

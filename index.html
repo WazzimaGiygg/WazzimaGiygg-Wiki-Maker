@@ -67,15 +67,15 @@
             return false;
           };
           var matchedArchiveHost = isArchiveHost(curHost);
-          var matchedArchiveRef = '';
+          var refHost = '';
           if (ref) {
-            for (var k = 0; k < archiveHosts.length; k++) {
-              if (ref.indexOf('://' + archiveHosts[k]) !== -1 || ref.indexOf('.' + archiveHosts[k]) !== -1) {
-                matchedArchiveRef = archiveHosts[k];
-                break;
-              }
+            try {
+              refHost = new URL(document.referrer).hostname.toLowerCase();
+            } catch (err) {
+              refHost = '';
             }
           }
+          var matchedArchiveRef = refHost ? isArchiveHost(refHost) || '' : '';
           var hasWombat = Boolean(
             window.__wb_init ||
             window.__WB_pmw ||
@@ -134,11 +134,21 @@
           var botPattern = /(ChatGPT-User|OAI-SearchBot|GPTBot|ClaudeBot|Claude-User|Claude-Web|anthropic-ai|PerplexityBot|Perplexity-User|Google-Extended|Meta-ExternalAgent|Meta-ExternalFetcher|Bytespider|DeepSeekBot|MistralAI-User|DuckAssistBot|PhindBot|PoeBot|YouBot|cohere-ai|Applebot-Extended|HeadlessChrome|Playwright|Puppeteer|PhantomJS|Selenium|WebDriver)/i;
           var refHosts = ['chatgpt.com','chat.openai.com','claude.ai','perplexity.ai','gemini.google.com','copilot.microsoft.com','grok.com','x.ai','poe.com','you.com','character.ai','deepseek.com','chat.deepseek.com','meta.ai','chat.mistral.ai'];
           var ref = (document.referrer || '').toLowerCase();
+          var refHost = '';
+          if (ref) {
+            try {
+              refHost = new URL(document.referrer).hostname.toLowerCase();
+            } catch (err) {
+              refHost = '';
+            }
+          }
           var matchedRef = '';
-          for (var i = 0; i < refHosts.length; i++) {
-            if (ref.indexOf('://' + refHosts[i]) !== -1 || ref.indexOf('.' + refHosts[i]) !== -1) {
-              matchedRef = refHosts[i];
-              break;
+          if (refHost) {
+            for (var i = 0; i < refHosts.length; i++) {
+              if (refHost === refHosts[i] || refHost.slice(-refHosts[i].length - 1) === '.' + refHosts[i]) {
+                matchedRef = refHosts[i];
+                break;
+              }
             }
           }
           if (botPattern.test(ua)) {

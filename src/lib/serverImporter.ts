@@ -355,7 +355,12 @@ async function fetchHackerNewsTopEnglish(): Promise<PopularEnglishArticleItem[]>
     'application/json',
     MAX_FEED_BYTES
   );
-  const ids = (JSON.parse(body) as number[]).slice(0, 16);
+  const rawIds = JSON.parse(body) as unknown;
+  const ids = Array.isArray(rawIds)
+    ? rawIds
+        .filter((id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0)
+        .slice(0, 16)
+    : [];
   const storyResults = await Promise.allSettled(
     ids.map(async (id) => {
       const { body: itemBody } = await safeFetchPublicText(

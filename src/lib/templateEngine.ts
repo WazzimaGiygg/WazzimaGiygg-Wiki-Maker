@@ -4052,6 +4052,34 @@ export const WIKI_TEMPLATE_CATALOG: WikiTemplateCatalogItem[] = [
     ],
   },
   {
+    id: 'possivel-vandalismo',
+    name: 'Possível vandalismo',
+    aliases: ['possivel vandalismo', 'possible vandalism', 'alerta vandalismo', 'vandalismo pendente'],
+    category: 'notices',
+    language: 'pt',
+    description:
+      'Editorial warning banner automatically inserted when an editor ignores a possible vandalism alert during saving; marks the article for administrative review.',
+    exampleSnippet:
+      '{{Possível vandalismo|motivo=Remoção massiva de conteúdo|usuario=Colaborador|data=2026-12-20|status=Pendente de revisão}}',
+    params: [
+      {
+        key: 'motivo',
+        label: 'Detected reason',
+        placeholder: 'Remoção massiva de conteúdo',
+        defaultValue: 'Edição sinalizada automaticamente para revisão.',
+        required: true,
+      },
+      { key: 'usuario', label: 'Editor', placeholder: 'Colaborador', defaultValue: '' },
+      { key: 'data', label: 'Date', placeholder: '2026-12-20', defaultValue: '' },
+      {
+        key: 'status',
+        label: 'Review status',
+        placeholder: 'Pendente de revisão',
+        defaultValue: 'Pendente de revisão',
+      },
+    ],
+  },
+  {
     id: 'teste-edicao',
     name: 'Uw-test',
     aliases: ['teste', 'uw-test', 'edicao de teste'],
@@ -16587,6 +16615,36 @@ function resolveBuiltinTemplate(
       kicker: `Talk · Vandalism Warning (Level ${level})`,
       title: 'Unconstructive or disruptive editing detected',
       body: `Your recent edit${pageSuffix} reverted or damaged informational content and has been undone. Repeated disruptive edits may result in an account block under the [Usage Rules](#/terms).`,
+    });
+  }
+
+  // 9dg-b. {{Possível vandalismo}} / {{Possible vandalism}} / {{Alerta vandalismo}} / {{Vandalismo pendente}}
+  if (
+    key === 'possivel vandalismo' ||
+    key === 'possible vandalism' ||
+    key === 'alerta vandalismo' ||
+    key === 'vandalismo pendente'
+  ) {
+    const motivo = pickParam(
+      call,
+      ['motivo', 'reason', '1'],
+      'Alteração sinalizada automaticamente pelo detector de possível vandalismo.'
+    );
+    const usuario = pickParam(call, ['usuario', 'usuário', 'user', 'editor', '2'], '');
+    const data = pickParam(call, ['data', 'date', '3'], '');
+    const status = pickParam(call, ['status', '4'], 'Pendente de revisão');
+    const detailsParts = [`Motivo: ${motivo}.`];
+    if (usuario) detailsParts.push(`Editor: ${usuario}.`);
+    if (data) detailsParts.push(`Data: ${data}.`);
+    detailsParts.push(`Status: ${status}.`);
+    detailsParts.push(
+      'A Central dos Administradores foi notificada automaticamente para revisão desta edição. Remova esta predefinição apenas após validação editorial.'
+    );
+    return serializePredefinicaoBlock({
+      variant: 'alert',
+      kicker: 'Predefinição · Possível vandalismo',
+      title: 'Este artigo possui uma edição sinalizada como possível vandalismo',
+      body: detailsParts.join(' '),
     });
   }
 

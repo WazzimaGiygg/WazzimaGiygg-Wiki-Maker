@@ -57,7 +57,7 @@ export interface AccountTrustProfile {
 export const AUTOCONFIRMED_REQUIRED_AGE_DAYS = 4;
 export const AUTOCONFIRMED_REQUIRED_EDITS = 10;
 
-const SAFE_EVIDENCE_URL_PATTERN = /^https?:\/\/.+$/;
+const SAFE_EVIDENCE_URL_PATTERN = /^https?:\/\/[^\s"'<>]+$/i;
 const SAFE_EVIDENCE_SLUG_PATTERN = /^:?[a-zA-Z0-9_-]+$/;
 
 function sanitizeString(value: string, maxLen: number): string {

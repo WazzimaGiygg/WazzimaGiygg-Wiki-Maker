@@ -78,6 +78,8 @@ export const VALIDATION_LIMITS = {
   BOT_FINDING_EVIDENCE_MAX_LENGTH: 1000,
   BOT_FINDING_FINGERPRINT_MAX_LENGTH: 160,
   BOT_FINDING_RESOLUTION_MAX_LENGTH: 500,
+  EXTENSION_VANDALISM_THRESHOLD_MIN: 30,
+  EXTENSION_VANDALISM_THRESHOLD_MAX: 95,
 } as const;
 
 export type GovernanceRole = 'member' | 'admin' | 'bureaucrat';
@@ -119,7 +121,8 @@ export type WikiExtensionId =
   | 'watchlist'
   | 'anti-chatbot-shield'
   | 'image-upload'
-  | 'sidebar-navigation';
+  | 'sidebar-navigation'
+  | 'vandalism-alert';
 
 export type WikiExtensionCategory =
   | 'appearance'
@@ -159,6 +162,9 @@ export interface WikiExtensionSettings {
   showTagManagementLink?: boolean;
   showSpecialPagesHubLink?: boolean;
   showEcosystemLink?: boolean;
+  vandalismDeletionThreshold?: number;
+  vandalismAutoInsertPreset?: boolean;
+  vandalismAutoNotifyAdmins?: boolean;
 }
 
 export interface WikiExtensionRecord {
@@ -472,7 +478,8 @@ export type AdminNotificationKind =
   | 'verification-request'
   | 'lgpd-request'
   | 'sockpuppet-alert'
-  | 'admin-discussion';
+  | 'admin-discussion'
+  | 'vandalism-alert';
 
 export type AdminNotificationSeverity = 'info' | 'warning' | 'critical';
 export type AdminNotificationStatus = 'open' | 'acknowledged' | 'resolved';

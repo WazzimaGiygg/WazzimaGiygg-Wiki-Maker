@@ -56,7 +56,10 @@ import {
   isValidHeaderImageUrl,
   sanitizeHeaderImageUrl,
 } from '../lib/headerImageService';
-import type { ImageUploadExtensionConfig } from '../lib/extensionsService';
+import type {
+  ImageUploadExtensionConfig,
+  VandalismAlertExtensionConfig,
+} from '../lib/extensionsService';
 import {
   getImageUploadBlockedReason,
   uploadWikiImage,
@@ -107,12 +110,28 @@ import {
   WikiUserCitationSearchModal,
 } from './UserMentionControls';
 
+import {
+  analyzeEditForVandalism,
+  type VandalismAnalysisResult,
+} from '../lib/vandalismDetector';
+import {
+  VandalismAlertModal,
+  VandalismLiveWarningBanner,
+} from './VandalismAlertModal';
+
 const DEFAULT_IMAGE_UPLOAD_CONFIG: ImageUploadExtensionConfig = {
   extensionEnabled: false,
   blazePlanConfirmed: false,
   canUpload: false,
   maxUploadSizeMb: 5,
   storageFolder: 'wiki-images',
+};
+
+const DEFAULT_VANDALISM_CONFIG: VandalismAlertExtensionConfig = {
+  enabled: true,
+  deletionThresholdPercent: 60,
+  autoInsertPreset: true,
+  autoNotifyAdmins: true,
 };
 
 interface MarkdownEditorProps {
@@ -136,6 +155,7 @@ interface MarkdownEditorProps {
   initialCertificationLevel?: 'imported-certified' | 'bureaucrat-certified';
   initialCertifiedSourceUrl?: string;
   imageUploadConfig?: ImageUploadExtensionConfig;
+  vandalismAlertConfig?: VandalismAlertExtensionConfig;
   isSaving: boolean;
   errorMessage: string | null;
   enableHeaderBanner?: boolean;
@@ -181,6 +201,10 @@ interface MarkdownEditorProps {
       reason: string;
       preset?: NoticePresetId;
     };
+    vandalismOverride?: {
+      ignored: boolean;
+      analysis: VandalismAnalysisResult;
+    };
   }) => Promise<void>;
   onCancel: () => void;
   onNavigateSlug: (slug: string) => void;
@@ -212,6 +236,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   initialCertificationLevel = 'bureaucrat-certified',
   initialCertifiedSourceUrl = '',
   imageUploadConfig = DEFAULT_IMAGE_UPLOAD_CONFIG,
+  vandalismAlertConfig = DEFAULT_VANDALISM_CONFIG,
   isSaving,
   errorMessage,
   enableHeaderBanner = true,
@@ -511,6 +536,41 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       setLocalError((prev) => (prev?.startsWith('Language filter:') ? null : prev));
     }
   }, [profanityCheck.hasProfanity]);
+
+  const [vandalismModalOpen, setVandalismModalOpen] = React.useState(false);
+  const [pendingVandalismAnalysis, setPendingVandalismAnalysis] =
+    React.useState<VandalismAnalysisResult | null>(null);
+  const [liveVandalismAnalysis, setLiveVandalismAnalysis] =
+    React.useState<VandalismAnalysisResult | null>(null);
+
+  React.useEffect(() => {
+    if (!vandalismAlertConfig.enabled) {
+      setLiveVandalismAnalysis(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const result = analyzeEditForVandalism({
+        mode,
+        previousTitle: initialTitle,
+        nextTitle: title,
+        previousContent: initialContent,
+        nextContent: content,
+        deletionThresholdPercent: vandalismAlertConfig.deletionThresholdPercent,
+        isCategoryPage,
+      });
+      setLiveVandalismAnalysis(result.isSuspicious ? result : null);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [
+    vandalismAlertConfig.enabled,
+    vandalismAlertConfig.deletionThresholdPercent,
+    mode,
+    initialTitle,
+    title,
+    initialContent,
+    content,
+    isCategoryPage,
+  ]);
 
   React.useEffect(() => {
     if (!isCategoryPage || !hasForbiddenCategoryCodeTag) {
@@ -1029,7 +1089,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     }
   };
 
-  const submitForm = async () => {
+  const submitForm = async (ignoreVandalismAlert = false) => {
     setLocalError(null);
     if (isUploadingBanner) {
       setLocalError('Please wait for the header image upload to finish before saving.');
@@ -1142,6 +1202,36 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       return;
     }
 
+    let vandalismOverride:
+      | { ignored: boolean; analysis: VandalismAnalysisResult }
+      | undefined;
+
+    if (vandalismAlertConfig.enabled) {
+      const analysis = analyzeEditForVandalism({
+        mode,
+        previousTitle: initialTitle,
+        nextTitle: title.trim(),
+        previousContent: initialContent,
+        nextContent: content,
+        deletionThresholdPercent: vandalismAlertConfig.deletionThresholdPercent,
+        isCategoryPage,
+      });
+      if (analysis.isSuspicious) {
+        if (!ignoreVandalismAlert) {
+          setPendingVandalismAnalysis(analysis);
+          setVandalismModalOpen(true);
+          return;
+        }
+        vandalismOverride = {
+          ignored: true,
+          analysis,
+        };
+      }
+    }
+
+    setVandalismModalOpen(false);
+    setPendingVandalismAnalysis(null);
+
     await onSave({
       slug: normalizedSlug,
       title: title.trim(),
@@ -1164,6 +1254,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
               preset: noticePreset,
             }
           : undefined,
+      vandalismOverride,
     });
   };
 
@@ -1175,7 +1266,8 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
         infoboxModalOpen ||
         templateModalOpen ||
         citationModalOpen ||
-        userMentionModalOpen
+        userMentionModalOpen ||
+        vandalismModalOpen
       ) {
         return;
       }
@@ -1225,6 +1317,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     templateModalOpen,
     citationModalOpen,
     userMentionModalOpen,
+    vandalismModalOpen,
     openFindReplace,
     handleUndo,
     handleRedo,
@@ -1236,7 +1329,8 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       infoboxModalOpen ||
       templateModalOpen ||
       citationModalOpen ||
-      userMentionModalOpen
+      userMentionModalOpen ||
+      vandalismModalOpen
     ) {
       return;
     }
@@ -1402,6 +1496,14 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
             Remove category tags
           </button>
         </div>
+      )}
+
+      {vandalismAlertConfig.enabled && liveVandalismAnalysis && (
+        <VandalismLiveWarningBanner
+          analysis={liveVandalismAnalysis}
+          autoInsertPreset={vandalismAlertConfig.autoInsertPreset}
+          autoNotifyAdmins={vandalismAlertConfig.autoNotifyAdmins}
+        />
       )}
 
       {profanityCheck.hasProfanity && (
@@ -3106,6 +3208,21 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
         onDirectoryExpanded={() => setDirectoryRefreshTick((n) => n + 1)}
         onSelectUser={handleSelectUserFromCitationModal}
         onClose={() => setUserMentionModalOpen(false)}
+      />
+
+      <VandalismAlertModal
+        isOpen={vandalismModalOpen}
+        analysis={pendingVandalismAnalysis}
+        autoInsertPreset={vandalismAlertConfig.autoInsertPreset}
+        autoNotifyAdmins={vandalismAlertConfig.autoNotifyAdmins}
+        isSaving={isSaving}
+        onReview={() => {
+          setVandalismModalOpen(false);
+          setPendingVandalismAnalysis(null);
+        }}
+        onIgnoreAndSave={() => {
+          void submitForm(true);
+        }}
       />
     </div>
   );

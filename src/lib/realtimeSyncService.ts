@@ -169,19 +169,36 @@ export function subscribeLivePresence(
     try {
       channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
       channel.onmessage = (event: MessageEvent) => {
-        const data = event.data as
-          | LivePresenceEntry
-          | { type: 'remove'; uid: string; sessionId: string }
-          | null;
-        if (!data || typeof data !== 'object') return;
-        if ('type' in data && data.type === 'remove') {
-          localBroadcastMap.delete(`${data.uid}:${data.sessionId}`);
+        const raw = event.data as Record<string, unknown> | null;
+        if (!raw || typeof raw !== 'object') return;
+        const uid = typeof raw.uid === 'string' ? raw.uid.trim().slice(0, 128) : '';
+        const sessionId =
+          typeof raw.sessionId === 'string'
+            ? raw.sessionId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+            : '';
+        if (!uid || !sessionId) return;
+        if (raw.type === 'remove') {
+          localBroadcastMap.delete(`${uid}:${sessionId}`);
           emitMerged();
           return;
         }
-        const entry = data as LivePresenceEntry;
-        if (!entry.uid || !entry.sessionId) return;
-        localBroadcastMap.set(`${entry.uid}:${entry.sessionId}`, entry);
+        const activityRaw = raw.activity;
+        const activity: LivePresenceActivity =
+          activityRaw === 'editing' || activityRaw === 'creating' ? activityRaw : 'viewing';
+        const rawTime =
+          typeof raw.updatedAtMs === 'number' && Number.isFinite(raw.updatedAtMs)
+            ? Math.min(raw.updatedAtMs, Date.now() + 5_000)
+            : Date.now();
+        const entry: LivePresenceEntry = {
+          uid,
+          displayName: normalizeDisplayName(typeof raw.displayName === 'string' ? raw.displayName : 'Collaborator'),
+          activity,
+          pageSlug: normalizePageSlug(typeof raw.pageSlug === 'string' ? raw.pageSlug : ''),
+          pageTitle: normalizePageTitle(typeof raw.pageTitle === 'string' ? raw.pageTitle : ''),
+          sessionId,
+          updatedAtMs: rawTime,
+        };
+        localBroadcastMap.set(`${uid}:${sessionId}`, entry);
         emitMerged();
       };
     } catch {

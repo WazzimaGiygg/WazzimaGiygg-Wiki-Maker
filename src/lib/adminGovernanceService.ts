@@ -903,6 +903,11 @@ export async function replyAdminDiscussionThread(input: {
   const postRef = doc(db, 'admin_discussions', input.thread.id, 'posts', postId);
 
   try {
+    const threadSnap = await getDoc(threadRef);
+    const currentReplyCount =
+      threadSnap.exists() && typeof threadSnap.data().replyCount === 'number'
+        ? threadSnap.data().replyCount
+        : input.thread.replyCount;
     const batch = writeBatch(db);
     batch.set(postRef, {
       threadId: input.thread.id,
@@ -913,7 +918,7 @@ export async function replyAdminDiscussionThread(input: {
       createdAt: serverTimestamp(),
     });
     batch.update(threadRef, {
-      replyCount: input.thread.replyCount + 1,
+      replyCount: currentReplyCount + 1,
       lastActivityAt: serverTimestamp(),
     });
     await batch.commit();
@@ -986,10 +991,15 @@ export async function deleteAdminDiscussionPost(threadId: string, postId: string
 export async function deleteAdminDiscussionThread(threadId: string): Promise<void> {
   try {
     const postsSnap = await getDocs(collection(db, 'admin_discussions', threadId, 'posts'));
-    const batch = writeBatch(db);
-    postsSnap.forEach((p) => batch.delete(p.ref));
-    batch.delete(doc(db, 'admin_discussions', threadId));
-    await batch.commit();
+    const refs = [...postsSnap.docs.map((p) => p.ref), doc(db, 'admin_discussions', threadId)];
+    const BATCH_LIMIT = 400;
+    for (let i = 0; i < refs.length; i += BATCH_LIMIT) {
+      const batch = writeBatch(db);
+      for (const ref of refs.slice(i, i + BATCH_LIMIT)) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `admin_discussions/${threadId}`);
   }

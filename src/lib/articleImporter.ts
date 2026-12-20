@@ -1,4 +1,4 @@
-import { VALIDATION_LIMITS } from '../types/wiki';
+import { VALIDATION_LIMITS } from '../types/wiki.ts';
 
 export interface ExtractedSourceLink {
   title: string;
@@ -72,9 +72,15 @@ export function normalizeImporterSlug(input: string): string {
   return cleaned.slice(0, VALIDATION_LIMITS.SLUG_MAX_LENGTH);
 }
 
+const BLOCKED_WIKIMEDIA_TLD_RE =
+  /(?:^|\.)(?:wikipedia|wikimedia|wikimediafoundation|wikidata|wiktionary|wikiquote|wikibooks|wikisource|wikiversity|wikivoyage|wikinews|mediawiki|wmflabs|wmcloud|toolforge|wikiwand)\.[a-z]{2,}(?:\.[a-z]{2,})?$/i;
+
 export function isBlockedWikipediaHost(rawHost: string): boolean {
   const host = rawHost.trim().toLowerCase().replace(/\.+$/, '');
   if (!host) return false;
+  if (BLOCKED_WIKIMEDIA_TLD_RE.test(host)) {
+    return true;
+  }
   return BLOCKED_WIKIMEDIA_DOMAINS.some(
     (blocked) => host === blocked || host.endsWith(`.${blocked}`)
   );
