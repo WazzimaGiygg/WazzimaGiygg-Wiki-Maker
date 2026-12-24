@@ -39,6 +39,11 @@ import {
   type ResolvedSearchRobotsConfig,
   resolveSearchRobotsFromExtension,
 } from './seoSearchEngineConfig';
+import {
+  DEFAULT_WEATHER_CONFIG,
+  type ResolvedWeatherExtensionConfig,
+  resolveWeatherFromExtension,
+} from './weatherService';
 
 export const DEFAULT_SITE_TITLE = 'WazzimaGiygg Maker';
 export const DEFAULT_EXTERNAL_LINK_PREFIX = 'https://wazzimagiygg.com/rv/?uid=';
@@ -521,6 +526,69 @@ export const EXTENSION_SETTING_DESCRIPTORS: Record<
       hint: 'Opcional. Apenas o valor do atributo content fornecido pelo Yandex.',
       type: 'text',
       maxLength: 120,
+    },
+  ],
+  'weather-forecast': [
+    {
+      key: 'weatherDefaultCity',
+      label: 'Cidade padrão',
+      hint: 'Localidade exibida por padrão na previsão do tempo da barra lateral (visitantes podem trocar localmente).',
+      type: 'text',
+      maxLength: 80,
+    },
+    {
+      key: 'weatherDefaultLat',
+      label: 'Latitude padrão (-90 a 90)',
+      hint: 'Coordenada de latitude em graus decimais (ex: -23.5505 para São Paulo).',
+      type: 'number',
+      min: -90,
+      max: 90,
+    },
+    {
+      key: 'weatherDefaultLon',
+      label: 'Longitude padrão (-180 a 180)',
+      hint: 'Coordenada de longitude em graus decimais (ex: -46.6333 para São Paulo).',
+      type: 'number',
+      min: -180,
+      max: 180,
+    },
+    {
+      key: 'weatherUnit',
+      label: 'Unidade de temperatura e vento',
+      hint: 'Define °C / km/h ou °F / mph.',
+      type: 'select',
+      options: [
+        { value: 'celsius', label: 'Celsius (°C, km/h)', hint: 'Padrão métrico (Brasil / Europa).' },
+        { value: 'fahrenheit', label: 'Fahrenheit (°F, mph)', hint: 'Padrão imperial.' },
+      ],
+    },
+    {
+      key: 'weatherForecastDays',
+      label: 'Dias de previsão (3 a 7)',
+      hint: 'Quantidade de dias exibidos no painel detalhado de previsão.',
+      type: 'number',
+      min: 3,
+      max: 7,
+    },
+    {
+      key: 'weatherShowInSidebar',
+      label: 'Exibir cartão compacto na barra lateral',
+      hint: 'Mostra a temperatura atual na barra lateral com clique para abrir a previsão completa.',
+      type: 'boolean',
+    },
+    {
+      key: 'weatherShowWindAndHumidity',
+      label: 'Exibir umidade, vento, UV e precipitação',
+      hint: 'Mostra métricas adicionais no cartão lateral e no painel completo.',
+      type: 'boolean',
+    },
+    {
+      key: 'weatherAutoRefreshMinutes',
+      label: 'Atualização automática (minutos, 0 = manual)',
+      hint: 'Intervalo entre consultas automáticas à API Open-Meteo (0 a 120 minutos).',
+      type: 'number',
+      min: 0,
+      max: 120,
     },
   ],
 };
@@ -1204,6 +1272,31 @@ export const DEFAULT_WIKI_EXTENSIONS: ResolvedWikiExtension[] = [
     updatedAt: null,
     persisted: false,
   },
+  {
+    id: 'weather-forecast',
+    scope: 'site',
+    name: 'Previsão do Tempo (Open-Meteo)',
+    description:
+      'Exibe previsão do tempo em tempo real na barra lateral e em modal interativo com busca de cidades, previsão horária e até 7 dias, sem exigir chave de API.',
+    category: 'reading',
+    enabled: true,
+    sortOrder: 38,
+    settings: {
+      weatherDefaultCity: DEFAULT_WEATHER_CONFIG.defaultCity,
+      weatherDefaultLat: DEFAULT_WEATHER_CONFIG.defaultLat,
+      weatherDefaultLon: DEFAULT_WEATHER_CONFIG.defaultLon,
+      weatherUnit: DEFAULT_WEATHER_CONFIG.unit,
+      weatherForecastDays: DEFAULT_WEATHER_CONFIG.forecastDays,
+      weatherShowInSidebar: DEFAULT_WEATHER_CONFIG.showInSidebar,
+      weatherShowWindAndHumidity: DEFAULT_WEATHER_CONFIG.showWindAndHumidity,
+      weatherAutoRefreshMinutes: DEFAULT_WEATHER_CONFIG.autoRefreshMinutes,
+    },
+    updatedBy: 'system-default',
+    updatedByName: 'Built-in Default',
+    createdAt: null,
+    updatedAt: null,
+    persisted: false,
+  },
 ];
 
 export type SiteExtensionsMap = Record<WikiExtensionId, ResolvedWikiExtension>;
@@ -1543,6 +1636,52 @@ export function sanitizeExtensionSettings(
         seoCrawlDelaySeconds: Math.max(0, Math.min(30, rawDelay)),
       };
     }
+    case 'weather-forecast': {
+      const city =
+        typeof src.weatherDefaultCity === 'string'
+          ? src.weatherDefaultCity.replace(/\s+/g, ' ').trim().slice(0, 80)
+          : '';
+      const lat =
+        typeof src.weatherDefaultLat === 'number' &&
+        Number.isFinite(src.weatherDefaultLat) &&
+        src.weatherDefaultLat >= -90 &&
+        src.weatherDefaultLat <= 90
+          ? Number(src.weatherDefaultLat.toFixed(4))
+          : base.weatherDefaultLat ?? DEFAULT_WEATHER_CONFIG.defaultLat;
+      const lon =
+        typeof src.weatherDefaultLon === 'number' &&
+        Number.isFinite(src.weatherDefaultLon) &&
+        src.weatherDefaultLon >= -180 &&
+        src.weatherDefaultLon <= 180
+          ? Number(src.weatherDefaultLon.toFixed(4))
+          : base.weatherDefaultLon ?? DEFAULT_WEATHER_CONFIG.defaultLon;
+      const unit = src.weatherUnit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
+      const rawDays =
+        typeof src.weatherForecastDays === 'number' && Number.isFinite(src.weatherForecastDays)
+          ? Math.round(src.weatherForecastDays)
+          : base.weatherForecastDays ?? DEFAULT_WEATHER_CONFIG.forecastDays;
+      const rawRefresh =
+        typeof src.weatherAutoRefreshMinutes === 'number' &&
+        Number.isFinite(src.weatherAutoRefreshMinutes)
+          ? Math.round(src.weatherAutoRefreshMinutes)
+          : base.weatherAutoRefreshMinutes ?? DEFAULT_WEATHER_CONFIG.autoRefreshMinutes;
+      return {
+        weatherDefaultCity: city || base.weatherDefaultCity || DEFAULT_WEATHER_CONFIG.defaultCity,
+        weatherDefaultLat: lat,
+        weatherDefaultLon: lon,
+        weatherUnit: unit,
+        weatherForecastDays: Math.max(3, Math.min(7, rawDays)),
+        weatherShowInSidebar:
+          typeof src.weatherShowInSidebar === 'boolean'
+            ? src.weatherShowInSidebar
+            : base.weatherShowInSidebar ?? true,
+        weatherShowWindAndHumidity:
+          typeof src.weatherShowWindAndHumidity === 'boolean'
+            ? src.weatherShowWindAndHumidity
+            : base.weatherShowWindAndHumidity ?? true,
+        weatherAutoRefreshMinutes: Math.max(0, Math.min(120, rawRefresh)),
+      };
+    }
   }
 }
 
@@ -1813,6 +1952,12 @@ export function resolveSearchRobotsExtensionConfig(
   state: SiteExtensionsState
 ): ResolvedSearchRobotsConfig {
   return resolveSearchRobotsFromExtension(state.byId['seo-search-robots']);
+}
+
+export function resolveWeatherExtensionConfig(
+  state: SiteExtensionsState
+): ResolvedWeatherExtensionConfig {
+  return resolveWeatherFromExtension(state.byId['weather-forecast']);
 }
 
 export function applyExternalLinkPrefix(

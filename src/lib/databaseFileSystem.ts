@@ -83,6 +83,12 @@ export interface ExtraExplorerCollections {
   live_presence?: SerializedBackupRecord[];
   governance_bots?: SerializedBackupRecord[];
   governance_bot_findings?: SerializedBackupRecord[];
+  admin_incidents?: SerializedBackupRecord[];
+  admin_policies?: SerializedBackupRecord[];
+  admin_audit_logs?: SerializedBackupRecord[];
+  admin_watchlists?: SerializedBackupRecord[];
+  admin_internal_tasks?: SerializedBackupRecord[];
+  admin_system_snapshots?: SerializedBackupRecord[];
 }
 
 export interface BuildFirebaseFileSystemInput {
@@ -189,6 +195,37 @@ const TOP_LEVEL_COLLECTION_BLUEPRINTS: CollectionFolderBlueprint[] = [
     name: 'governance_bot_findings',
     group: 'bots',
     description: 'Achados e irregularidades sinalizados pelos bots de auditoria.',
+    bureaucratOnly: true,
+  },
+  {
+    name: 'admin_incidents',
+    group: 'governance',
+    description: 'Incidentes internos da equipe administrativa (com subcoleções /timeline e /evidence).',
+  },
+  {
+    name: 'admin_policies',
+    group: 'governance',
+    description: 'Políticas e diretrizes internas de governança (com subcoleção /revisions).',
+  },
+  {
+    name: 'admin_audit_logs',
+    group: 'governance',
+    description: 'Trilha imutável de auditoria operacional exclusiva de administradores e burocratas.',
+  },
+  {
+    name: 'admin_watchlists',
+    group: 'governance',
+    description: 'Alvos internos em monitoramento de risco (com subcoleção /notes).',
+  },
+  {
+    name: 'admin_internal_tasks',
+    group: 'governance',
+    description: 'Fila privada de tarefas e pendências operacionais do staff.',
+  },
+  {
+    name: 'admin_system_snapshots',
+    group: 'governance',
+    description: 'Snapshots históricos de métricas e estado do sistema (exclusivo de burocratas).',
     bureaucratOnly: true,
   },
 ];
@@ -317,6 +354,27 @@ export function extractRecordSummaryLabel(
   }
   if (folderScope === 'governance_bot_findings') {
     return str(data.title) || record.id;
+  }
+  if (folderScope === 'admin_incidents') {
+    const sev = str(data.severity);
+    const title = str(data.title) || record.id;
+    return sev ? `[${sev}] ${title}` : title;
+  }
+  if (folderScope === 'admin_policies') {
+    const v = typeof data.version === 'number' ? `v${data.version} · ` : '';
+    return `${v}${str(data.title) || record.id}`;
+  }
+  if (folderScope === 'admin_audit_logs') {
+    return `${str(data.action) || 'log'} · ${str(data.actorName) || record.id}`;
+  }
+  if (folderScope === 'admin_watchlists') {
+    return `${str(data.targetKind) || 'target'}: ${str(data.targetValue) || record.id}`;
+  }
+  if (folderScope === 'admin_internal_tasks') {
+    return `${str(data.priority) || 'medium'} · ${str(data.title) || record.id}`;
+  }
+  if (folderScope === 'admin_system_snapshots') {
+    return str(data.label) || record.id;
   }
   if (folderScope === 'revisions') {
     return `v${typeof data.version === 'number' ? data.version : '?'} · ${str(data.editorName) || 'editor'}`;
@@ -966,12 +1024,21 @@ export function buildFirebaseFileSystem(
   });
   populateFlatCollection('admin_notifications', datasets.admin_notifications ?? []);
   populateFlatCollection('live_presence', extraCollections?.live_presence ?? []);
+  populateFlatCollection('admin_incidents', extraCollections?.admin_incidents ?? []);
+  populateFlatCollection('admin_policies', extraCollections?.admin_policies ?? []);
+  populateFlatCollection('admin_audit_logs', extraCollections?.admin_audit_logs ?? []);
+  populateFlatCollection('admin_watchlists', extraCollections?.admin_watchlists ?? []);
+  populateFlatCollection('admin_internal_tasks', extraCollections?.admin_internal_tasks ?? []);
 
   if (isBureaucrat) {
     populateFlatCollection('governance_bots', extraCollections?.governance_bots ?? []);
     populateFlatCollection(
       'governance_bot_findings',
       extraCollections?.governance_bot_findings ?? []
+    );
+    populateFlatCollection(
+      'admin_system_snapshots',
+      extraCollections?.admin_system_snapshots ?? []
     );
   }
 

@@ -44,7 +44,9 @@ import {
 import type { AccountTrustProfile } from '../lib/verificationService';
 import { formatRelativeTime, toWikiSlug } from '../lib/markdownUtils';
 import type { LivePresenceEntry } from '../lib/realtimeSyncService';
+import type { ResolvedWeatherExtensionConfig } from '../lib/weatherService';
 import { PWAInstallButton } from './PWAInstallButton';
+import { WeatherForecastWidget } from './WeatherForecastWidget';
 
 interface SidebarProps {
   siteTitle?: string;
@@ -60,6 +62,7 @@ interface SidebarProps {
   isAdminViewActive?: boolean;
   isEcosystemViewActive?: boolean;
   isCategoriesViewActive?: boolean;
+  isExplorerViewActive?: boolean;
   isTagsViewActive?: boolean;
   isSpecialViewActive?: boolean;
   isAllPagesViewActive?: boolean;
@@ -93,12 +96,14 @@ interface SidebarProps {
   onOpenAdmin?: () => void;
   onOpenEcosystem?: () => void;
   onOpenCategories?: (categorySlug?: string) => void;
+  onOpenExplorer?: () => void;
   onOpenTags?: () => void;
   onOpenSpecialPages?: () => void;
   onOpenAllPages?: () => void;
   onOpenAppearance?: () => void;
   onOpenImport?: () => void;
   onOpenShortcuts?: () => void;
+  weatherConfig?: ResolvedWeatherExtensionConfig;
   onSignOut: () => void;
   onSignIn: () => void;
   onToggleTheme: () => void;
@@ -160,6 +165,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isAdminViewActive = false,
   isEcosystemViewActive = false,
   isCategoriesViewActive = false,
+  isExplorerViewActive = false,
   isTagsViewActive = false,
   isSpecialViewActive = false,
   isAllPagesViewActive = false,
@@ -193,12 +199,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenAdmin,
   onOpenEcosystem,
   onOpenCategories,
+  onOpenExplorer,
   onOpenTags,
   onOpenSpecialPages,
   onOpenAllPages,
   onOpenAppearance,
   onOpenImport,
   onOpenShortcuts,
+  weatherConfig,
   onSignOut,
   onSignIn,
   onToggleTheme,
@@ -605,6 +613,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         showSidebarFilter ||
         onRandomPage ||
         onOpenCategories ||
+        onOpenExplorer ||
         onOpenTags ||
         onOpenSpecialPages ||
         onOpenEcosystem ||
@@ -890,6 +899,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <FolderTree className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" data-wiki-surface="link" />
               <span>Categories</span>
+            </button>
+          )}
+
+          {onOpenExplorer && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenExplorer();
+                onCloseMobile();
+              }}
+              data-wiki-surface={isExplorerViewActive ? 'nav-active' : 'inset'}
+              className={`w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                isExplorerViewActive
+                  ? 'border-blue-700 bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-300 font-semibold'
+                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0f17] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-blue-700/60 dark:hover:border-blue-500/60'
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" data-wiki-surface="link" />
+              <span>Explorador Wiki (OS)</span>
             </button>
           )}
 
@@ -1449,6 +1477,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             Sign in to collaborate
           </button>
+        )}
+
+        {weatherConfig?.enabled && weatherConfig.showInSidebar && (
+          <WeatherForecastWidget config={weatherConfig} variant="sidebar" />
         )}
 
         {showPwaInstall && <PWAInstallButton siteTitle={siteTitle} />}

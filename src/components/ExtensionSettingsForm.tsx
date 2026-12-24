@@ -25,6 +25,8 @@ import {
   resolveSearchRobotsSettings,
   simulateSearchCrawler,
 } from '../lib/seoSearchEngineConfig';
+import { resolveWeatherSettings } from '../lib/weatherService';
+import { WeatherForecastWidget } from './WeatherForecastWidget';
 import {
   FIREBASE_BLAZE_UPGRADE_URL,
   FIREBASE_PROJECT_ID,
@@ -695,6 +697,23 @@ export const ExtensionSettingsForm: React.FC<ExtensionSettingsFormProps> = ({
           </div>
         );
       })()}
+      {ext.id === 'weather-forecast' && (
+        <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2">
+          <div className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+            Pré-visualização ao vivo (clique em &ldquo;Definir cidade&rdquo; para preencher coordenadas automaticamente)
+          </div>
+          <WeatherForecastWidget
+            config={resolveWeatherSettings(draft.settings, draft.enabled)}
+            variant="panel"
+            allowPickDefaultCity={isBureaucrat && !isBusy}
+            onSelectDefaultCity={(city) => {
+              onUpdateSetting('weatherDefaultCity', city.name);
+              onUpdateSetting('weatherDefaultLat', city.latitude);
+              onUpdateSetting('weatherDefaultLon', city.longitude);
+            }}
+          />
+        </div>
+      )}
     </>
   );
 };

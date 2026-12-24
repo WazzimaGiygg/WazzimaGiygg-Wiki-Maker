@@ -1762,6 +1762,36 @@
     "/live_presence/{userId}": {
       "schema": { "$ref": "#/entities/LivePresence" },
       "description": "Real-time collaborative presence entries keyed by userId for active viewing/editing sync."
+    },
+    "/admin_incidents/{incidentId}": {
+      "description": "Exclusive administrative incident dossiers managed by Admins and Bureaucrats (delete bureaucrat-only)."
+    },
+    "/admin_incidents/{incidentId}/timeline/{entryId}": {
+      "description": "Append-only immutable timeline entries for administrative incidents."
+    },
+    "/admin_incidents/{incidentId}/evidence/{itemId}": {
+      "description": "Evidence attachments (URLs, revisions, logs, notes) linked to an administrative incident."
+    },
+    "/admin_policies/{policyId}": {
+      "description": "Internal administrative policies readable by Admins and editable exclusively by Bureaucrats."
+    },
+    "/admin_policies/{policyId}/revisions/{revisionId}": {
+      "description": "Immutable versioned snapshots of internal administrative policies."
+    },
+    "/admin_audit_logs/{logId}": {
+      "description": "Immutable append-only administrative audit log trail."
+    },
+    "/admin_watchlists/{watchId}": {
+      "description": "Internal staff risk-monitoring watchlist items for pages, users, domains, or keywords."
+    },
+    "/admin_watchlists/{watchId}/notes/{noteId}": {
+      "description": "Internal staff notes attached to a watchlist monitoring entry."
+    },
+    "/admin_internal_tasks/{taskId}": {
+      "description": "Private operational task queue for Administrators and Bureaucrats (delete bureaucrat-only)."
+    },
+    "/admin_system_snapshots/{snapshotId}": {
+      "description": "Bureaucrat-only immutable point-in-time system metric snapshots."
     }
   }
 }

@@ -79,6 +79,7 @@ import {
 } from '../lib/notificationService';
 import { computeAccountTrustProfile } from '../lib/verificationService';
 import { AdminDiscussionPanel } from './AdminDiscussionPanel';
+import { AdminExclusiveCollectionsPanel } from './AdminExclusiveCollectionsPanel';
 import { AdminLgpdRequestsPanel } from './AdminLgpdRequestsPanel';
 import { AdminSockpuppetPanel } from './AdminSockpuppetPanel';
 import { AdminTemplatesPanel } from './AdminTemplatesPanel';
@@ -101,6 +102,7 @@ export type AdminTab =
   | 'discussions'
   | 'bots'
   | 'extensions'
+  | 'vault'
   | 'backup'
   | 'updates';
 
@@ -895,6 +897,17 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
           >
             Extensions ({extensionsState.list.filter((e) => e.enabled).length}/
             {extensionsState.list.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('vault')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              tab === 'vault'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            Cofre Admin
           </button>
           <button
             type="button"
@@ -2022,6 +2035,18 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
               onClearFocusExtensionId={() => setFocusExtensionId(null)}
               existingPages={snapshot?.pages ?? []}
               siteTitle={siteTitle}
+            />
+          )}
+
+          {/* TAB 5A: EXCLUSIVE ADMIN COLLECTIONS & SUBCOLLECTIONS */}
+          {tab === 'vault' && (
+            <AdminExclusiveCollectionsPanel
+              currentUser={currentUser}
+              currentUserRole={currentUserRole}
+              pageCount={snapshot?.pages.length ?? allPublicPages?.length ?? 0}
+              userCount={snapshot?.users.length ?? 0}
+              onFeedback={handlePanelFeedback}
+              onError={handlePanelError}
             />
           )}
 

@@ -396,7 +396,10 @@ service cloud.firestore {
           'seoEnableSlurp', 'seoEnableYandex', 'seoEnableBaidu', 'seoEnableBraveAndPrivacyBots',
           'seoPrimaryLocale', 'seoCanonicalOrigin', 'seoMetaDescription',
           'seoGoogleVerification', 'seoBingVerification', 'seoYandexVerification',
-          'seoCrawlDelaySeconds'
+          'seoCrawlDelaySeconds',
+          'weatherDefaultCity', 'weatherDefaultLat', 'weatherDefaultLon', 'weatherUnit',
+          'weatherForecastDays', 'weatherShowInSidebar', 'weatherShowWindAndHumidity',
+          'weatherAutoRefreshMinutes'
         ])
         && (!('siteTitle' in settings) || (settings.siteTitle is string && settings.siteTitle.size() >= 1 && settings.siteTitle.size() <= 80))
         && (!('themeId' in settings) || (settings.themeId is string && settings.themeId.size() >= 1 && settings.themeId.size() <= 40 && settings.themeId.matches('^[a-z0-9\\-]+$')))
@@ -494,6 +497,34 @@ service cloud.firestore {
           settings.seoCrawlDelaySeconds is int
           && settings.seoCrawlDelaySeconds >= 0
           && settings.seoCrawlDelaySeconds <= 30
+        ))
+        && (!('weatherDefaultCity' in settings) || (
+          settings.weatherDefaultCity is string
+          && settings.weatherDefaultCity.size() >= 1
+          && settings.weatherDefaultCity.size() <= 80
+        ))
+        && (!('weatherDefaultLat' in settings) || (
+          (settings.weatherDefaultLat is float || settings.weatherDefaultLat is int)
+          && settings.weatherDefaultLat >= -90
+          && settings.weatherDefaultLat <= 90
+        ))
+        && (!('weatherDefaultLon' in settings) || (
+          (settings.weatherDefaultLon is float || settings.weatherDefaultLon is int)
+          && settings.weatherDefaultLon >= -180
+          && settings.weatherDefaultLon <= 180
+        ))
+        && (!('weatherUnit' in settings) || settings.weatherUnit in ['celsius', 'fahrenheit'])
+        && (!('weatherForecastDays' in settings) || (
+          settings.weatherForecastDays is int
+          && settings.weatherForecastDays >= 3
+          && settings.weatherForecastDays <= 7
+        ))
+        && (!('weatherShowInSidebar' in settings) || settings.weatherShowInSidebar is bool)
+        && (!('weatherShowWindAndHumidity' in settings) || settings.weatherShowWindAndHumidity is bool)
+        && (!('weatherAutoRefreshMinutes' in settings) || (
+          settings.weatherAutoRefreshMinutes is int
+          && settings.weatherAutoRefreshMinutes >= 0
+          && settings.weatherAutoRefreshMinutes <= 120
         ));
     }
 
@@ -2204,6 +2235,343 @@ service cloud.firestore {
         && isNotBlocked();
 
       allow delete: if isValidId(userId) && isSignedIn() && (isOwner(userId) || isAdmin());
+    }
+
+    // =====================================================================
+    // Exclusive Administrative Collections & Subcollections (Admin Vault)
+    // =====================================================================
+
+    function isValidVaultEvidenceRef(kind, ref) {
+      return ref is string
+        && ref.size() >= 1
+        && ref.size() <= 600
+        && (
+          kind != 'url' || (
+            !ref.matches('.*[\\s<>"\'].*')
+            && ref.matches('^https?://.*')
+          )
+        );
+    }
+
+    // 1. /admin_incidents/{incidentId} (+ /timeline + /evidence)
+    match /admin_incidents/{incidentId} {
+      allow read: if isVerified() && isValidId(incidentId) && isAdmin() && isNotBlocked();
+
+      allow create: if isVerified()
+        && isValidId(incidentId)
+        && isAdmin()
+        && isNotBlocked()
+        && incoming().keys().hasAll([
+          'title', 'category', 'severity', 'status', 'summary',
+          'affectedSlug', 'affectedUid', 'assignedTo', 'assignedToName',
+          'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'title', 'category', 'severity', 'status', 'summary',
+          'affectedSlug', 'affectedUid', 'assignedTo', 'assignedToName',
+          'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140
+        && incoming().category in ['security', 'vandalism', 'privacy', 'abuse', 'infrastructure', 'other']
+        && incoming().severity in ['low', 'medium', 'high', 'critical']
+        && incoming().status in ['open', 'investigating', 'mitigated', 'closed']
+        && incoming().summary is string && incoming().summary.size() >= 1 && incoming().summary.size() <= 2000
+        && incoming().affectedSlug is string && incoming().affectedSlug.size() <= 128
+        && incoming().affectedUid is string && incoming().affectedUid.size() <= 128
+        && incoming().assignedTo is string && isValidId(incoming().assignedTo)
+        && incoming().assignedToName is string && incoming().assignedToName.size() >= 1 && incoming().assignedToName.size() <= 80
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdByName is string && incoming().createdByName.size() >= 1 && incoming().createdByName.size() <= 80
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(incidentId)
+        && isAdmin()
+        && isNotBlocked()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'severity', 'status', 'summary',
+          'affectedSlug', 'affectedUid', 'assignedTo', 'assignedToName', 'updatedAt'
+        ])
+        && incoming().status in ['open', 'investigating', 'mitigated', 'closed']
+        && incoming().severity in ['low', 'medium', 'high', 'critical']
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isVerified() && isValidId(incidentId) && isBureaucrat() && isNotBlocked();
+
+      // Append-only incident timeline
+      match /timeline/{entryId} {
+        allow read: if isVerified() && isValidId(incidentId) && isValidId(entryId) && isAdmin() && isNotBlocked();
+
+        allow create: if isVerified()
+          && isValidId(incidentId)
+          && isValidId(entryId)
+          && isAdmin()
+          && isNotBlocked()
+          && incoming().keys().hasAll(['incidentId', 'action', 'note', 'actorId', 'actorName', 'createdAt'])
+          && incoming().keys().hasOnly(['incidentId', 'action', 'note', 'actorId', 'actorName', 'createdAt'])
+          && incoming().incidentId == incidentId
+          && incoming().action is string && incoming().action.size() >= 1 && incoming().action.size() <= 60
+          && incoming().note is string && incoming().note.size() >= 1 && incoming().note.size() <= 1000
+          && incoming().actorId == request.auth.uid
+          && incoming().actorName is string && incoming().actorName.size() >= 1 && incoming().actorName.size() <= 80
+          && incoming().createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+
+      // Incident evidence items
+      match /evidence/{itemId} {
+        allow read: if isVerified() && isValidId(incidentId) && isValidId(itemId) && isAdmin() && isNotBlocked();
+
+        allow create: if isVerified()
+          && isValidId(incidentId)
+          && isValidId(itemId)
+          && isAdmin()
+          && isNotBlocked()
+          && incoming().keys().hasAll(['incidentId', 'label', 'kind', 'reference', 'addedBy', 'addedByName', 'createdAt'])
+          && incoming().keys().hasOnly(['incidentId', 'label', 'kind', 'reference', 'addedBy', 'addedByName', 'createdAt'])
+          && incoming().incidentId == incidentId
+          && incoming().label is string && incoming().label.size() >= 1 && incoming().label.size() <= 120
+          && incoming().kind in ['url', 'revision', 'log', 'note']
+          && isValidVaultEvidenceRef(incoming().kind, incoming().reference)
+          && incoming().addedBy == request.auth.uid
+          && incoming().addedByName is string && incoming().addedByName.size() >= 1 && incoming().addedByName.size() <= 80
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(incidentId) && isValidId(itemId) && isAdmin() && isNotBlocked();
+      }
+    }
+
+    // 2. /admin_policies/{policyId} (+ immutable /revisions)
+    match /admin_policies/{policyId} {
+      allow read: if isVerified() && isValidId(policyId) && isAdmin() && isNotBlocked();
+
+      allow create: if isVerified()
+        && isValidId(policyId)
+        && isBureaucrat()
+        && isNotBlocked()
+        && incoming().keys().hasAll([
+          'title', 'scope', 'status', 'version', 'body',
+          'updatedBy', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'title', 'scope', 'status', 'version', 'body',
+          'updatedBy', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140
+        && incoming().scope in ['moderation', 'security', 'privacy', 'editorial', 'governance']
+        && incoming().status in ['draft', 'active', 'archived']
+        && incoming().version is int && incoming().version == 1
+        && incoming().body is string && incoming().body.size() >= 1 && incoming().body.size() <= 20000
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedByName is string && incoming().updatedByName.size() >= 1 && incoming().updatedByName.size() <= 80
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(policyId)
+        && isBureaucrat()
+        && isNotBlocked()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'scope', 'status', 'version', 'body', 'updatedBy', 'updatedByName', 'updatedAt'
+        ])
+        && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140
+        && incoming().scope in ['moderation', 'security', 'privacy', 'editorial', 'governance']
+        && incoming().status in ['draft', 'active', 'archived']
+        && incoming().version is int && incoming().version == existing().version + 1
+        && incoming().body is string && incoming().body.size() >= 1 && incoming().body.size() <= 20000
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedByName is string && incoming().updatedByName.size() >= 1 && incoming().updatedByName.size() <= 80
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isVerified() && isValidId(policyId) && isBureaucrat() && isNotBlocked();
+
+      match /revisions/{revisionId} {
+        allow read: if isVerified() && isValidId(policyId) && isValidId(revisionId) && isAdmin() && isNotBlocked();
+
+        allow create: if isVerified()
+          && isValidId(policyId)
+          && isValidId(revisionId)
+          && isBureaucrat()
+          && isNotBlocked()
+          && incoming().keys().hasAll([
+            'policyId', 'version', 'title', 'body', 'changeNote', 'editorId', 'editorName', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'policyId', 'version', 'title', 'body', 'changeNote', 'editorId', 'editorName', 'createdAt'
+          ])
+          && incoming().policyId == policyId
+          && incoming().version is int && incoming().version >= 1
+          && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140
+          && incoming().body is string && incoming().body.size() >= 1 && incoming().body.size() <= 20000
+          && incoming().changeNote is string && incoming().changeNote.size() <= 300
+          && incoming().editorId == request.auth.uid
+          && incoming().editorName is string && incoming().editorName.size() >= 1 && incoming().editorName.size() <= 80
+          && incoming().createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 3. /admin_audit_logs/{logId} (immutable append-only staff trail)
+    match /admin_audit_logs/{logId} {
+      allow read: if isVerified() && isValidId(logId) && isAdmin() && isNotBlocked();
+
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isAdmin()
+        && isNotBlocked()
+        && incoming().keys().hasAll([
+          'action', 'targetType', 'targetId', 'summary', 'severity',
+          'actorId', 'actorName', 'actorRole', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'action', 'targetType', 'targetId', 'summary', 'severity',
+          'actorId', 'actorName', 'actorRole', 'createdAt'
+        ])
+        && incoming().action is string && incoming().action.size() >= 1 && incoming().action.size() <= 80
+        && incoming().targetType in ['page', 'user', 'incident', 'policy', 'watchlist', 'task', 'system', 'extension']
+        && incoming().targetId is string && incoming().targetId.size() >= 1 && incoming().targetId.size() <= 128
+        && incoming().summary is string && incoming().summary.size() >= 1 && incoming().summary.size() <= 400
+        && incoming().severity in ['info', 'warning', 'critical']
+        && incoming().actorId == request.auth.uid
+        && incoming().actorName is string && incoming().actorName.size() >= 1 && incoming().actorName.size() <= 80
+        && incoming().actorRole in ['admin', 'bureaucrat']
+        && (incoming().actorRole != 'bureaucrat' || isBureaucrat())
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // 4. /admin_watchlists/{watchId} (+ /notes)
+    match /admin_watchlists/{watchId} {
+      allow read: if isVerified() && isValidId(watchId) && isAdmin() && isNotBlocked();
+
+      allow create: if isVerified()
+        && isValidId(watchId)
+        && isAdmin()
+        && isNotBlocked()
+        && incoming().keys().hasAll([
+          'targetKind', 'targetValue', 'reason', 'riskLevel', 'active',
+          'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'targetKind', 'targetValue', 'reason', 'riskLevel', 'active',
+          'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().targetKind in ['page', 'user', 'domain', 'keyword']
+        && incoming().targetValue is string && incoming().targetValue.size() >= 1 && incoming().targetValue.size() <= 160
+        && incoming().reason is string && incoming().reason.size() >= 1 && incoming().reason.size() <= 500
+        && incoming().riskLevel in ['low', 'medium', 'high']
+        && incoming().active is bool
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdByName is string && incoming().createdByName.size() >= 1 && incoming().createdByName.size() <= 80
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(watchId)
+        && isAdmin()
+        && isNotBlocked()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['reason', 'riskLevel', 'active', 'updatedAt'])
+        && incoming().riskLevel in ['low', 'medium', 'high']
+        && incoming().active is bool
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isVerified() && isValidId(watchId) && isAdmin() && isNotBlocked();
+
+      match /notes/{noteId} {
+        allow read: if isVerified() && isValidId(watchId) && isValidId(noteId) && isAdmin() && isNotBlocked();
+
+        allow create: if isVerified()
+          && isValidId(watchId)
+          && isValidId(noteId)
+          && isAdmin()
+          && isNotBlocked()
+          && incoming().keys().hasAll(['watchId', 'note', 'authorId', 'authorName', 'createdAt'])
+          && incoming().keys().hasOnly(['watchId', 'note', 'authorId', 'authorName', 'createdAt'])
+          && incoming().watchId == watchId
+          && incoming().note is string && incoming().note.size() >= 1 && incoming().note.size() <= 800
+          && incoming().authorId == request.auth.uid
+          && incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 80
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(watchId) && isValidId(noteId) && isAdmin() && isNotBlocked();
+      }
+    }
+
+    // 5. /admin_internal_tasks/{taskId}
+    match /admin_internal_tasks/{taskId} {
+      allow read: if isVerified() && isValidId(taskId) && isAdmin() && isNotBlocked();
+
+      allow create: if isVerified()
+        && isValidId(taskId)
+        && isAdmin()
+        && isNotBlocked()
+        && incoming().keys().hasAll([
+          'title', 'description', 'priority', 'status', 'assignedTo', 'assignedToName',
+          'dueDateIso', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'title', 'description', 'priority', 'status', 'assignedTo', 'assignedToName',
+          'dueDateIso', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140
+        && incoming().description is string && incoming().description.size() <= 1200
+        && incoming().priority in ['low', 'medium', 'high', 'urgent']
+        && incoming().status in ['todo', 'in_progress', 'blocked', 'done']
+        && incoming().assignedTo is string && isValidId(incoming().assignedTo)
+        && incoming().assignedToName is string && incoming().assignedToName.size() >= 1 && incoming().assignedToName.size() <= 80
+        && incoming().dueDateIso is string && (incoming().dueDateIso == '' || incoming().dueDateIso.matches('^\\d{4}-\\d{2}-\\d{2}$'))
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdByName is string && incoming().createdByName.size() >= 1 && incoming().createdByName.size() <= 80
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(taskId)
+        && isAdmin()
+        && isNotBlocked()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'priority', 'status', 'assignedTo', 'assignedToName', 'dueDateIso', 'updatedAt'
+        ])
+        && incoming().priority in ['low', 'medium', 'high', 'urgent']
+        && incoming().status in ['todo', 'in_progress', 'blocked', 'done']
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isVerified() && isValidId(taskId) && isBureaucrat() && isNotBlocked();
+    }
+
+    // 6. /admin_system_snapshots/{snapshotId} (bureaucrat-only immutable snapshots)
+    match /admin_system_snapshots/{snapshotId} {
+      allow read: if isVerified() && isValidId(snapshotId) && isBureaucrat() && isNotBlocked();
+
+      allow create: if isVerified()
+        && isValidId(snapshotId)
+        && isBureaucrat()
+        && isNotBlocked()
+        && incoming().keys().hasAll([
+          'label', 'summary', 'pageCount', 'userCount', 'incidentCount',
+          'createdBy', 'createdByName', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'label', 'summary', 'pageCount', 'userCount', 'incidentCount',
+          'createdBy', 'createdByName', 'createdAt'
+        ])
+        && incoming().label is string && incoming().label.size() >= 1 && incoming().label.size() <= 120
+        && incoming().summary is string && incoming().summary.size() <= 600
+        && incoming().pageCount is int && incoming().pageCount >= 0
+        && incoming().userCount is int && incoming().userCount >= 0
+        && incoming().incidentCount is int && incoming().incidentCount >= 0
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdByName is string && incoming().createdByName.size() >= 1 && incoming().createdByName.size() <= 80
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(snapshotId) && isBureaucrat() && isNotBlocked();
     }
   }
 }

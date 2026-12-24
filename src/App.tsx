@@ -42,6 +42,7 @@ import { ArticleViewer } from './components/ArticleViewer';
 import { CategoriesFooter } from './components/CategoriesFooter';
 import { CategoryMembersSection } from './components/CategoryMembersSection';
 import { CategoryView } from './components/CategoryView';
+import { WikiGlobalFileExplorer } from './components/WikiGlobalFileExplorer';
 import { ChatbotBlockedScreen } from './components/ChatbotBlockedScreen';
 import { EcosystemProductsView } from './components/EcosystemProductsView';
 import { EnglishArticleImporterView } from './components/EnglishArticleImporterView';
@@ -97,6 +98,7 @@ import {
   resolveSiteTheme,
   resolveSiteTitle,
   resolveVandalismAlertConfig,
+  resolveWeatherExtensionConfig,
   type SiteExtensionsState,
 } from './lib/extensionsService';
 import { ADMIN_EMAIL, auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
@@ -377,6 +379,9 @@ function parseHashRoute(): {
   ) {
     return { view: 'appearance', slug: 'start' };
   }
+  if (hash === 'explorer' || hash === 'explorador' || hash === 'arquivos' || hash === 'wiki-explorer') {
+    return { view: 'explorer', slug: 'start' };
+  }
   if (hash === 'categories' || hash === 'categorias' || hash === 'special:categories') {
     return { view: 'categories', slug: 'start', categorySlug: null };
   }
@@ -624,6 +629,11 @@ function WikiWorkspace() {
 
   const { theme: activeTheme, colorScheme: themeColorScheme } = React.useMemo(
     () => resolveSiteTheme(extensionsState),
+    [extensionsState]
+  );
+
+  const weatherConfig = React.useMemo(
+    () => resolveWeatherExtensionConfig(extensionsState),
     [extensionsState]
   );
 
@@ -1957,6 +1967,20 @@ function WikiWorkspace() {
     },
     [autoExitPrintOnNavigate, guardUnsavedLeave]
   );
+
+  const navigateToExplorer = React.useCallback(() => {
+    guardUnsavedLeave(() => {
+      const nextHash = '#/explorer';
+      currentRouteHashRef.current = nextHash;
+      setView('explorer');
+      setSaveError(null);
+      setConfirmDeleteOpen(false);
+      if (autoExitPrintOnNavigate) {
+        setIsPrintView(false);
+      }
+      window.location.hash = nextHash;
+    });
+  }, [autoExitPrintOnNavigate, guardUnsavedLeave]);
 
   const navigateToSpecialPages = React.useCallback(
     (tab: SpecialPagesTab = 'categories', categorySlug?: string) => {
@@ -3869,6 +3893,7 @@ function WikiWorkspace() {
           isAdminViewActive={view === 'admin'}
           isEcosystemViewActive={view === 'ecosystem'}
           isCategoriesViewActive={view === 'categories'}
+          isExplorerViewActive={view === 'explorer'}
           isTagsViewActive={view === 'tags'}
           isSpecialViewActive={view === 'special'}
           isAllPagesViewActive={view === 'index'}
@@ -3918,6 +3943,8 @@ function WikiWorkspace() {
           onOpenCategories={
             sidebarNavVisibility.showCategoriesLink ? navigateToCategories : undefined
           }
+          onOpenExplorer={navigateToExplorer}
+          weatherConfig={weatherConfig}
           onOpenTags={
             sidebarNavVisibility.showTagManagementLink
               ? () => navigateToIndex('tags')
@@ -4438,6 +4465,23 @@ function WikiWorkspace() {
                 encodeExternalLinkTarget={externalLinkConfig.encodeTargetUrl}
                 onSelectCategory={(slug) => navigateToCategories(slug ?? undefined)}
                 onSelectPage={navigateToPage}
+                onCreateCategoryDescription={(descSlug) => navigateToCreate(descSlug)}
+                onNewPage={() => navigateToCreate('')}
+              />
+            </div>
+          ) : view === 'explorer' ? (
+            <div
+              data-wiki-surface="panel"
+              className="max-w-7xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6"
+            >
+              <WikiGlobalFileExplorer
+                siteTitle={siteTitle}
+                pages={allPages}
+                isSignedIn={Boolean(user)}
+                isBlocked={isBlocked}
+                enableTemplates={templatesExt.enabled}
+                onSelectPage={navigateToPage}
+                onOpenCategoryPage={(catSlug) => navigateToCategories(catSlug)}
                 onCreateCategoryDescription={(descSlug) => navigateToCreate(descSlug)}
                 onNewPage={() => navigateToCreate('')}
               />

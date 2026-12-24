@@ -123,7 +123,8 @@ export type WikiExtensionId =
   | 'image-upload'
   | 'sidebar-navigation'
   | 'vandalism-alert'
-  | 'seo-search-robots';
+  | 'seo-search-robots'
+  | 'weather-forecast';
 
 export type WikiExtensionCategory =
   | 'appearance'
@@ -188,6 +189,14 @@ export interface WikiExtensionSettings {
   seoBingVerification?: string;
   seoYandexVerification?: string;
   seoCrawlDelaySeconds?: number;
+  weatherDefaultCity?: string;
+  weatherDefaultLat?: number;
+  weatherDefaultLon?: number;
+  weatherUnit?: 'celsius' | 'fahrenheit';
+  weatherForecastDays?: number;
+  weatherShowInSidebar?: boolean;
+  weatherShowWindAndHumidity?: boolean;
+  weatherAutoRefreshMinutes?: number;
 }
 
 export interface WikiExtensionRecord {
@@ -588,6 +597,7 @@ export type WorkspaceView =
   | 'recent'
   | 'tags'
   | 'categories'
+  | 'explorer'
   | 'special'
   | 'appearance'
   | 'create'
@@ -596,3 +606,131 @@ export type WorkspaceView =
   | 'legal'
   | 'ecosystem'
   | 'comparison';
+
+export type AdminIncidentSeverity = 'low' | 'medium' | 'high' | 'critical';
+export type AdminIncidentStatus = 'open' | 'investigating' | 'mitigated' | 'closed';
+
+export interface AdminIncident {
+  id: string;
+  title: string;
+  category: 'security' | 'vandalism' | 'privacy' | 'abuse' | 'infrastructure' | 'other';
+  severity: AdminIncidentSeverity;
+  status: AdminIncidentStatus;
+  summary: string;
+  affectedSlug: string;
+  affectedUid: string;
+  assignedTo: string;
+  assignedToName: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface AdminIncidentTimelineEntry {
+  id: string;
+  incidentId: string;
+  action: string;
+  note: string;
+  actorId: string;
+  actorName: string;
+  createdAt: Timestamp | null;
+}
+
+export interface AdminIncidentEvidence {
+  id: string;
+  incidentId: string;
+  label: string;
+  kind: 'url' | 'revision' | 'log' | 'note';
+  reference: string;
+  addedBy: string;
+  addedByName: string;
+  createdAt: Timestamp | null;
+}
+
+export interface AdminPolicy {
+  id: string;
+  title: string;
+  scope: 'moderation' | 'security' | 'privacy' | 'editorial' | 'governance';
+  status: 'draft' | 'active' | 'archived';
+  version: number;
+  body: string;
+  updatedBy: string;
+  updatedByName: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface AdminPolicyRevision {
+  id: string;
+  policyId: string;
+  version: number;
+  title: string;
+  body: string;
+  changeNote: string;
+  editorId: string;
+  editorName: string;
+  createdAt: Timestamp | null;
+}
+
+export interface AdminAuditLog {
+  id: string;
+  action: string;
+  targetType: 'page' | 'user' | 'incident' | 'policy' | 'watchlist' | 'task' | 'system' | 'extension';
+  targetId: string;
+  summary: string;
+  severity: 'info' | 'warning' | 'critical';
+  actorId: string;
+  actorName: string;
+  actorRole: 'admin' | 'bureaucrat';
+  createdAt: Timestamp | null;
+}
+
+export interface AdminWatchlistItem {
+  id: string;
+  targetKind: 'page' | 'user' | 'domain' | 'keyword';
+  targetValue: string;
+  reason: string;
+  riskLevel: 'low' | 'medium' | 'high';
+  active: boolean;
+  createdBy: string;
+  createdByName: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface AdminWatchlistNote {
+  id: string;
+  watchId: string;
+  note: string;
+  authorId: string;
+  authorName: string;
+  createdAt: Timestamp | null;
+}
+
+export interface AdminInternalTask {
+  id: string;
+  title: string;
+  description: string;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  status: 'todo' | 'in_progress' | 'blocked' | 'done';
+  assignedTo: string;
+  assignedToName: string;
+  dueDateIso: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface AdminSystemSnapshot {
+  id: string;
+  label: string;
+  summary: string;
+  pageCount: number;
+  userCount: number;
+  incidentCount: number;
+  createdBy: string;
+  createdByName: string;
+  createdAt: Timestamp | null;
+}
